@@ -59,6 +59,9 @@ export default function Home() {
               {copied ? <CheckCircle2 className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
               {CONTRACT_ADDRESS}
             </button>
+            <a href="https://x.com/whataloser__" target="_blank" rel="noopener noreferrer" aria-label="Follow $LOSERS on X" className="hidden sm:flex items-center justify-center w-10 h-10 md:w-11 md:h-11 bg-card border-2 border-foreground text-foreground hover:bg-foreground hover:text-background transition-all hover:-translate-y-1">
+              <FaTwitter className="w-5 h-5" />
+            </a>
             <a href="#buy" className="bg-primary text-primary-foreground font-black px-6 py-2 border-2 border-primary-foreground hover:-translate-y-1 hover:shadow-sm transition-all uppercase tracking-tight">
               Buy Now
             </a>
@@ -326,7 +329,7 @@ export default function Home() {
             </div>
 
             <div className="flex gap-4">
-              <a href="#" className="w-14 h-14 bg-card border-2 border-primary flex items-center justify-center text-primary hover:bg-primary hover:text-primary-foreground transition-all hover:scale-110">
+              <a href="https://x.com/whataloser__" target="_blank" rel="noopener noreferrer" aria-label="Follow $LOSERS on X" className="w-14 h-14 bg-card border-2 border-primary flex items-center justify-center text-primary hover:bg-primary hover:text-primary-foreground transition-all hover:scale-110">
                 <FaTwitter className="w-6 h-6" />
               </a>
               <a href="#" className="w-14 h-14 bg-card border-2 border-secondary flex items-center justify-center text-secondary hover:bg-secondary hover:text-secondary-foreground transition-all hover:scale-110">
