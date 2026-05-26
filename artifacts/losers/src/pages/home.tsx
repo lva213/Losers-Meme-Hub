@@ -232,7 +232,7 @@ export default function Home() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="bg-card border-4 border-primary p-8 text-center shadow-sm">
               <Coins className="w-12 h-12 text-primary mx-auto mb-4" />
-              <div className="text-5xl font-black text-primary mb-2">420T</div>
+              <div className="text-5xl font-black text-primary mb-2">900M</div>
               <div className="text-xl font-mono font-bold uppercase text-muted-foreground">Total Supply</div>
             </div>
             <div className="bg-card border-4 border-secondary p-8 text-center shadow-monad md:-translate-y-8">
