@@ -1,0 +1,20 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "J2itj5WcISse-go2yf6uy"
+uri = "file://artifacts/losers/src/assets/mascot.png"
+type = "image"
+title = "Hero mascot degenerate character"
+
+[[generated]]
+id = "ZcR8EYI8q8hQcB4WWuOfr"
+uri = "file://artifacts/losers/src/assets/sad-trader.png"
+type = "image"
+title = "Sad meme trader staring at red candles"
+
+[[generated]]
+id = "EZ5ogjfePdhCKVw0eBsJF"
+uri = "file://artifacts/losers/src/assets/texture.png"
+type = "image"
+title = "Chaotic background texture"

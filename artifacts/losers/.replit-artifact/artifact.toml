@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "$LOSERS"
+version = "1.0.0"
+id = "artifacts/losers"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 20935
+
+[services.development]
+run = "pnpm --filter @workspace/losers run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/losers", "run", "build" ]
+publicDir = "artifacts/losers/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "20935"
+BASE_PATH = "/"
