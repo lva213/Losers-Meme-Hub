@@ -18,3 +18,9 @@ id = "EZ5ogjfePdhCKVw0eBsJF"
 uri = "file://artifacts/losers/src/assets/texture.png"
 type = "image"
 title = "Chaotic background texture"
+
+[[generated]]
+id = "LxXEzYXJiwkkeSmP6RpVD"
+uri = "file://artifacts/losers/src/assets/logo.png"
+type = "image"
+title = "generated_image"

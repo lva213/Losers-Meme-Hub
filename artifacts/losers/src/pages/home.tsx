@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import mascotImg from "@/assets/mascot.png";
 import sadTraderImg from "@/assets/sad-trader.png";
 import textureImg from "@/assets/texture.png";
+import logoImg from "@/assets/logo.png";
 import { Card, CardContent } from "@/components/ui/card";
 
 const CONTRACT_ADDRESS = "0xL05E...R3KT";
@@ -44,9 +45,12 @@ export default function Home() {
       <main className="relative z-10">
         {/* NAV */}
         <nav className="fixed top-0 w-full p-4 md:p-6 flex justify-between items-center z-50 backdrop-blur-md border-b-2 border-border/50">
-          <div className="text-3xl font-black uppercase tracking-tighter italic text-primary drop-shadow-[2px_2px_0px_#000]">
-            $LOSERS
-          </div>
+          <a href="#top" className="flex items-center gap-2 group">
+            <img src={logoImg} alt="$LOSERS logo" className="w-10 h-10 md:w-12 md:h-12 drop-shadow-[2px_2px_0px_#000] group-hover:rotate-[-8deg] transition-transform" />
+            <span className="text-2xl md:text-3xl font-black uppercase tracking-tighter italic text-primary drop-shadow-[2px_2px_0px_#000]">
+              $LOSERS
+            </span>
+          </a>
           <div className="flex gap-4">
             <button 
               onClick={copyToClipboard}
