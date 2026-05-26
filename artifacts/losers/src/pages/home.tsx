@@ -12,7 +12,8 @@ import textureImg from "@/assets/texture.png";
 import logoImg from "@/assets/logo.png";
 import { Card, CardContent } from "@/components/ui/card";
 
-const CONTRACT_ADDRESS = "0xL05E...R3KT";
+const CONTRACT_ADDRESS = "0x68f80416af610aa46d92b31f71B61671548a7777";
+const CONTRACT_ADDRESS_SHORT = `${CONTRACT_ADDRESS.slice(0, 6)}...${CONTRACT_ADDRESS.slice(-4)}`;
 
 export default function Home() {
   const { toast } = useToast();
@@ -57,7 +58,7 @@ export default function Home() {
               className="hidden md:flex items-center gap-2 bg-secondary text-secondary-foreground font-mono font-bold px-4 py-2 border-2 border-secondary-foreground hover:-translate-y-1 hover:shadow-monad transition-all uppercase text-sm"
             >
               {copied ? <CheckCircle2 className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-              {CONTRACT_ADDRESS}
+              {CONTRACT_ADDRESS_SHORT}
             </button>
             <a href="https://x.com/whataloser__" target="_blank" rel="noopener noreferrer" aria-label="Follow $LOSERS on X" className="hidden sm:flex items-center justify-center w-10 h-10 md:w-11 md:h-11 bg-card border-2 border-foreground text-foreground hover:bg-foreground hover:text-background transition-all hover:-translate-y-1">
               <FaTwitter className="w-5 h-5" />
