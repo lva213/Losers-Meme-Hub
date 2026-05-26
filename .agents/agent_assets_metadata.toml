@@ -24,8 +24,20 @@ uri = "file://artifacts/losers/src/assets/logo.png"
 type = "image"
 title = "generated_image"
 
+[[generated]]
+id = "wkPPleQGf-Nsr7myXGVVj"
+uri = "file://artifacts/losers/exports/twitter-banner.png"
+type = "image"
+title = "generated_image"
+
 [[outputs]]
 id = "1Pnrgs_k3qklT57Rd0awG"
 uri = "file://artifacts/losers/src/assets/logo.png"
 type = "image"
 title = "$LOSERS Logo (transparent PNG)"
+
+[[outputs]]
+id = "aI2Hb5yKBI8MKex1KCMv1"
+uri = "file://artifacts/losers/exports/twitter-banner.png"
+type = "image"
+title = "$LOSERS Twitter Banner (1500x500)"
