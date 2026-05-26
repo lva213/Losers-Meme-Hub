@@ -30,6 +30,66 @@ uri = "file://artifacts/losers/exports/twitter-banner.png"
 type = "image"
 title = "generated_image"
 
+[[generated]]
+id = "rvyepObixk1Uu_NX1oLwp"
+uri = "file://artifacts/losers/exports/memes/01-red-candles.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "Yk4dMBHDrW2HwILKIsu8S"
+uri = "file://artifacts/losers/exports/memes/02-buying-top.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "MwJBX3-T6NTFQRi0Jw3VR"
+uri = "file://artifacts/losers/exports/memes/03-this-is-fine.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "H5FVF_t7NjUHZhLhE108y"
+uri = "file://artifacts/losers/exports/memes/04-staring-phone.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "LwO18CzuTRkcAAVW57daS"
+uri = "file://artifacts/losers/exports/memes/05-bag-holder.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "dSVxNJSTEnV-PzQekyGLu"
+uri = "file://artifacts/losers/exports/memes/06-rugged.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "doLT5OSNzhyXRD1pQw9Po"
+uri = "file://artifacts/losers/exports/memes/07-praying.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "dYV8kN_oJt5NDIYUQrpj1"
+uri = "file://artifacts/losers/exports/memes/08-conspiracy.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "vq5LHrpqMywcWpYYNM404"
+uri = "file://artifacts/losers/exports/memes/09-ramen.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "KesX2kDRVgfKSd3uzAPFv"
+uri = "file://artifacts/losers/exports/memes/10-fine-im-rich.png"
+type = "image"
+title = "generated_image"
+
 [[outputs]]
 id = "1Pnrgs_k3qklT57Rd0awG"
 uri = "file://artifacts/losers/src/assets/logo.png"
@@ -41,3 +101,63 @@ id = "aI2Hb5yKBI8MKex1KCMv1"
 uri = "file://artifacts/losers/exports/twitter-banner.png"
 type = "image"
 title = "$LOSERS Twitter Banner v2 (1500x500)"
+
+[[outputs]]
+id = "naqqE0Fsu91gtPFsf3Cn-"
+uri = "file://artifacts/losers/exports/memes/01-red-candles.png"
+type = "image"
+title = "1. It's Fine (red candles)"
+
+[[outputs]]
+id = "vPdP3GmQtSlL4khWhrU4s"
+uri = "file://artifacts/losers/exports/memes/02-buying-top.png"
+type = "image"
+title = "2. I Called The Top"
+
+[[outputs]]
+id = "Lq-58vH6CpjUv4t-dpJHj"
+uri = "file://artifacts/losers/exports/memes/03-this-is-fine.png"
+type = "image"
+title = "3. WAGMI (room on fire)"
+
+[[outputs]]
+id = "YoqG37jzk9G7q3e0-wVvN"
+uri = "file://artifacts/losers/exports/memes/04-staring-phone.png"
+type = "image"
+title = "4. Just One More Trade"
+
+[[outputs]]
+id = "ByioIVr1LgYamRjLhuY56"
+uri = "file://artifacts/losers/exports/memes/05-bag-holder.png"
+type = "image"
+title = "5. Diamond Hands"
+
+[[outputs]]
+id = "Cx-RC-dEgzFDdjQajlhfu"
+uri = "file://artifacts/losers/exports/memes/06-rugged.png"
+type = "image"
+title = "6. Rugged"
+
+[[outputs]]
+id = "JLcV712rnH5Kely2QYlij"
+uri = "file://artifacts/losers/exports/memes/07-praying.png"
+type = "image"
+title = "7. Please God"
+
+[[outputs]]
+id = "fpqlOjHW0XGXt5-gyadEd"
+uri = "file://artifacts/losers/exports/memes/08-conspiracy.png"
+type = "image"
+title = "8. It's All Connected"
+
+[[outputs]]
+id = "qB6r-KF7AVuE8xFUCrNH5"
+uri = "file://artifacts/losers/exports/memes/09-ramen.png"
+type = "image"
+title = "9. Generational Wealth"
+
+[[outputs]]
+id = "a62qeuGLCgVF7m7ZuLLNB"
+uri = "file://artifacts/losers/exports/memes/10-fine-im-rich.png"
+type = "image"
+title = "10. We're So Back"
