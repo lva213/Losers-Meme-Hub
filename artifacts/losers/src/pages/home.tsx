@@ -44,7 +44,7 @@ export default function Home() {
             <h1 className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl xl:text-9xl leading-[1.15] font-black uppercase tracking-tighter text-white mb-6 break-words">
               <span className="inline-block py-[0.1em]">WE BOUGHT</span>
               <br />
-              <span className="inline-block py-[0.1em] text-primary text-transparent bg-clip-text bg-gradient-to-r from-primary to-primary/70">THE TOP</span>
+              <span className="inline-block py-[0.1em] pr-[0.08em] text-primary text-transparent bg-clip-text bg-gradient-to-r from-primary to-primary/70">THE TOP</span>
             </h1>
           </motion.div>
 
