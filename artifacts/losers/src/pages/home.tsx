@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
-import { Copy, CheckCircle2, TrendingDown, Skull, Flame, Coins, Activity } from "lucide-react";
+import { Copy, CheckCircle2, TrendingDown, Skull, Flame, Coins, Activity, Lock } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
 import { SiteNav } from "@/components/site-nav";
@@ -55,7 +55,7 @@ export default function Home() {
             className="max-w-2xl mx-auto mb-12"
           >
             <p className="text-lg md:text-xl font-mono text-muted-foreground leading-relaxed">
-              The official token for everyone who aped the wrong rug, missed the airdrop, and still comes back for more. Built blazing fast on <span className="text-primary font-bold">Monad</span> to lose money quicker.
+              The official token for everyone who aped the wrong rug, missed the airdrop, and still comes back for more. Built blazing fast on <span className="text-primary font-bold">Monad</span> — now with staking, so you can lose money <em className="not-italic text-primary">and</em> earn it back.
             </p>
           </motion.div>
 
@@ -96,11 +96,11 @@ export default function Home() {
             <Card className="bg-card/50 border-border backdrop-blur-sm hover:border-primary/50 transition-colors">
               <CardContent className="p-8">
                 <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mb-6">
-                  <Skull className="w-6 h-6 text-primary" />
+                  <Lock className="w-6 h-6 text-primary" />
                 </div>
-                <h3 className="text-2xl font-bold mb-3 text-foreground">Zero Utility</h3>
+                <h3 className="text-2xl font-bold mb-3 text-foreground">Stake &amp; Cope</h3>
                 <p className="font-mono text-muted-foreground leading-relaxed">
-                  No fake metaverse game. Just pure, unadulterated degenerate energy. We promise nothing and deliver less.
+                  Stake your bags, earn more bags. The only utility a $LOSER needs — passive income while we wait for the chart to recover (it won't).
                 </p>
               </CardContent>
             </Card>
@@ -194,8 +194,8 @@ export default function Home() {
               {[
                 { step: "01", title: "Launch on Monad", desc: "Deploy contract, burn LP, renounce ownership. Create Twitter, hype it up, buy the top." },
                 { step: "02", title: "Lose Money", desc: "Watch the chart go red. Post memes about the red chart. Cope in Telegram voice chat." },
-                { step: "03", title: "???", desc: "A miracle happens? Influencer tweets about us by accident? Market cap hits $1B? (Probably not)." },
-                { step: "04", title: "Valhalla", desc: "We finally afford a lambo (a 2004 Honda Civic).", muted: true }
+                { step: "03", title: "Staking Goes Live", desc: "Lock your bags, earn rewards, and pretend you're a long-term holder while everyone else paper-hands." },
+                { step: "04", title: "???", desc: "A miracle happens? Influencer tweets about us by accident? Market cap hits $1B? (Probably not).", muted: true }
               ].map((item, i) => (
                 <div key={i} className={`flex gap-6 items-start ${item.muted ? 'opacity-50' : ''}`}>
                   <div className="w-12 h-12 rounded-full shrink-0 bg-primary/10 text-primary flex items-center justify-center font-bold text-lg border border-primary/20">
@@ -229,6 +229,10 @@ export default function Home() {
             <div className="bg-card border border-border p-6 rounded-2xl">
               <h3 className="text-lg font-bold text-foreground mb-2">Will price go up?</h3>
               <p className="font-mono text-muted-foreground">Sir, the token is called $LOSERS. What do you think?</p>
+            </div>
+            <div className="bg-card border border-border p-6 rounded-2xl">
+              <h3 className="text-lg font-bold text-foreground mb-2">Is there actually utility?</h3>
+              <p className="font-mono text-muted-foreground">Yeah — staking. Lock your $LOSERS, earn more $LOSERS. That's it. No fake metaverse, no AI agent, no gamified DAO. Just stake and cope.</p>
             </div>
           </div>
         </section>
