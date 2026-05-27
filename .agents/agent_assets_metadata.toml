@@ -4,7 +4,7 @@ uploads = []
 id = "J2itj5WcISse-go2yf6uy"
 uri = "file://artifacts/losers/src/assets/mascot.png"
 type = "image"
-title = "Hero mascot degenerate character"
+title = "generated_image"
 
 [[generated]]
 id = "ZcR8EYI8q8hQcB4WWuOfr"
