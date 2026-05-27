@@ -178,7 +178,7 @@ export default function Home() {
                 <Flame className="w-16 h-16 text-primary mb-6" />
                 <h3 className="text-3xl font-black uppercase mb-4 text-foreground">Burn Baby Burn</h3>
                 <p className="text-xl font-mono text-muted-foreground">
-                  Our portfolios are already ash, so we decided to burn the LP too. Liquidity locked forever in the depths of Monad. No rug pulls, we're already rugged.
+                  Our portfolios are already ash, so we're burning 72.5% of the LP and renouncing ownership. Liquidity locked, dev keys gone, no rug switch left to pull.
                 </p>
               </CardContent>
             </Card>
@@ -301,7 +301,7 @@ export default function Home() {
           <div className="space-y-6 font-mono">
             <div className="bg-card border-l-8 border-primary p-6">
               <h3 className="text-xl font-bold uppercase text-primary mb-2">Is this a rug?</h3>
-              <p className="text-muted-foreground">Probably not, we already burned the LP and renounced. Can't rug if there's no dev team left to pull it.</p>
+              <p className="text-muted-foreground">Probably not. We're planning on burning 72.5% of LP and renouncing ownership. Have some faith.</p>
             </div>
             <div className="bg-card border-l-8 border-secondary p-6">
               <h3 className="text-xl font-bold uppercase text-secondary mb-2">Why Monad?</h3>
