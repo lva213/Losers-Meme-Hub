@@ -41,7 +41,7 @@ export default function Home() {
             transition={{ duration: 0.8, ease: "easeOut" }}
             className="relative z-10"
           >
-            <h1 className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl xl:text-9xl leading-[0.95] font-black uppercase tracking-tighter text-white mb-6 break-words">
+            <h1 className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl xl:text-9xl leading-[1.1] font-black uppercase tracking-tighter text-white mb-6 break-words pt-2 pb-1">
               WE BOUGHT
               <br />
               <span className="text-primary text-transparent bg-clip-text bg-gradient-to-r from-primary to-primary/70">THE TOP</span>
