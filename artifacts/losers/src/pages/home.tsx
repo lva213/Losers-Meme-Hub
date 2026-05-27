@@ -48,7 +48,7 @@ export default function Home() {
         <nav className="fixed top-0 w-full p-4 md:p-6 flex justify-between items-center z-50 backdrop-blur-md border-b-2 border-border/50">
           <a href="#top" className="flex items-center gap-2 group">
             <img src={logoImg} alt="$LOSERS logo" className="w-10 h-10 md:w-12 md:h-12 drop-shadow-[2px_2px_0px_#000] group-hover:rotate-[-8deg] transition-transform" />
-            <span className="text-2xl md:text-3xl font-black uppercase tracking-tighter italic text-primary drop-shadow-[2px_2px_0px_#000]">
+            <span className="text-2xl md:text-3xl font-black uppercase tracking-tighter italic text-white drop-shadow-[2px_2px_0px_#000]">
               $LOSERS
             </span>
           </a>
@@ -318,7 +318,7 @@ export default function Home() {
         <footer className="border-t-8 border-primary bg-background pt-16 pb-8 px-4 relative z-20">
           <div className="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-8">
             <div className="text-center md:text-left">
-              <div className="text-4xl font-black uppercase tracking-tighter italic text-primary drop-shadow-[2px_2px_0px_#000] mb-2">
+              <div className="text-4xl font-black uppercase tracking-tighter italic text-white drop-shadow-[2px_2px_0px_#000] mb-2">
                 $LOSERS
               </div>
               <p className="font-mono text-muted-foreground text-sm uppercase">Not financial advice. Seriously.</p>
