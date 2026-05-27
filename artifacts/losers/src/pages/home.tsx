@@ -233,21 +233,16 @@ export default function Home() {
             <p className="text-xl font-mono text-muted-foreground mt-4 font-bold uppercase">Math is hard. We made it easy.</p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-3xl mx-auto">
             <div className="bg-card border-4 border-primary p-8 text-center shadow-sm">
               <Coins className="w-12 h-12 text-primary mx-auto mb-4" />
-              <div className="text-5xl font-black text-primary mb-2">900M</div>
+              <div className="text-5xl font-black text-primary mb-2">868M</div>
               <div className="text-xl font-mono font-bold uppercase text-muted-foreground">Total Supply</div>
             </div>
             <div className="bg-card border-4 border-secondary p-8 text-center shadow-monad md:-translate-y-8">
               <Flame className="w-12 h-12 text-secondary mx-auto mb-4" />
-              <div className="text-5xl font-black text-secondary mb-2">100%</div>
+              <div className="text-5xl font-black text-secondary mb-2">72.5%</div>
               <div className="text-xl font-mono font-bold uppercase text-muted-foreground">LP Burned</div>
-            </div>
-            <div className="bg-card border-4 border-destructive p-8 text-center shadow-[8px_8px_0px_0px_hsl(var(--destructive))]">
-              <Activity className="w-12 h-12 text-destructive mx-auto mb-4" />
-              <div className="text-5xl font-black text-destructive mb-2">0/0</div>
-              <div className="text-xl font-mono font-bold uppercase text-muted-foreground">Taxes</div>
             </div>
           </div>
         </section>
