@@ -21,23 +21,18 @@
 
   --color-primary: hsl(var(--primary));
   --color-primary-foreground: hsl(var(--primary-foreground));
-  --color-primary-border: var(--primary-border);
 
   --color-secondary: hsl(var(--secondary));
   --color-secondary-foreground: hsl(var(--secondary-foreground));
-  --color-secondary-border: var(--secondary-border);
 
   --color-muted: hsl(var(--muted));
   --color-muted-foreground: hsl(var(--muted-foreground));
-  --color-muted-border: var(--muted-border);
 
   --color-accent: hsl(var(--accent));
   --color-accent-foreground: hsl(var(--accent-foreground));
-  --color-accent-border: var(--accent-border);
 
   --color-destructive: hsl(var(--destructive));
   --color-destructive-foreground: hsl(var(--destructive-foreground));
-  --color-destructive-border: var(--destructive-border);
 
   --font-sans: var(--app-font-sans);
   --font-serif: var(--app-font-serif);
@@ -50,73 +45,43 @@
 }
 
 :root, .dark {
-  --button-outline: rgba(255,255,255, .10);
-  --badge-outline: rgba(255,255,255, .05);
+  /* Sophisticated dark palette */
+  --background: 240 10% 5%;
+  --foreground: 0 0% 95%;
 
-  --opaque-button-border-intensity: 9;
+  --card: 240 10% 7%;
+  --card-foreground: 0 0% 95%;
+  --card-border: 240 10% 12%;
 
-  --elevate-1: rgba(255,255,255, .04);
-  --elevate-2: rgba(255,255,255, .09);
-
-  /* Deep purple background, almost black */
-  --background: 250 40% 5%;
-  /* Neon green text */
-  --foreground: 75 100% 50%;
-
-  /* Dark purple borders */
-  --border: 250 40% 15%;
-
-  --card: 250 40% 8%;
-  --card-foreground: 75 100% 50%;
-  --card-border: 250 40% 20%;
-
-  --sidebar: 250 40% 8%;
-  --sidebar-foreground: 75 100% 50%;
-  --sidebar-border: 250 40% 20%;
-  --sidebar-primary: 75 100% 50%;
-  --sidebar-primary-foreground: 250 40% 5%;
-  --sidebar-accent: 250 40% 15%;
-  --sidebar-accent-foreground: 75 100% 50%;
-  --sidebar-ring: 75 100% 50%;
-
-  --popover: 250 40% 8%;
-  --popover-foreground: 75 100% 50%;
-  --popover-border: 250 40% 20%;
-
-  /* Neon Green */
-  --primary: 75 100% 50%;
-  --primary-foreground: 250 40% 5%;
+  --popover: 240 10% 7%;
+  --popover-foreground: 0 0% 95%;
+  --popover-border: 240 10% 12%;
 
   /* Monad Purple */
-  --secondary: 249 90% 70%;
-  --secondary-foreground: 250 40% 5%;
+  --primary: 258 90% 66%;
+  --primary-foreground: 0 0% 100%;
 
-  /* Muted dark purple */
-  --muted: 250 40% 12%;
-  --muted-foreground: 75 100% 35%;
+  /* Refined Lime */
+  --secondary: 75 90% 55%;
+  --secondary-foreground: 240 10% 5%;
 
-  --accent: 250 40% 15%;
-  --accent-foreground: 75 100% 50%;
+  --muted: 240 10% 12%;
+  --muted-foreground: 0 0% 65%;
 
-  /* Bright red for destructive (loss) */
-  --destructive: 0 100% 50%;
+  --accent: 258 50% 20%;
+  --accent-foreground: 0 0% 95%;
+
+  --destructive: 0 84% 60%;
   --destructive-foreground: 0 0% 100%;
 
-  --input: 250 40% 20%;
-  --ring: 75 100% 50%;
+  --border: 240 10% 15%;
+  --input: 240 10% 15%;
+  --ring: 258 90% 66%;
 
   --app-font-sans: 'Bricolage Grotesque', sans-serif;
   --app-font-serif: Georgia, serif;
   --app-font-mono: 'Space Mono', monospace;
-  --radius: 0rem; /* Sharp edges for degen vibe */
-
-  --shadow-sm: 4px 4px 0px 0px hsl(var(--primary));
-  --shadow: 6px 6px 0px 0px hsl(var(--primary));
-  --shadow-md: 8px 8px 0px 0px hsl(var(--primary));
-  --shadow-lg: 12px 12px 0px 0px hsl(var(--primary));
-  
-  /* Additional shadow for monad purple */
-  --shadow-monad: 6px 6px 0px 0px hsl(var(--secondary));
+  --radius: 0.5rem; /* Rounded corners instead of sharp */
 }
 
 @layer base {
@@ -126,24 +91,14 @@
 
   body {
     @apply font-sans antialiased bg-background text-foreground;
-    background-image: 
-      radial-gradient(circle at 100% 100%, hsl(249 90% 70% / 0.1) 0%, transparent 40%),
-      radial-gradient(circle at 0% 0%, hsl(75 100% 50% / 0.05) 0%, transparent 40%);
-    background-attachment: fixed;
   }
 
   ::selection {
-    @apply bg-primary text-primary-foreground;
+    @apply bg-primary/30 text-primary-foreground;
   }
 }
 
 @layer utilities {
-  .clip-path-slant {
-    clip-path: polygon(0 0, 100% 5%, 100% 100%, 0 95%);
-  }
-  .clip-path-slant-reverse {
-    clip-path: polygon(0 5%, 100% 0, 100% 95%, 0 100%);
-  }
   .text-stroke {
     -webkit-text-stroke: 1px hsl(var(--background));
   }
