@@ -29,7 +29,7 @@ contract LosersStaking is Ownable, ReentrancyGuard {
     uint256 public withdrawalFee = 300; // 3%
 
     /// @notice Withdrawal fee sent to the team wallet (bps, max 10%).
-    uint256 public teamFee = 100; // 1%
+    uint256 public teamFee = 50; // 0.5%
 
     /// @notice Receiver of the team-fee portion of withdrawals.
     address public teamWallet = 0x137068Ef43370AcE59dB28acFdf1F6130Ef74396;

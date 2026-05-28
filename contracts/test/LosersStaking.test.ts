@@ -144,7 +144,7 @@ describe("LosersStaking", () => {
   });
 
   describe("cooldown + withdrawal fee", () => {
-    it("requires cooldown, recycles 3% to rewards and sends 1% to team wallet", async () => {
+    it("requires cooldown, recycles 3% to rewards and sends 0.5% to team wallet", async () => {
       await staking.connect(alice).stake(PARSE("10000")); // 9800 staked
 
       await staking.connect(alice).startCooldown(PARSE("9800"));
@@ -164,10 +164,10 @@ describe("LosersStaking", () => {
       const aliceAfter = await token.balanceOf(alice.address);
       const teamAfter = await token.balanceOf(teamWallet);
 
-      // 3% reward fee + 1% team fee on 9800 = 294 + 98 → user gets 9408
-      expect(aliceAfter - aliceBefore).to.equal(PARSE("9408"));
+      // 3% reward fee + 0.5% team fee on 9800 = 294 + 49 → user gets 9457
+      expect(aliceAfter - aliceBefore).to.equal(PARSE("9457"));
       expect((await staking.rewardPoolBalance()) - poolBefore).to.equal(PARSE("294"));
-      expect(teamAfter - teamBefore).to.equal(PARSE("98"));
+      expect(teamAfter - teamBefore).to.equal(PARSE("49"));
       expect(await staking.totalPrincipal()).to.equal(0);
     });
 
