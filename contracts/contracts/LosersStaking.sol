@@ -44,6 +44,9 @@ contract LosersStaking is Ownable, ReentrancyGuard {
     uint256 private constant BPS_DENOMINATOR = 10_000;
     uint256 private constant MAX_FEE_BPS = 1_000; // 10% hard cap on any fee
 
+    /// @notice Minimum stake input per call: 1 whole $LOSERS (1e18 wei).
+    uint256 public constant MIN_STAKE = 1e18;
+
     // ---------------------------------------------------------------------
     // Reward accounting (Synthetix-style)
     // ---------------------------------------------------------------------
@@ -168,7 +171,7 @@ contract LosersStaking is Ownable, ReentrancyGuard {
     // ---------------------------------------------------------------------
 
     function stake(uint256 amount) external nonReentrant updateReward(msg.sender) {
-        require(amount > 0, "Cannot stake 0");
+        require(amount >= MIN_STAKE, "Below min stake (1 $LOSERS)");
 
         // Pull tokens & measure actually received (fee-on-transfer safety).
         uint256 balBefore = stakingToken.balanceOf(address(this));
