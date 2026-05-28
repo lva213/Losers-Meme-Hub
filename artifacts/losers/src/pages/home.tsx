@@ -113,7 +113,7 @@ export default function Home() {
                 </div>
                 <h3 className="text-2xl font-bold mb-3 text-foreground">Burn Baby Burn</h3>
                 <p className="font-mono text-muted-foreground leading-relaxed">
-                  Our portfolios are already ash, so we're burning 81M tokens (35.8% of the project bucket) and renouncing ownership.
+                  Our portfolios are already ash, so we're burning 100M tokens (37.6% of the project bucket) and renouncing ownership.
                 </p>
               </CardContent>
             </Card>
@@ -177,14 +177,14 @@ export default function Home() {
             <Card className="bg-card border-border text-center hover:border-primary/50 transition-colors">
               <CardContent className="p-8">
                 <Activity className="w-9 h-9 text-primary mx-auto mb-5" />
-                <div className="text-5xl font-black text-foreground mb-2">774M</div>
+                <div className="text-5xl font-black text-foreground mb-2">734M</div>
                 <div className="font-mono font-medium text-muted-foreground uppercase tracking-widest text-sm">Public Circulating</div>
               </CardContent>
             </Card>
             <Card className="bg-card border-border text-center hover:border-primary/50 transition-colors">
               <CardContent className="p-8">
                 <Lock className="w-9 h-9 text-primary mx-auto mb-5" />
-                <div className="text-5xl font-black text-foreground mb-2">226M</div>
+                <div className="text-5xl font-black text-foreground mb-2">266M</div>
                 <div className="font-mono font-medium text-muted-foreground uppercase tracking-widest text-sm">Project Bucket (LP)</div>
               </CardContent>
             </Card>
@@ -193,14 +193,14 @@ export default function Home() {
           <div className="max-w-4xl mx-auto">
             <div className="flex items-baseline justify-between mb-4 px-2">
               <div className="font-mono text-xs uppercase tracking-widest text-primary">Project bucket allocation</div>
-              <div className="font-mono text-xs text-muted-foreground">226,000,000 $LOSERS · 22.6% of total supply</div>
+              <div className="font-mono text-xs text-muted-foreground">266,000,000 $LOSERS · 26.6% of total supply</div>
             </div>
             <div className="space-y-3">
               {[
-                { label: "Staking Rewards", amount: "80,000,000", pct: 35.4, note: "40M now + 40M streamed later",            color: "bg-primary" },
-                { label: "Burn",            amount: "81,000,000", pct: 35.8, note: "Removed from circulation, forever",       color: "bg-secondary" },
-                { label: "Dev Wallet",      amount: "50,000,000", pct: 22.1, note: "Development, infrastructure, operations", color: "bg-primary/60" },
-                { label: "Team Wallet",     amount: "15,000,000", pct: 6.6,  note: "Long-term aligned, public address",       color: "bg-secondary/60" },
+                { label: "Staking Rewards", amount: "101,000,000", pct: 38.0, note: "40M now + 61M streamed later",           color: "bg-primary" },
+                { label: "Burn",            amount: "100,000,000", pct: 37.6, note: "Removed from circulation, forever",      color: "bg-secondary" },
+                { label: "Dev Wallet",      amount: "50,000,000",  pct: 18.8, note: "Development, infrastructure, operations", color: "bg-primary/60" },
+                { label: "Team Wallet",     amount: "15,000,000",  pct: 5.6,  note: "Long-term aligned, public address",       color: "bg-secondary/60" },
               ].map((row) => (
                 <div key={row.label} className="bg-card border border-border rounded-2xl p-5">
                   <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
@@ -220,7 +220,7 @@ export default function Home() {
               ))}
             </div>
             <p className="font-mono text-xs text-muted-foreground/70 text-center mt-6">
-              1,000,000,000 total · 774M held by the public · 226M held & deployed by the project · Mint authority renounced
+              1,000,000,000 total · 734M held by the public · 266M held & deployed by the project · Mint authority renounced
             </p>
           </div>
         </section>
@@ -245,7 +245,7 @@ export default function Home() {
                   {
                     phase: "Phase 0",
                     title: "Launch on Monad",
-                    desc: "Mint 1B supply, seed 226M into the project bucket, burn 81M, renounce mint authority. The contract speaks for itself.",
+                    desc: "Mint 1B supply, seed 266M into the project bucket, burn 100M, renounce mint authority. The contract speaks for itself.",
                     status: "done",
                   },
                   {
@@ -319,7 +319,7 @@ export default function Home() {
               {
                 category: "The Project",
                 items: [
-                  { q: "Is this a rug?", a: "81M tokens are burned, 80M are committed to the staking reward pool, and mint authority is renounced. The staking contract is verified on Sourcify and its admin can only adjust fees within a 10% hard cap. The remaining trust assumption is a single owner EOA — disclosed up front, not hidden." },
+                  { q: "Is this a rug?", a: "100M tokens are burned, 101M are committed to the staking reward pool, and mint authority is renounced. The staking contract is verified on Sourcify and its admin can only adjust fees within a 10% hard cap. The remaining trust assumption is a single owner EOA — disclosed up front, not hidden." },
                   { q: "Why Monad?", a: "Cheap, fast, parallel EVM. Staking, claiming, and unstaking only make sense on a chain where gas isn't the same order of magnitude as the rewards. Monad delivers that and keeps full Solidity compatibility." },
                   { q: "Is there actually utility?", a: "Staking. Lock $LOSERS, earn $LOSERS from every other holder's entries and exits. That's the entire product. No fake metaverse, no AI agent, no gamified governance." },
                 ],

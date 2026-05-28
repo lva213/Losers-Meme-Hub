@@ -113,24 +113,24 @@ export default function Docs() {
               ["Symbol",               "LOSERS"],
               ["Decimals",             "18"],
               ["Total supply",         "1,000,000,000"],
-              ["Public circulating",   "774,000,000 (77.4%)"],
-              ["Project bucket (LP)",  "226,000,000 (22.6%)"],
+              ["Public circulating",   "734,000,000 (73.4%)"],
+              ["Project bucket (LP)",  "266,000,000 (26.6%)"],
               ["Mint authority",       "Renounced"],
               ["Transfer tax",         "0%"],
               ["Chain",                "Monad mainnet"],
             ]} />
 
-            <H3>Project bucket allocation (226M)</H3>
+            <H3>Project bucket allocation (266M)</H3>
             <P>
-              The team acquired 226,000,000 $LOSERS at launch to seed liquidity and fund the protocol.
-              That 226M is split as follows — percentages are relative to the 226M bucket, not the 1B total supply.
+              The team acquired 266,000,000 $LOSERS to seed liquidity and fund the protocol.
+              That 266M is split as follows — percentages are relative to the 266M bucket, not the 1B total supply.
             </P>
             <KeyValue rows={[
-              ["Staking Rewards", "80,000,000 (35.4%) — 40M now + 40M streamed later"],
-              ["Burn",            "81,000,000 (35.8%) — removed from circulation"],
-              ["Dev Wallet",      "50,000,000 (22.1%) — development & infrastructure"],
-              ["Team Wallet",     "15,000,000 (6.6%) — long-term aligned"],
-              ["Total",           "226,000,000 (100%)"],
+              ["Staking Rewards", "101,000,000 (38.0%) — 40M now + 61M streamed later"],
+              ["Burn",            "100,000,000 (37.6%) — removed from circulation"],
+              ["Dev Wallet",      "50,000,000 (18.8%) — development & infrastructure"],
+              ["Team Wallet",     "15,000,000 (5.6%) — long-term aligned"],
+              ["Total",           "266,000,000 (100%)"],
             ]} />
             <P>
               The token is a stock OpenZeppelin ERC-20. There is no transfer fee, no rebasing, and no admin function
