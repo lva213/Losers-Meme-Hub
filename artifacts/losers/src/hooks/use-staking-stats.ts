@@ -20,6 +20,9 @@ export type StakingStats = {
   apr: number;              // % per year
   stakerCount: number;
   rewardPoolBalance: number;
+  rewardRatePerSec: number; // tokens/sec being streamed (0 if period ended)
+  periodFinishSec: number;  // unix seconds; 0 if no active period
+  rewardsActive: boolean;   // periodFinishSec > now
 
   // On-chain config (owner-mutable but capped)
   stakeFeeBps: number;
@@ -103,6 +106,7 @@ export function useStakingStats(): StakingStats {
         yourStake: 0, yourStakeWei: 0n,
         yourCooldown: 0, yourCooldownWei: 0n,
         cooldownEndSec: 0, earned: 0,
+        rewardRatePerSec: 0, periodFinishSec: 0, rewardsActive: false,
       };
     }
     const d = reads.data;
@@ -129,6 +133,9 @@ export function useStakingStats(): StakingStats {
       apr,
       stakerCount: num(3),
       rewardPoolBalance: toNumber(bn(4)),
+      rewardRatePerSec: active ? rewardRate : 0,
+      periodFinishSec: periodFinish,
+      rewardsActive: active,
 
       stakeFeeBps: num(5),
       withdrawalFeeBps: num(6),

@@ -24,6 +24,8 @@ import {
   Gift,
   Sparkles,
   Loader2,
+  Flame,
+  CircleDot,
 } from "lucide-react";
 import mascotGuy from "@/assets/mascot-guy.png";
 import mascotGirl from "@/assets/mascot-girl.png";
@@ -365,6 +367,9 @@ export default function Stake() {
             ))}
           </div>
 
+          {/* Reward pool strip — separate from TVL so the two buckets aren't conflated */}
+          {stats.isLive && <RewardPoolStrip stats={stats} />}
+
           {/* Main grid: mascots flanking the action card */}
           <div className="grid grid-cols-12 gap-6 items-start">
             {/* Mascot guy — left */}
@@ -642,6 +647,72 @@ export default function Stake() {
 }
 
 // --- Small presentational helpers ---
+
+function RewardPoolStrip({ stats }: { stats: ReturnType<typeof useStakingStats> }) {
+  // Re-render every second so the countdown ticks.
+  const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Math.floor(Date.now() / 1000)), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const perDay = stats.rewardRatePerSec * 86400;
+  const secondsLeft = Math.max(0, stats.periodFinishSec - now);
+  const daysLeft = Math.floor(secondsLeft / 86400);
+  const hoursLeft = Math.floor((secondsLeft % 86400) / 3600);
+  const minsLeft  = Math.floor((secondsLeft % 3600) / 60);
+  const countdown = stats.rewardsActive
+    ? daysLeft > 0
+      ? `${daysLeft}d ${hoursLeft}h ${minsLeft}m`
+      : `${hoursLeft}h ${minsLeft}m`
+    : "no active period";
+
+  return (
+    <Card className="bg-card/60 border-border backdrop-blur">
+      <CardContent className="p-4 md:p-5">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 items-center">
+          <div className="md:col-span-1 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0">
+              <Flame className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Reward pool</div>
+              <div className="font-bold text-foreground text-sm">Funding the APR</div>
+            </div>
+          </div>
+
+          <PoolStat
+            label="Pool balance"
+            value={`${fmt(stats.rewardPoolBalance, stats.rewardPoolBalance < 1 ? 4 : 0)} $LOSERS`}
+          />
+          <PoolStat
+            label="Streaming"
+            value={stats.rewardsActive ? `${fmt(perDay, perDay < 1 ? 4 : 2)} /day` : "0 /day"}
+          />
+          <PoolStat
+            label={stats.rewardsActive ? "Period ends in" : "Period status"}
+            value={countdown}
+            accent={stats.rewardsActive ? "active" : "muted"}
+          />
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function PoolStat({ label, value, accent }: { label: string; value: string; accent?: "active" | "muted" }) {
+  return (
+    <div>
+      <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest text-muted-foreground mb-1">
+        {accent === "active" && <CircleDot className="w-2.5 h-2.5 text-secondary animate-pulse" />}
+        {label}
+      </div>
+      <div className={`font-mono font-bold text-base md:text-lg tabular-nums ${accent === "muted" ? "text-muted-foreground" : "text-foreground"}`}>
+        {value}
+      </div>
+    </div>
+  );
+}
 
 function TabButton({
   active,
