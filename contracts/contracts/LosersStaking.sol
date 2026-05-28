@@ -77,6 +77,11 @@ contract LosersStaking is Ownable, ReentrancyGuard {
     mapping(address => uint256) public cooldownBalances;
     mapping(address => uint256) public cooldownEndTime;
 
+    /// @notice Number of addresses with a non-zero active staked balance.
+    ///         Incremented when an address first stakes; decremented when
+    ///         it fully cools its position down to zero.
+    uint256 public stakerCount;
+
     // ---------------------------------------------------------------------
     // Events
     // ---------------------------------------------------------------------
@@ -170,6 +175,9 @@ contract LosersStaking is Ownable, ReentrancyGuard {
         uint256 fee = (received * stakeFee) / BPS_DENOMINATOR;
         uint256 net = received - fee;
 
+        if (balances[msg.sender] == 0 && net > 0) {
+            stakerCount += 1;
+        }
         balances[msg.sender] += net;
         totalStaked += net;
         totalPrincipal += net;
@@ -185,6 +193,9 @@ contract LosersStaking is Ownable, ReentrancyGuard {
 
         balances[msg.sender] -= amount;
         totalStaked -= amount;
+        if (balances[msg.sender] == 0) {
+            stakerCount -= 1;
+        }
         // Principal does NOT change — tokens just move from active to cooldown bucket.
         cooldownBalances[msg.sender] += amount;
         cooldownEndTime[msg.sender] = block.timestamp + cooldownPeriod;

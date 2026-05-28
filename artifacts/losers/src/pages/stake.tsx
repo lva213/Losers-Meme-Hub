@@ -7,6 +7,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
+import { useStakingStats } from "@/hooks/use-staking-stats";
 import {
   Lock,
   TrendingUp,
@@ -29,9 +30,11 @@ const WITHDRAW_FEE_BPS = 300;     // 3% on withdraw, recycled to rewards
 const TEAM_FEE_BPS = 50;          // 0.5% on withdraw, to team wallet
 const COOLDOWN_SECONDS = 5 * 24 * 60 * 60;
 const REWARDS_DURATION = 7 * 24 * 60 * 60;
-const MOCK_TOTAL_STAKED = 142_069_000;       // for APR calc baseline
-const MOCK_REWARD_RATE_PER_SEC = 1.85;       // pool tokens / sec (mock)
-const MOCK_APR = ((MOCK_REWARD_RATE_PER_SEC * 365 * 24 * 60 * 60) / MOCK_TOTAL_STAKED) * 100;
+// Preview baselines — only shown when the staking contract isn't deployed yet.
+const PREVIEW_TVL = 142_069_000;
+const PREVIEW_REWARD_RATE_PER_SEC = 1.85;
+const PREVIEW_APR = ((PREVIEW_REWARD_RATE_PER_SEC * 365 * 24 * 60 * 60) / PREVIEW_TVL) * 100;
+const PREVIEW_STAKERS = 1337;
 
 type Tab = "stake" | "unstake";
 
@@ -53,29 +56,42 @@ const fmtCountdown = (ms: number) => {
 export default function Stake() {
   const { toast } = useToast();
   const { isConnected: connected } = useAccount();
+  const stats = useStakingStats();
 
   const [tab, setTab] = useState<Tab>("stake");
   const [amount, setAmount] = useState("");
 
-  // Mock chain state — mirrors contract mappings for connected user.
+  // Mock chain state — used until the real contract is deployed.
   const [walletBalance, setWalletBalance] = useState(150_000);
-  const [stakedBalance, setStakedBalance] = useState(0);
+  const [mockStakedBalance, setMockStakedBalance] = useState(0);
   const [cooldownAmount, setCooldownAmount] = useState(0);
   const [cooldownEnd, setCooldownEnd] = useState<number | null>(null);
   const [pendingRewards, setPendingRewards] = useState(0);
   const [now, setNow] = useState(Date.now());
 
-  // Live tick — rewards accrue + cooldown counts down.
+  // When live, reflect on-chain stake; otherwise use the local mock value.
+  const stakedBalance = stats.isLive ? stats.yourStake : mockStakedBalance;
+  const setStakedBalance = setMockStakedBalance;
+
+  // Display values — real numbers when the contract is deployed, preview otherwise.
+  const displayTvl = stats.isLive ? stats.tvl : PREVIEW_TVL;
+  const displayApr = stats.isLive ? stats.apr : PREVIEW_APR;
+  const displayStakers = stats.isLive ? stats.stakerCount : PREVIEW_STAKERS;
+  const effectiveRewardRate = stats.isLive
+    ? (displayTvl > 0 ? (displayTvl * displayApr) / 100 / (365 * 24 * 60 * 60) : 0)
+    : PREVIEW_REWARD_RATE_PER_SEC;
+
+  // Live tick — rewards accrue (mock side) + cooldown counts down.
   useEffect(() => {
     const id = setInterval(() => {
       setNow(Date.now());
-      if (stakedBalance > 0) {
-        const share = stakedBalance / (MOCK_TOTAL_STAKED + stakedBalance);
-        setPendingRewards((p) => p + share * MOCK_REWARD_RATE_PER_SEC);
+      if (!stats.isLive && mockStakedBalance > 0) {
+        const share = mockStakedBalance / (PREVIEW_TVL + mockStakedBalance);
+        setPendingRewards((p) => p + share * effectiveRewardRate);
       }
     }, 1000);
     return () => clearInterval(id);
-  }, [stakedBalance]);
+  }, [mockStakedBalance, stats.isLive, effectiveRewardRate]);
 
   const cooldownRemainingMs = cooldownEnd ? cooldownEnd - now : 0;
   const cooldownReady = cooldownEnd !== null && cooldownRemainingMs <= 0;
@@ -179,10 +195,32 @@ export default function Stake() {
           {/* Stats strip */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
             {[
-              { icon: Lock, label: "TVL", value: `${fmt(MOCK_TOTAL_STAKED / 1_000_000, 1)}M`, sub: "$LOSERS" },
-              { icon: TrendingUp, label: "APR", value: `${MOCK_APR.toFixed(2)}%`, sub: "estimated", accent: "secondary" },
-              { icon: Users, label: "Stakers", value: "1,337", sub: "and counting" },
-              { icon: Wallet, label: "Your stake", value: fmt(stakedBalance, 0), sub: connected ? "$LOSERS" : "connect wallet", accent: "primary" },
+              {
+                icon: Lock,
+                label: "TVL",
+                value: displayTvl >= 1_000_000 ? `${fmt(displayTvl / 1_000_000, 2)}M` : fmt(displayTvl, 0),
+                sub: stats.isLive ? "$LOSERS · on-chain" : "$LOSERS · preview",
+              },
+              {
+                icon: TrendingUp,
+                label: "APR",
+                value: `${displayApr.toFixed(2)}%`,
+                sub: stats.isLive ? (displayApr > 0 ? "live rate" : "no active rewards") : "preview",
+                accent: "secondary",
+              },
+              {
+                icon: Users,
+                label: "Stakers",
+                value: displayStakers.toLocaleString(),
+                sub: stats.isLive ? "on-chain count" : "and counting",
+              },
+              {
+                icon: Wallet,
+                label: "Your stake",
+                value: fmt(stakedBalance, 0),
+                sub: !connected ? "connect wallet" : stats.isLive ? "$LOSERS · live" : "$LOSERS",
+                accent: "primary",
+              },
             ].map((s) => (
               <Card key={s.label} className="bg-card/60 border-border backdrop-blur">
                 <CardContent className="p-4 md:p-5">
@@ -264,7 +302,7 @@ export default function Stake() {
                         <FeeRow label="Stake fee (2%)" value={`${fmt(stakePreview.fee, 2)} $LOSERS`} hint="recycled to rewards" />
                         <Divider />
                         <FeeRow label="You will stake" value={`${fmt(stakePreview.net, 2)} $LOSERS`} highlight />
-                        <FeeRow label="Est. daily yield" value={`${fmt((stakePreview.net * MOCK_APR) / 100 / 365, 2)} $LOSERS`} muted />
+                        <FeeRow label="Est. daily yield" value={`${fmt((stakePreview.net * displayApr) / 100 / 365, 2)} $LOSERS`} muted />
                       </>
                     ) : (
                       <>
