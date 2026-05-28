@@ -37,6 +37,10 @@ contract LosersStaking is Ownable, ReentrancyGuard {
     /// @notice Fee applied on stake deposit (basis points, max 10% / 1000 bps).
     uint256 public stakeFee = 200; // 2%
 
+    /// @notice Maximum tokens any single wallet may hold in the contract
+    ///         (active stake + cooldown combined). Default: 5,000,000 $LOSERS.
+    uint256 public maxStakePerWallet = 5_000_000 * 1e18;
+
     uint256 private constant BPS_DENOMINATOR = 10_000;
     uint256 private constant MAX_FEE_BPS = 1_000; // 10% hard cap on any fee
 
@@ -102,6 +106,7 @@ contract LosersStaking is Ownable, ReentrancyGuard {
     event TeamFeeUpdated(uint256 newFee);
     event TeamWalletUpdated(address newWallet);
     event CooldownPeriodUpdated(uint256 newPeriod);
+    event MaxStakePerWalletUpdated(uint256 newMax);
 
     // ---------------------------------------------------------------------
     // Constructor
@@ -174,6 +179,12 @@ contract LosersStaking is Ownable, ReentrancyGuard {
         // Split into stake fee (→ rewards) and net stake (→ principal).
         uint256 fee = (received * stakeFee) / BPS_DENOMINATOR;
         uint256 net = received - fee;
+
+        // Per-wallet cap covers active + cooldown so cooldown can't be used to bypass.
+        require(
+            balances[msg.sender] + cooldownBalances[msg.sender] + net <= maxStakePerWallet,
+            "Exceeds max stake per wallet"
+        );
 
         if (balances[msg.sender] == 0 && net > 0) {
             stakerCount += 1;
@@ -312,6 +323,12 @@ contract LosersStaking is Ownable, ReentrancyGuard {
         require(_newFee <= MAX_FEE_BPS, "Max 10% fee");
         teamFee = _newFee;
         emit TeamFeeUpdated(_newFee);
+    }
+
+    function setMaxStakePerWallet(uint256 _newMax) external onlyOwner {
+        require(_newMax > 0, "Zero max");
+        maxStakePerWallet = _newMax;
+        emit MaxStakePerWalletUpdated(_newMax);
     }
 
     function setTeamWallet(address _newWallet) external onlyOwner {

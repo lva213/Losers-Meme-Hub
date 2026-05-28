@@ -1,5 +1,5 @@
 import { getDefaultConfig } from "@rainbow-me/rainbowkit";
-import { defineChain } from "viem";
+import { defineChain, http } from "viem";
 
 export const monadTestnet = defineChain({
   id: 10143,
@@ -30,9 +30,24 @@ const projectId =
   (import.meta.env.VITE_WALLETCONNECT_PROJECT_ID as string | undefined) ||
   "0000000000000000000000000000000000000000000000000000000000000000";
 
+// Tuned transport per chain: batch multiple eth_calls into one HTTP request
+// (combined with viem's multicall it keeps us well under the public-RPC
+// rate limits) and back off + retry on 429s.
+const tunedTransport = (url: string) =>
+  http(url, {
+    batch: { batchSize: 100, wait: 16 },
+    retryCount: 3,
+    retryDelay: 400,
+    timeout: 15_000,
+  });
+
 export const wagmiConfig = getDefaultConfig({
   appName: "$LOSERS",
   projectId,
   chains: [monadTestnet, monadMainnet],
+  transports: {
+    [monadTestnet.id]: tunedTransport(monadTestnet.rpcUrls.default.http[0]!),
+    [monadMainnet.id]: tunedTransport(monadMainnet.rpcUrls.default.http[0]!),
+  },
   ssr: false,
 });

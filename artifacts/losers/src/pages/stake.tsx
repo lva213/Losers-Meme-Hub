@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAccount } from "wagmi";
-import { parseUnits } from "viem";
+import { formatUnits, parseUnits } from "viem";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { SiteNav } from "@/components/site-nav";
 import { SiteFooter } from "@/components/site-footer";
@@ -117,8 +117,8 @@ export default function Stake() {
 
   const parsedAmount = parseFloat(amount) || 0;
 
-  // Required allowance (wei) for the current stake input — used to decide
-  // whether the primary button shows "Approve" or "Stake".
+  // Required allowance (wei) for the current stake input — also the canonical
+  // value used for cap math so frontend checks match on-chain integer rounding.
   const parsedAmountWei = useMemo(() => {
     if (parsedAmount <= 0) return 0n;
     try {
@@ -127,6 +127,30 @@ export default function Stake() {
       return 0n;
     }
   }, [amount, parsedAmount]);
+
+  // Per-wallet hard cap (active stake + cooldown combined). All math here is
+  // in wei (bigint) to exactly mirror on-chain integer rounding — float math
+  // can silently overshoot by a few wei and revert.
+  const PREVIEW_CAP_WEI = 5_000_000n * 10n ** BigInt(TOKEN_DECIMALS);
+  const maxStakePerWallet = stats.isLive ? stats.maxStakePerWallet : 5_000_000;
+  const maxStakePerWalletWei = stats.isLive ? stats.maxStakePerWalletWei : PREVIEW_CAP_WEI;
+  const yourStakeWei    = stats.isLive ? stats.yourStakeWei    : 0n;
+  const yourCooldownWei = stats.isLive ? stats.yourCooldownWei : 0n;
+  const walletBalanceWei = stats.isLive
+    ? stats.walletBalanceWei
+    : parseUnits(String(mockWalletBalance), TOKEN_DECIMALS);
+  const stakeFeeBpsBn = BigInt(stakeFeeBps);
+  const usedCapWei = yourStakeWei + yourCooldownWei;
+  const remainingCapWei = maxStakePerWalletWei > usedCapWei
+    ? maxStakePerWalletWei - usedCapWei
+    : 0n;
+  // Net the contract would credit after stake fee, in wei. Matches Solidity:
+  //   fee = (amount * feeBps) / 10000  (floor)
+  //   net = amount - fee
+  const projectedNetWei = parsedAmountWei - (parsedAmountWei * stakeFeeBpsBn) / 10_000n;
+  const exceedsCap = tab === "stake" && projectedNetWei > remainingCapWei;
+  // Human-readable remaining cap for display only.
+  const remainingCap = Number(remainingCapWei) / 10 ** TOKEN_DECIMALS;
   const needsApproval =
     stats.isLive && tab === "stake" && parsedAmountWei > 0n && stats.allowance < parsedAmountWei;
 
@@ -155,6 +179,14 @@ export default function Stake() {
     if (tab === "stake") {
       if (parsedAmount > walletBalance) {
         toast({ title: "Insufficient $LOSERS balance", variant: "destructive" });
+        return;
+      }
+      if (exceedsCap) {
+        toast({
+          title: "Per-wallet cap reached",
+          description: `Max ${fmt(maxStakePerWallet, 0)} $LOSERS per wallet. You can stake up to ${fmt(remainingCap, 2)} more.`,
+          variant: "destructive",
+        });
         return;
       }
       if (stats.isLive) {
@@ -219,8 +251,26 @@ export default function Stake() {
   };
 
   const handleMax = () => {
-    if (tab === "stake") setAmount(String(walletBalance));
-    else setAmount(String(stakedBalance));
+    if (tab === "stake") {
+      // Integer/wei math only — matches on-chain rounding so MAX lands exactly
+      // at the cap without risking a revert from off-by-one wei drift.
+      if (remainingCapWei === 0n) { setAmount("0"); return; }
+      const denom = 10_000n - stakeFeeBpsBn;
+      let safeGrossWei = denom > 0n
+        ? (remainingCapWei * 10_000n) / denom
+        : remainingCapWei;
+      // Ceil-style adjust: ensure floor(gross * fee / 10000) leaves net <= cap.
+      while (
+        safeGrossWei > 0n &&
+        safeGrossWei - (safeGrossWei * stakeFeeBpsBn) / 10_000n > remainingCapWei
+      ) {
+        safeGrossWei -= 1n;
+      }
+      const grossWei = safeGrossWei < walletBalanceWei ? safeGrossWei : walletBalanceWei;
+      setAmount(grossWei > 0n ? formatUnits(grossWei, TOKEN_DECIMALS) : "0");
+    } else {
+      setAmount(String(stakedBalance));
+    }
   };
 
   // === Primary button label / disabled state ===
@@ -231,7 +281,10 @@ export default function Stake() {
     actions.pending === "stake" ||
     actions.pending === "startCooldown";
   const primaryActiveBusy = stats.isLive && isStakeAction;
-  const primaryDisabled = parsedAmount <= 0 || (stats.isLive && actions.isBusy);
+  const primaryDisabled =
+    parsedAmount <= 0 ||
+    (tab === "stake" && exceedsCap) ||
+    (stats.isLive && actions.isBusy);
 
   let primaryLabel: string;
   if (tab === "stake") {
@@ -353,6 +406,18 @@ export default function Stake() {
                         $LOSERS
                       </span>
                     </div>
+                    {tab === "stake" && (
+                      <div className="flex justify-between font-mono text-[10px] text-muted-foreground/80 uppercase tracking-wider">
+                        <span>Max per wallet: {fmt(maxStakePerWallet, 0)}</span>
+                        <span className={exceedsCap ? "text-destructive" : ""}>
+                          Remaining cap:{" "}
+                          <span className={exceedsCap ? "text-destructive font-bold" : "text-foreground"}>
+                            {fmt(remainingCap, 2)}
+                          </span>{" "}
+                          $LOSERS
+                        </span>
+                      </div>
+                    )}
                     <div className="relative">
                       <Input
                         type="number"

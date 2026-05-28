@@ -32,6 +32,7 @@ export const stakingAbi = [
   { type: "function", name: "withdrawalFee", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
   { type: "function", name: "teamFee", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
   { type: "function", name: "cooldownPeriod", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "maxStakePerWallet", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
   // Per-user reads
   { type: "function", name: "balances", stateMutability: "view", inputs: [{ type: "address" }], outputs: [{ type: "uint256" }] },
   { type: "function", name: "cooldownBalances", stateMutability: "view", inputs: [{ type: "address" }], outputs: [{ type: "uint256" }] },

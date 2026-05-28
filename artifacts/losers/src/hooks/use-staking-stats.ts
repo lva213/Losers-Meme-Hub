@@ -26,12 +26,17 @@ export type StakingStats = {
   withdrawalFeeBps: number;
   teamFeeBps: number;
   cooldownSeconds: number;
+  maxStakePerWallet: number;     // hard cap per wallet (active + cooldown), human-readable
+  maxStakePerWalletWei: bigint;  // same cap as raw wei for precise checks
 
   // Per-user (zero when no wallet / not live)
   walletBalance: number;        // user's $LOSERS in their wallet
+  walletBalanceWei: bigint;     // raw wei for precise input clamping
   allowance: bigint;            // raw allowance the user has granted the staking contract
   yourStake: number;            // active stake principal
+  yourStakeWei: bigint;         // raw wei for cap math
   yourCooldown: number;         // amount in cooldown
+  yourCooldownWei: bigint;      // raw wei for cap math
   cooldownEndSec: number;       // unix seconds; 0 if no cooldown
   earned: number;               // claimable rewards
 };
@@ -68,7 +73,8 @@ export function useStakingStats(): StakingStats {
           { address: stakingAddr, abi: stakingAbi, functionName: "withdrawalFee" },
           { address: stakingAddr, abi: stakingAbi, functionName: "teamFee" },
           { address: stakingAddr, abi: stakingAbi, functionName: "cooldownPeriod" },
-          // 9..14 — user-specific (token + staking)
+          { address: stakingAddr, abi: stakingAbi, functionName: "maxStakePerWallet" },
+          // 10..15 — user-specific (token + staking)
           { address: TOKEN_ADDRESS, abi: erc20Abi, functionName: "balanceOf", args: [userAddr] },
           { address: TOKEN_ADDRESS, abi: erc20Abi, functionName: "allowance", args: [userAddr, stakingAddr] },
           { address: stakingAddr, abi: stakingAbi, functionName: "balances", args: [userAddr] },
@@ -91,8 +97,12 @@ export function useStakingStats(): StakingStats {
         isLive: false, isLoading: false, refetch,
         tvl: 0, apr: 0, stakerCount: 0, rewardPoolBalance: 0,
         stakeFeeBps: 0, withdrawalFeeBps: 0, teamFeeBps: 0, cooldownSeconds: 0,
-        walletBalance: 0, allowance: 0n,
-        yourStake: 0, yourCooldown: 0, cooldownEndSec: 0, earned: 0,
+        maxStakePerWallet: 5_000_000,
+        maxStakePerWalletWei: 5_000_000n * 10n ** BigInt(TOKEN_DECIMALS),
+        walletBalance: 0, walletBalanceWei: 0n, allowance: 0n,
+        yourStake: 0, yourStakeWei: 0n,
+        yourCooldown: 0, yourCooldownWei: 0n,
+        cooldownEndSec: 0, earned: 0,
       };
     }
     const d = reads.data;
@@ -124,13 +134,18 @@ export function useStakingStats(): StakingStats {
       withdrawalFeeBps: num(6),
       teamFeeBps: num(7),
       cooldownSeconds: num(8),
+      maxStakePerWallet: toNumber(bn(9)),
+      maxStakePerWalletWei: bn(9) ?? 5_000_000n * 10n ** BigInt(TOKEN_DECIMALS),
 
-      walletBalance: toNumber(bn(9)),
-      allowance: bn(10) ?? 0n,
-      yourStake: toNumber(bn(11)),
-      yourCooldown: toNumber(bn(12)),
-      cooldownEndSec: num(13),
-      earned: toNumber(bn(14)),
+      walletBalance: toNumber(bn(10)),
+      walletBalanceWei: bn(10) ?? 0n,
+      allowance: bn(11) ?? 0n,
+      yourStake: toNumber(bn(12)),
+      yourStakeWei: bn(12) ?? 0n,
+      yourCooldown: toNumber(bn(13)),
+      yourCooldownWei: bn(13) ?? 0n,
+      cooldownEndSec: num(14),
+      earned: toNumber(bn(15)),
     };
   }, [enabled, reads.data, reads.isLoading, reads.refetch]);
 }
