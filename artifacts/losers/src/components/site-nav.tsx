@@ -30,6 +30,7 @@ export function SiteNav() {
     { name: "Stake", href: "/stake" },
     { name: "Tokenomics", href: "/#tokenomics" },
     { name: "Roadmap", href: "/#roadmap" },
+    { name: "Docs", href: "/docs" },
     { name: "FAQ", href: "/#faq" },
   ];
 

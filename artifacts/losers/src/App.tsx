@@ -9,6 +9,7 @@ import { wagmiConfig } from "@/lib/wagmi";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
 import Stake from "@/pages/stake";
+import Docs from "@/pages/docs";
 
 const queryClient = new QueryClient();
 
@@ -17,6 +18,7 @@ function Router() {
     <Switch>
       <Route path="/" component={Home} />
       <Route path="/stake" component={Stake} />
+      <Route path="/docs" component={Docs} />
       <Route component={NotFound} />
     </Switch>
   );

@@ -191,3 +191,9 @@ id = "GLexx4QoWMjPfwrv9eqzt"
 uri = "file://artifacts/losers/exports/mascot-girl.png"
 type = "image"
 title = "Loser Girl"
+
+[[outputs]]
+id = "F-2ZG8JoEYxL7v_Jz_n79"
+uri = "file://artifacts/losers/public/whitepaper.pdf"
+type = "pdf"
+title = "$LOSERS Whitepaper v1.0"
