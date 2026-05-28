@@ -109,16 +109,22 @@ export default function Docs() {
           {/* TOKEN */}
           <Section id="token" title="Token" icon={Coins}>
             <KeyValue rows={[
-              ["Name",          "$LOSERS"],
-              ["Symbol",        "LOSERS"],
-              ["Decimals",      "18"],
-              ["Total supply",  "226,000,000"],
-              ["Mint authority","Renounced"],
-              ["Transfer tax",  "0%"],
-              ["Chain",         "Monad mainnet"],
+              ["Name",                 "$LOSERS"],
+              ["Symbol",               "LOSERS"],
+              ["Decimals",             "18"],
+              ["Total supply",         "1,000,000,000"],
+              ["Public circulating",   "774,000,000 (77.4%)"],
+              ["Project bucket (LP)",  "226,000,000 (22.6%)"],
+              ["Mint authority",       "Renounced"],
+              ["Transfer tax",         "0%"],
+              ["Chain",                "Monad mainnet"],
             ]} />
 
-            <H3>Allocation</H3>
+            <H3>Project bucket allocation (226M)</H3>
+            <P>
+              The team acquired 226,000,000 $LOSERS at launch to seed liquidity and fund the protocol.
+              That 226M is split as follows — percentages are relative to the 226M bucket, not the 1B total supply.
+            </P>
             <KeyValue rows={[
               ["Staking Rewards", "80,000,000 (35.4%) — 40M now + 40M streamed later"],
               ["Burn",            "81,000,000 (35.8%) — removed from circulation"],

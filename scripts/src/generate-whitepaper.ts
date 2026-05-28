@@ -105,21 +105,27 @@ Bullet([
 // --- 3. Token -------------------------------------------------------------
 H2("3. Token");
 P(
-  "$LOSERS is a standard ERC-20 with no transfer fees, no rebasing, and no minting authority. The supply was minted " +
-  "at deployment, with a substantial fraction immediately burned, and the rest allocated between staking rewards, " +
-  "development, and the team wallet."
+  "$LOSERS is a standard ERC-20 with no transfer fees, no rebasing, and no minting authority. Total supply is " +
+  "1,000,000,000 tokens, minted in full at deployment. Of that, 774M circulates publicly and 226M was acquired by " +
+  "the team at launch to seed liquidity and fund the protocol. That 226M project bucket is what powers the rest of " +
+  "this document."
 );
 Mono([
-  "Name           : $LOSERS",
-  "Symbol         : LOSERS",
-  "Decimals       : 18",
-  "Total Supply   : 226,000,000",
-  "Mint Authority : renounced",
-  "Transfer Tax   : 0%",
+  "Name                 : $LOSERS",
+  "Symbol               : LOSERS",
+  "Decimals             : 18",
+  "Total Supply         : 1,000,000,000",
+  "Public Circulating   : 774,000,000  (77.4%)",
+  "Project Bucket (LP)  : 226,000,000  (22.6%)",
+  "Mint Authority       : renounced",
+  "Transfer Tax         : 0%",
 ].join("\n"));
 
 doc.moveDown(0.6);
-doc.fillColor(FG).font("Helvetica-Bold").fontSize(11).text("Allocation").moveDown(0.2);
+doc.fillColor(FG).font("Helvetica-Bold").fontSize(11).text("Project bucket allocation (226M)").moveDown(0.2);
+P(
+  "Percentages below are relative to the 226M project bucket, not the 1B total supply."
+);
 Mono([
   "Staking Rewards : 80,000,000   (35.4%)  — 40M now + 40M streamed later",
   "Burn            : 81,000,000   (35.8%)  — removed from circulation, forever",
@@ -189,7 +195,7 @@ P(
   "on mainnet. Anything past that is community-driven."
 );
 Bullet([
-  "Phase 0 — Launch on Monad. Mint 226M supply, seed LP, burn 81M (35.8%), renounce mint authority. (Done)",
+  "Phase 0 — Launch on Monad. Mint 1B supply, seed 226M project bucket, burn 81M, renounce mint authority. (Done)",
   "Phase 1 — Staking goes live. Self-funding reward pool, 5-day cooldown, per-wallet cap. (Done)",
   "Phase 2 — Liquidity & exchange listings. Aggregator integrations, basic analytics dashboard.",
   "Phase 3 — Community treasury for marketing and partnerships, funded by the 0.5% team fee.",
