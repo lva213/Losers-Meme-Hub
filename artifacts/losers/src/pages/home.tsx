@@ -251,7 +251,7 @@ export default function Home() {
                   {
                     phase: "Phase 1",
                     title: "Staking Goes Live",
-                    desc: "Self-funding rewards, 5-day cooldown, 5,000,000 $LOSERS cap per wallet. Sourcify-verified on mainnet.",
+                    desc: "Self-funding rewards, 5-day cooldown, 1,000,000 $LOSERS cap per wallet (temporary anti-whale cap through 2026-06-11, then 5M). Sourcify-verified on mainnet.",
                     status: "done",
                   },
                   {
@@ -329,7 +329,7 @@ export default function Home() {
                 items: [
                   { q: "How are rewards funded?", a: "Every stake pays a 2% fee that goes straight to the reward pool. Every withdrawal pays a 3% fee that does the same. Anyone — team or holder — can also seed extra rewards via notifyRewardAmount." },
                   { q: "What is the cooldown?", a: "When you start unstaking, your tokens move from active stake into a 5-day cooldown bucket. They stop earning rewards. After 5 days you can withdraw them, paying 3.5% total (3% to rewards, 0.5% to the team)." },
-                  { q: "Is there a max stake?", a: "5,000,000 $LOSERS per wallet across active stake + cooldown combined. Enforced on-chain, no bypass via splitting between buckets." },
+                  { q: "Is there a max stake?", a: "Currently 1,000,000 $LOSERS per wallet across active stake + cooldown combined — a temporary anti-whale cap through 2026-06-11, after which it raises to 5,000,000. Enforced on-chain, no bypass via splitting between buckets." },
                   { q: "What is the minimum stake?", a: "1 $LOSERS. Anything smaller reverts." },
                 ],
               },

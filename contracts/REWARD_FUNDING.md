@@ -151,3 +151,13 @@ Track every real-money funding event here.
 | Date (UTC)            | Amount ($LOSERS) | Tx hash | Phase | Notes |
 |-----------------------|-----------------:|---------|-------|-------|
 | 2026-05-28 07:46 UTC  |        3,000,000 | `0xb79202c2a284b48d8d57c3da0bbfe4e6dc7b7c15f28a9f086bfb3a30fd70b48c` | Bootstrap W1 | First live funding. Period ends 2026-06-04 07:46 UTC. Emission ≈ 428,571 $LOSERS/day. |
+
+---
+
+## Admin action log
+
+Non-funding owner calls (cap changes, fee changes, etc).
+
+| Date (UTC)            | Action | Tx hash | Notes |
+|-----------------------|--------|---------|-------|
+| 2026-05-28            | `setMaxStakePerWallet(1,000,000)` | `0xa246537d17c0a1d7e956bb424f3c23bd1b575b57d40dfc3c4d5dc0d80ca2e204` | Temporary anti-whale cap (was 5,000,000). **REVERT to 5,000,000 on 2026-06-11** by running: `MAX_STAKE=5000000 pnpm run set-max-stake:mainnet` |

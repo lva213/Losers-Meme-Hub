@@ -174,7 +174,7 @@ export default function Docs() {
               ["Round-trip cost",  "5.5%  (stake + withdraw, fees only)"],
               ["Cooldown",         "5 days"],
               ["Min stake",        "1 $LOSERS"],
-              ["Max per wallet",   "5,000,000 $LOSERS (active + cooldown combined)"],
+              ["Max per wallet",   "1,000,000 $LOSERS (active + cooldown combined) — temporary anti-whale cap, raises to 5M on 2026-06-11"],
             ]} />
             <P>
               All fees are hard-capped at 10% by the contract. The owner can adjust within that ceiling but cannot
@@ -188,7 +188,7 @@ export default function Docs() {
             <ul className="space-y-2 text-sm text-muted-foreground leading-relaxed">
               <li>• OpenZeppelin v5 base contracts (<Mono>Ownable</Mono>, <Mono>ReentrancyGuard</Mono>, <Mono>SafeERC20</Mono>).</li>
               <li>• Fee-on-transfer safe: <Mono>stake()</Mono> credits the actually-received amount, not the input.</li>
-              <li>• The 5,000,000 per-wallet cap is enforced against <Mono>active + cooldown</Mono> combined — no bypass via splitting.</li>
+              <li>• The per-wallet cap (currently <b>1,000,000 $LOSERS</b>, temporary anti-whale measure through 2026-06-11; then 5,000,000) is enforced against <Mono>active + cooldown</Mono> combined — no bypass via splitting.</li>
               <li>• <Mono>recoverERC20</Mono> cannot reach the staking token's reserved balance (principal + reward pool).</li>
               <li>• All admin setters are bounded: fees ≤10%, team wallet non-zero, max stake non-zero, cooldown unbounded but only callable by owner.</li>
               <li>• Contract is verified on Sourcify.</li>

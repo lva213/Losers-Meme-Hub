@@ -154,8 +154,8 @@ export default function Stake() {
   // Per-wallet hard cap (active stake + cooldown combined). All math here is
   // in wei (bigint) to exactly mirror on-chain integer rounding — float math
   // can silently overshoot by a few wei and revert.
-  const PREVIEW_CAP_WEI = 5_000_000n * 10n ** BigInt(TOKEN_DECIMALS);
-  const maxStakePerWallet = stats.isLive ? stats.maxStakePerWallet : 5_000_000;
+  const PREVIEW_CAP_WEI = 1_000_000n * 10n ** BigInt(TOKEN_DECIMALS);
+  const maxStakePerWallet = stats.isLive ? stats.maxStakePerWallet : 1_000_000;
   const maxStakePerWalletWei = stats.isLive ? stats.maxStakePerWalletWei : PREVIEW_CAP_WEI;
   const yourStakeWei    = stats.isLive ? stats.yourStakeWei    : 0n;
   const yourCooldownWei = stats.isLive ? stats.yourCooldownWei : 0n;
