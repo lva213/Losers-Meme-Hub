@@ -370,8 +370,15 @@ export default function Stake() {
               {
                 icon: Wallet,
                 label: "Your stake",
-                value: fmt(stakedBalance, 0),
-                sub: !connected ? "connect wallet" : stats.isLive ? "$LOSERS · live" : "$LOSERS",
+                // Total committed = active stake + funds in cooldown. The
+                // contract tracks them separately but from a user's POV their
+                // bag in the protocol is the sum of both.
+                value: fmt(stakedBalance + cooldownAmount, stakedBalance + cooldownAmount < 1 && stakedBalance + cooldownAmount > 0 ? 4 : 0),
+                sub: !connected
+                  ? "connect wallet"
+                  : cooldownAmount > 0
+                    ? `${fmt(stakedBalance, 2)} active · ${fmt(cooldownAmount, 2)} cooling`
+                    : stats.isLive ? "$LOSERS · live" : "$LOSERS",
                 accent: "primary",
               },
             ].map((s) => (
@@ -427,13 +434,20 @@ export default function Stake() {
                     <div className="flex justify-between font-mono text-xs text-muted-foreground uppercase tracking-wider">
                       <span>Amount</span>
                       <span>
-                        Balance:{" "}
+                        {tab === "stake" ? "Wallet:" : "Available to unstake:"}{" "}
                         <span className="text-foreground">
                           {fmt(tab === "stake" ? walletBalance : stakedBalance, 2)}
                         </span>{" "}
                         $LOSERS
                       </span>
                     </div>
+                    {tab === "unstake" && cooldownAmount > 0 && (
+                      <div className="flex justify-end font-mono text-[10px] text-muted-foreground/80 uppercase tracking-wider">
+                        <span>
+                          + <span className="text-foreground">{fmt(cooldownAmount, 2)}</span> already cooling down
+                        </span>
+                      </div>
+                    )}
                     {tab === "stake" && (
                       <div className="flex justify-between font-mono text-[10px] text-muted-foreground/80 uppercase tracking-wider">
                         <span>Max per wallet: {fmt(maxStakePerWallet, 0)}</span>
