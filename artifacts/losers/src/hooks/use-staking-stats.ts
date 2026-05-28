@@ -3,46 +3,78 @@ import { useAccount, useReadContracts } from "wagmi";
 import { formatUnits } from "viem";
 import {
   STAKING_ADDRESS,
+  TOKEN_ADDRESS,
   TOKEN_DECIMALS,
   SECONDS_PER_YEAR,
   stakingAbi,
+  erc20Abi,
 } from "@/lib/contracts";
 
 export type StakingStats = {
   isLive: boolean;          // true if reading from a real deployed contract
   isLoading: boolean;
+  refetch: () => void;
+
+  // Global
   tvl: number;              // tokens (human-readable)
   apr: number;              // % per year
   stakerCount: number;
-  yourStake: number;        // tokens (human-readable)
+  rewardPoolBalance: number;
+
+  // On-chain config (owner-mutable but capped)
+  stakeFeeBps: number;
+  withdrawalFeeBps: number;
+  teamFeeBps: number;
+  cooldownSeconds: number;
+
+  // Per-user (zero when no wallet / not live)
+  walletBalance: number;        // user's $LOSERS in their wallet
+  allowance: bigint;            // raw allowance the user has granted the staking contract
+  yourStake: number;            // active stake principal
+  yourCooldown: number;         // amount in cooldown
+  cooldownEndSec: number;       // unix seconds; 0 if no cooldown
+  earned: number;               // claimable rewards
 };
+
+const ZERO_ADDR = "0x0000000000000000000000000000000000000000" as const;
 
 const toNumber = (v: unknown, decimals = TOKEN_DECIMALS) =>
   typeof v === "bigint" ? Number(formatUnits(v, decimals)) : 0;
 
 /**
- * Reads TVL, APR, stakers, and the connected user's stake from the on-chain
- * LosersStaking contract. When the contract address isn't configured yet,
- * returns isLive=false so callers can fall back to placeholder UI.
+ * Reads global staking stats, on-chain config (fees/cooldown), and the connected
+ * user's position from the deployed LosersStaking + $LOSERS token contracts.
+ * Returns isLive=false when the staking address isn't configured so callers can
+ * fall back to placeholder UI.
  */
 export function useStakingStats(): StakingStats {
   const { address } = useAccount();
-  const enabled = !!STAKING_ADDRESS;
+  const stakingAddr = STAKING_ADDRESS;
+  const enabled = !!stakingAddr;
+  const userAddr = (address ?? ZERO_ADDR) as `0x${string}`;
 
   const reads = useReadContracts({
     allowFailure: true,
-    contracts: enabled
+    contracts: stakingAddr
       ? [
-          { address: STAKING_ADDRESS, abi: stakingAbi, functionName: "totalPrincipal" },
-          { address: STAKING_ADDRESS, abi: stakingAbi, functionName: "rewardRate" },
-          { address: STAKING_ADDRESS, abi: stakingAbi, functionName: "periodFinish" },
-          { address: STAKING_ADDRESS, abi: stakingAbi, functionName: "stakerCount" },
-          {
-            address: STAKING_ADDRESS,
-            abi: stakingAbi,
-            functionName: "balances",
-            args: [address ?? "0x0000000000000000000000000000000000000000"],
-          },
+          // 0..4 — global stats
+          { address: stakingAddr, abi: stakingAbi, functionName: "totalPrincipal" },
+          { address: stakingAddr, abi: stakingAbi, functionName: "rewardRate" },
+          { address: stakingAddr, abi: stakingAbi, functionName: "periodFinish" },
+          { address: stakingAddr, abi: stakingAbi, functionName: "stakerCount" },
+          { address: stakingAddr, abi: stakingAbi, functionName: "rewardPoolBalance" },
+          // 5..8 — config
+          { address: stakingAddr, abi: stakingAbi, functionName: "stakeFee" },
+          { address: stakingAddr, abi: stakingAbi, functionName: "withdrawalFee" },
+          { address: stakingAddr, abi: stakingAbi, functionName: "teamFee" },
+          { address: stakingAddr, abi: stakingAbi, functionName: "cooldownPeriod" },
+          // 9..14 — user-specific (token + staking)
+          { address: TOKEN_ADDRESS, abi: erc20Abi, functionName: "balanceOf", args: [userAddr] },
+          { address: TOKEN_ADDRESS, abi: erc20Abi, functionName: "allowance", args: [userAddr, stakingAddr] },
+          { address: stakingAddr, abi: stakingAbi, functionName: "balances", args: [userAddr] },
+          { address: stakingAddr, abi: stakingAbi, functionName: "cooldownBalances", args: [userAddr] },
+          { address: stakingAddr, abi: stakingAbi, functionName: "cooldownEndTime", args: [userAddr] },
+          { address: stakingAddr, abi: stakingAbi, functionName: "earned", args: [userAddr] },
         ]
       : [],
     query: {
@@ -53,19 +85,27 @@ export function useStakingStats(): StakingStats {
   });
 
   return useMemo<StakingStats>(() => {
+    const refetch = () => { void reads.refetch(); };
     if (!enabled) {
-      return { isLive: false, isLoading: false, tvl: 0, apr: 0, stakerCount: 0, yourStake: 0 };
+      return {
+        isLive: false, isLoading: false, refetch,
+        tvl: 0, apr: 0, stakerCount: 0, rewardPoolBalance: 0,
+        stakeFeeBps: 0, withdrawalFeeBps: 0, teamFeeBps: 0, cooldownSeconds: 0,
+        walletBalance: 0, allowance: 0n,
+        yourStake: 0, yourCooldown: 0, cooldownEndSec: 0, earned: 0,
+      };
     }
-    const data = reads.data;
-    const totalPrincipalRaw = data?.[0]?.result as bigint | undefined;
-    const rewardRateRaw = data?.[1]?.result as bigint | undefined;
-    const periodFinishRaw = data?.[2]?.result as bigint | undefined;
-    const stakerCountRaw = data?.[3]?.result as bigint | undefined;
-    const yourStakeRaw = data?.[4]?.result as bigint | undefined;
+    const d = reads.data;
+    const get = <T = bigint>(i: number) => d?.[i]?.result as T | undefined;
+    const bn = (i: number) => get<bigint>(i);
+    const num = (i: number) => {
+      const v = bn(i);
+      return typeof v === "bigint" ? Number(v) : 0;
+    };
 
-    const tvl = toNumber(totalPrincipalRaw);
-    const rewardRate = toNumber(rewardRateRaw); // tokens/sec
-    const periodFinish = typeof periodFinishRaw === "bigint" ? Number(periodFinishRaw) : 0;
+    const tvl = toNumber(bn(0));
+    const rewardRate = toNumber(bn(1)); // tokens/sec
+    const periodFinish = num(2);
     const nowSec = Math.floor(Date.now() / 1000);
     const active = periodFinish > nowSec;
     const apr = active && tvl > 0 ? (rewardRate * SECONDS_PER_YEAR * 100) / tvl : 0;
@@ -73,10 +113,24 @@ export function useStakingStats(): StakingStats {
     return {
       isLive: true,
       isLoading: reads.isLoading,
+      refetch,
+
       tvl,
       apr,
-      stakerCount: typeof stakerCountRaw === "bigint" ? Number(stakerCountRaw) : 0,
-      yourStake: toNumber(yourStakeRaw),
+      stakerCount: num(3),
+      rewardPoolBalance: toNumber(bn(4)),
+
+      stakeFeeBps: num(5),
+      withdrawalFeeBps: num(6),
+      teamFeeBps: num(7),
+      cooldownSeconds: num(8),
+
+      walletBalance: toNumber(bn(9)),
+      allowance: bn(10) ?? 0n,
+      yourStake: toNumber(bn(11)),
+      yourCooldown: toNumber(bn(12)),
+      cooldownEndSec: num(13),
+      earned: toNumber(bn(14)),
     };
-  }, [enabled, reads.data, reads.isLoading]);
+  }, [enabled, reads.data, reads.isLoading, reads.refetch]);
 }

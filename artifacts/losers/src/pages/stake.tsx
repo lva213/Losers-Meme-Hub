@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAccount } from "wagmi";
+import { parseUnits } from "viem";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { SiteNav } from "@/components/site-nav";
 import { SiteFooter } from "@/components/site-footer";
@@ -8,6 +9,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { useStakingStats } from "@/hooks/use-staking-stats";
+import { useStakingActions } from "@/hooks/use-staking-actions";
+import { TOKEN_DECIMALS } from "@/lib/contracts";
 import {
   Lock,
   TrendingUp,
@@ -20,17 +23,17 @@ import {
   Hourglass,
   Gift,
   Sparkles,
+  Loader2,
 } from "lucide-react";
 import mascotGuy from "@/assets/mascot-guy.png";
 import mascotGirl from "@/assets/mascot-girl.png";
 
-// Contract constants — mirror LosersStaking.sol exactly.
-const STAKE_FEE_BPS = 200;        // 2% on deposit, recycled to rewards
-const WITHDRAW_FEE_BPS = 300;     // 3% on withdraw, recycled to rewards
-const TEAM_FEE_BPS = 50;          // 0.5% on withdraw, to team wallet
-const COOLDOWN_SECONDS = 5 * 24 * 60 * 60;
-const REWARDS_DURATION = 7 * 24 * 60 * 60;
-// Preview baselines — only shown when the staking contract isn't deployed yet.
+// Default fee/cooldown values used only when the contract isn't deployed yet
+// (preview mode). When live, every number on this page comes from the chain.
+const PREVIEW_STAKE_FEE_BPS = 200;
+const PREVIEW_WITHDRAW_FEE_BPS = 300;
+const PREVIEW_TEAM_FEE_BPS = 50;
+const PREVIEW_COOLDOWN_SECONDS = 5 * 24 * 60 * 60;
 const PREVIEW_TVL = 142_069_000;
 const PREVIEW_REWARD_RATE_PER_SEC = 1.85;
 const PREVIEW_APR = ((PREVIEW_REWARD_RATE_PER_SEC * 365 * 24 * 60 * 60) / PREVIEW_TVL) * 100;
@@ -53,122 +56,194 @@ const fmtCountdown = (ms: number) => {
   return `${m}m ${sec}s`;
 };
 
+const fmtDays = (sec: number) => {
+  if (sec <= 0) return "—";
+  const days = sec / 86400;
+  return days >= 1 ? `${days % 1 === 0 ? days : days.toFixed(1)} days` : `${Math.round(sec / 3600)}h`;
+};
+
 export default function Stake() {
   const { toast } = useToast();
   const { isConnected: connected } = useAccount();
   const stats = useStakingStats();
+  const actions = useStakingActions(() => stats.refetch());
 
   const [tab, setTab] = useState<Tab>("stake");
   const [amount, setAmount] = useState("");
-
-  // Mock chain state — used until the real contract is deployed.
-  const [walletBalance, setWalletBalance] = useState(150_000);
-  const [mockStakedBalance, setMockStakedBalance] = useState(0);
-  const [cooldownAmount, setCooldownAmount] = useState(0);
-  const [cooldownEnd, setCooldownEnd] = useState<number | null>(null);
-  const [pendingRewards, setPendingRewards] = useState(0);
   const [now, setNow] = useState(Date.now());
 
-  // When live, reflect on-chain stake; otherwise use the local mock value.
-  const stakedBalance = stats.isLive ? stats.yourStake : mockStakedBalance;
-  const setStakedBalance = setMockStakedBalance;
+  // === Preview-mode mock state (only used when the contract isn't live) ===
+  const [mockWalletBalance, setMockWalletBalance] = useState(150_000);
+  const [mockStakedBalance, setMockStakedBalance] = useState(0);
+  const [mockCooldownAmount, setMockCooldownAmount] = useState(0);
+  const [mockCooldownEnd, setMockCooldownEnd] = useState<number | null>(null);
+  const [mockPendingRewards, setMockPendingRewards] = useState(0);
 
-  // Display values — real numbers when the contract is deployed, preview otherwise.
-  const displayTvl = stats.isLive ? stats.tvl : PREVIEW_TVL;
-  const displayApr = stats.isLive ? stats.apr : PREVIEW_APR;
+  // === Resolve effective values from chain (live) or mocks (preview) ===
+  const stakeFeeBps    = stats.isLive ? stats.stakeFeeBps      : PREVIEW_STAKE_FEE_BPS;
+  const withdrawFeeBps = stats.isLive ? stats.withdrawalFeeBps : PREVIEW_WITHDRAW_FEE_BPS;
+  const teamFeeBps     = stats.isLive ? stats.teamFeeBps       : PREVIEW_TEAM_FEE_BPS;
+  const cooldownSec    = stats.isLive ? stats.cooldownSeconds  : PREVIEW_COOLDOWN_SECONDS;
+
+  const walletBalance  = stats.isLive ? stats.walletBalance : mockWalletBalance;
+  const stakedBalance  = stats.isLive ? stats.yourStake     : mockStakedBalance;
+  const cooldownAmount = stats.isLive ? stats.yourCooldown  : mockCooldownAmount;
+  const cooldownEndMs  = stats.isLive
+    ? (stats.cooldownEndSec > 0 ? stats.cooldownEndSec * 1000 : null)
+    : mockCooldownEnd;
+  const pendingRewards = stats.isLive ? stats.earned : mockPendingRewards;
+
+  const displayTvl     = stats.isLive ? stats.tvl         : PREVIEW_TVL;
+  const displayApr     = stats.isLive ? stats.apr         : PREVIEW_APR;
   const displayStakers = stats.isLive ? stats.stakerCount : PREVIEW_STAKERS;
   const effectiveRewardRate = stats.isLive
     ? (displayTvl > 0 ? (displayTvl * displayApr) / 100 / (365 * 24 * 60 * 60) : 0)
     : PREVIEW_REWARD_RATE_PER_SEC;
 
-  // Live tick — rewards accrue (mock side) + cooldown counts down.
+  // Live tick — drives cooldown countdown + mock rewards accrual.
   useEffect(() => {
     const id = setInterval(() => {
       setNow(Date.now());
       if (!stats.isLive && mockStakedBalance > 0) {
         const share = mockStakedBalance / (PREVIEW_TVL + mockStakedBalance);
-        setPendingRewards((p) => p + share * effectiveRewardRate);
+        setMockPendingRewards((p) => p + share * effectiveRewardRate);
       }
     }, 1000);
     return () => clearInterval(id);
   }, [mockStakedBalance, stats.isLive, effectiveRewardRate]);
 
-  const cooldownRemainingMs = cooldownEnd ? cooldownEnd - now : 0;
-  const cooldownReady = cooldownEnd !== null && cooldownRemainingMs <= 0;
+  const cooldownRemainingMs = cooldownEndMs ? cooldownEndMs - now : 0;
+  const cooldownReady = cooldownEndMs !== null && cooldownRemainingMs <= 0 && cooldownAmount > 0;
 
   const parsedAmount = parseFloat(amount) || 0;
 
+  // Required allowance (wei) for the current stake input — used to decide
+  // whether the primary button shows "Approve" or "Stake".
+  const parsedAmountWei = useMemo(() => {
+    if (parsedAmount <= 0) return 0n;
+    try {
+      return parseUnits(amount, TOKEN_DECIMALS);
+    } catch {
+      return 0n;
+    }
+  }, [amount, parsedAmount]);
+  const needsApproval =
+    stats.isLive && tab === "stake" && parsedAmountWei > 0n && stats.allowance < parsedAmountWei;
+
   // Fee previews
   const stakePreview = useMemo(() => {
-    const fee = (parsedAmount * STAKE_FEE_BPS) / 10_000;
+    const fee = (parsedAmount * stakeFeeBps) / 10_000;
     return { fee, net: parsedAmount - fee };
-  }, [parsedAmount]);
+  }, [parsedAmount, stakeFeeBps]);
 
   const withdrawPreview = useMemo(() => {
-    const rewardFee = (cooldownAmount * WITHDRAW_FEE_BPS) / 10_000;
-    const teamFee = (cooldownAmount * TEAM_FEE_BPS) / 10_000;
+    const rewardFee = (cooldownAmount * withdrawFeeBps) / 10_000;
+    const teamFee = (cooldownAmount * teamFeeBps) / 10_000;
     return { rewardFee, teamFee, net: cooldownAmount - rewardFee - teamFee };
-  }, [cooldownAmount]);
+  }, [cooldownAmount, withdrawFeeBps, teamFeeBps]);
 
-  // === Actions (mirror contract functions) ===
+  const unstakePreviewNet = useMemo(() => {
+    const totalFeeBps = withdrawFeeBps + teamFeeBps;
+    return parsedAmount * (1 - totalFeeBps / 10_000);
+  }, [parsedAmount, withdrawFeeBps, teamFeeBps]);
 
-  const handleStake = () => {
+  // === Action handlers ===
+
+  const handlePrimary = async () => {
     if (!connected) return;
     if (parsedAmount <= 0) return;
-    if (parsedAmount > walletBalance) {
-      toast({ title: "Insufficient balance", variant: "destructive" });
-      return;
+    if (tab === "stake") {
+      if (parsedAmount > walletBalance) {
+        toast({ title: "Insufficient $LOSERS balance", variant: "destructive" });
+        return;
+      }
+      if (stats.isLive) {
+        if (needsApproval) {
+          await actions.approve(amount);
+        } else {
+          await actions.stake(amount);
+          setAmount("");
+        }
+      } else {
+        // Preview-mode mock
+        setMockWalletBalance((b) => b - parsedAmount);
+        setMockStakedBalance((s) => s + stakePreview.net);
+        setAmount("");
+        toast({
+          title: "Faith deposited",
+          description: `Staked ${fmt(stakePreview.net)} $LOSERS (preview).`,
+        });
+      }
+    } else {
+      if (parsedAmount > stakedBalance) {
+        toast({ title: "Cannot unstake more than you've staked", variant: "destructive" });
+        return;
+      }
+      if (stats.isLive) {
+        await actions.startCooldown(amount);
+        setAmount("");
+      } else {
+        setMockStakedBalance((s) => s - parsedAmount);
+        setMockCooldownAmount((c) => c + parsedAmount);
+        setMockCooldownEnd(Date.now() + PREVIEW_COOLDOWN_SECONDS * 1000);
+        setAmount("");
+        toast({
+          title: "Cooldown started",
+          description: `${fmt(parsedAmount)} $LOSERS unlocking in 5 days (preview).`,
+        });
+      }
     }
-    setWalletBalance((b) => b - parsedAmount);
-    setStakedBalance((s) => s + stakePreview.net);
-    setAmount("");
-    toast({
-      title: "Faith deposited",
-      description: `Staked ${fmt(stakePreview.net)} $LOSERS. ${fmt(stakePreview.fee)} fed back to the reward pool.`,
-    });
   };
 
-  const handleStartCooldown = () => {
-    if (parsedAmount <= 0) return;
-    if (parsedAmount > stakedBalance) {
-      toast({ title: "Cannot unstake more than you've staked", variant: "destructive" });
-      return;
+  const handleWithdraw = async () => {
+    if (!cooldownReady) return;
+    if (stats.isLive) {
+      await actions.withdraw();
+    } else {
+      setMockWalletBalance((b) => b + withdrawPreview.net);
+      setMockCooldownAmount(0);
+      setMockCooldownEnd(null);
+      toast({ title: "Paper hands (preview)", description: `Received ${fmt(withdrawPreview.net)} $LOSERS.` });
     }
-    setStakedBalance((s) => s - parsedAmount);
-    setCooldownAmount((c) => c + parsedAmount);
-    setCooldownEnd(Date.now() + COOLDOWN_SECONDS * 1000);
-    setAmount("");
-    toast({
-      title: "Cooldown started",
-      description: `${fmt(parsedAmount)} $LOSERS unlocking in 5 days. Touch grass.`,
-    });
   };
 
-  const handleWithdraw = () => {
-    if (!cooldownReady || cooldownAmount <= 0) return;
-    setWalletBalance((b) => b + withdrawPreview.net);
-    toast({
-      title: "Paper hands",
-      description: `Received ${fmt(withdrawPreview.net)} $LOSERS. ${fmt(withdrawPreview.rewardFee)} → rewards, ${fmt(withdrawPreview.teamFee)} → team.`,
-    });
-    setCooldownAmount(0);
-    setCooldownEnd(null);
-  };
-
-  const handleClaim = () => {
+  const handleClaim = async () => {
     if (pendingRewards <= 0) return;
-    setWalletBalance((b) => b + pendingRewards);
-    toast({
-      title: "Cope claimed",
-      description: `${fmt(pendingRewards, 4)} $LOSERS sent to your wallet.`,
-    });
-    setPendingRewards(0);
+    if (stats.isLive) {
+      await actions.claim();
+    } else {
+      setMockWalletBalance((b) => b + pendingRewards);
+      setMockPendingRewards(0);
+      toast({ title: "Cope claimed (preview)", description: `${fmt(pendingRewards, 4)} $LOSERS.` });
+    }
   };
 
   const handleMax = () => {
-    if (tab === "stake") setAmount(walletBalance.toString());
-    else setAmount(stakedBalance.toString());
+    if (tab === "stake") setAmount(String(walletBalance));
+    else setAmount(String(stakedBalance));
   };
+
+  // === Primary button label / disabled state ===
+  // While ANY action is in flight, disable all action buttons; relabel only
+  // the one whose `pending` kind matches so users see what's happening.
+  const isStakeAction =
+    actions.pending === "approve" ||
+    actions.pending === "stake" ||
+    actions.pending === "startCooldown";
+  const primaryActiveBusy = stats.isLive && isStakeAction;
+  const primaryDisabled = parsedAmount <= 0 || (stats.isLive && actions.isBusy);
+
+  let primaryLabel: string;
+  if (tab === "stake") {
+    if (needsApproval) primaryLabel = primaryActiveBusy ? "Approving…" : `Approve $LOSERS`;
+    else primaryLabel = primaryActiveBusy ? "Staking…" : "Stake $LOSERS";
+  } else {
+    primaryLabel = primaryActiveBusy ? "Starting cooldown…" : "Start Cooldown";
+  }
+
+  const claimActiveBusy = stats.isLive && actions.pending === "getReward";
+  const withdrawActiveBusy = stats.isLive && actions.pending === "withdraw";
+  const sideActionsDisabled = stats.isLive && actions.isBusy;
 
   // === UI ===
 
@@ -273,7 +348,7 @@ export default function Stake() {
                       <span>
                         Balance:{" "}
                         <span className="text-foreground">
-                          {fmt(tab === "stake" ? walletBalance : stakedBalance, 0)}
+                          {fmt(tab === "stake" ? walletBalance : stakedBalance, 2)}
                         </span>{" "}
                         $LOSERS
                       </span>
@@ -299,17 +374,29 @@ export default function Stake() {
                   <div className="bg-background/50 rounded-xl p-4 border border-border/50 space-y-2.5 font-mono text-sm">
                     {tab === "stake" ? (
                       <>
-                        <FeeRow label="Stake fee (2%)" value={`${fmt(stakePreview.fee, 2)} $LOSERS`} hint="recycled to rewards" />
+                        <FeeRow
+                          label={`Stake fee (${(stakeFeeBps / 100).toFixed(stakeFeeBps % 100 === 0 ? 0 : 2)}%)`}
+                          value={`${fmt(stakePreview.fee, 2)} $LOSERS`}
+                          hint="recycled to rewards"
+                        />
                         <Divider />
                         <FeeRow label="You will stake" value={`${fmt(stakePreview.net, 2)} $LOSERS`} highlight />
-                        <FeeRow label="Est. daily yield" value={`${fmt((stakePreview.net * displayApr) / 100 / 365, 2)} $LOSERS`} muted />
+                        <FeeRow
+                          label="Est. daily yield"
+                          value={`${fmt((stakePreview.net * displayApr) / 100 / 365, 2)} $LOSERS`}
+                          muted
+                        />
                       </>
                     ) : (
                       <>
-                        <FeeRow label="Cooldown period" value="5 days" hint="time-locked before withdraw" />
-                        <FeeRow label="Withdraw fee" value="3.5% total" hint="3% → rewards · 0.5% → team" />
+                        <FeeRow label="Cooldown period" value={fmtDays(cooldownSec)} hint="time-locked before withdraw" />
+                        <FeeRow
+                          label="Withdraw fee"
+                          value={`${((withdrawFeeBps + teamFeeBps) / 100).toFixed(2)}% total`}
+                          hint={`${(withdrawFeeBps / 100).toFixed(2)}% → rewards · ${(teamFeeBps / 100).toFixed(2)}% → team`}
+                        />
                         <Divider />
-                        <FeeRow label="You will receive (after cooldown)" value={`${fmt(parsedAmount * 0.965, 2)} $LOSERS`} highlight />
+                        <FeeRow label="You will receive (after cooldown)" value={`${fmt(unstakePreviewNet, 2)} $LOSERS`} highlight />
                       </>
                     )}
                   </div>
@@ -326,14 +413,23 @@ export default function Stake() {
                         </button>
                       )}
                     </ConnectButton.Custom>
+                  ) : stats.isLive && !actions.onCorrectChain ? (
+                    <button
+                      onClick={() => actions.switchToMonad()}
+                      className="w-full h-14 bg-primary text-primary-foreground font-bold text-lg rounded-xl hover:bg-primary/90 transition-all flex items-center justify-center gap-2 shadow-[0_0_15px_rgba(139,92,246,0.25)] hover:shadow-[0_0_25px_rgba(139,92,246,0.45)]"
+                    >
+                      Switch to Monad mainnet
+                      <ArrowRight className="w-5 h-5" />
+                    </button>
                   ) : (
                     <button
-                      onClick={tab === "stake" ? handleStake : handleStartCooldown}
-                      disabled={parsedAmount <= 0}
+                      onClick={handlePrimary}
+                      disabled={primaryDisabled}
                       className="w-full h-14 bg-primary text-primary-foreground font-bold text-lg rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2 shadow-[0_0_15px_rgba(139,92,246,0.25)] hover:shadow-[0_0_25px_rgba(139,92,246,0.45)]"
                     >
-                      {tab === "stake" ? "Stake $LOSERS" : "Start Cooldown"}
-                      <ArrowRight className="w-5 h-5" />
+                      {primaryActiveBusy ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
+                      {primaryLabel}
+                      {!primaryActiveBusy && <ArrowRight className="w-5 h-5" />}
                     </button>
                   )}
                 </CardContent>
@@ -366,10 +462,15 @@ export default function Stake() {
                         </div>
                         <button
                           onClick={handleWithdraw}
-                          disabled={!cooldownReady}
-                          className="w-full md:w-auto h-12 px-6 bg-secondary text-secondary-foreground font-bold rounded-lg hover:bg-secondary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+                          disabled={!cooldownReady || sideActionsDisabled}
+                          className="w-full md:w-auto h-12 px-6 bg-secondary text-secondary-foreground font-bold rounded-lg hover:bg-secondary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors whitespace-nowrap flex items-center justify-center gap-2"
                         >
-                          {cooldownReady ? `Withdraw ${fmt(withdrawPreview.net, 0)}` : "Locked"}
+                          {withdrawActiveBusy && <Loader2 className="w-4 h-4 animate-spin" />}
+                          {withdrawActiveBusy
+                            ? "Withdrawing…"
+                            : cooldownReady
+                            ? `Withdraw ${fmt(withdrawPreview.net, 0)}`
+                            : "Locked"}
                         </button>
                       </CardContent>
                     </Card>
@@ -406,7 +507,7 @@ export default function Stake() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-5">
-                <PositionRow label="Wallet balance" value={fmt(walletBalance, 0)} />
+                <PositionRow label="Wallet balance" value={fmt(walletBalance, 2)} />
                 <PositionRow label="Active stake" value={fmt(stakedBalance, 2)} accent="primary" />
                 <PositionRow label="In cooldown" value={fmt(cooldownAmount, 2)} muted={cooldownAmount === 0} />
               </CardContent>
@@ -438,10 +539,11 @@ export default function Stake() {
                 </div>
                 <button
                   onClick={handleClaim}
-                  disabled={pendingRewards <= 0}
-                  className="w-full h-12 bg-secondary text-secondary-foreground font-bold rounded-lg hover:bg-secondary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  disabled={pendingRewards <= 0 || sideActionsDisabled}
+                  className="w-full h-12 bg-secondary text-secondary-foreground font-bold rounded-lg hover:bg-secondary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
                 >
-                  Claim Rewards
+                  {claimActiveBusy && <Loader2 className="w-4 h-4 animate-spin" />}
+                  {claimActiveBusy ? "Claiming…" : "Claim Rewards"}
                 </button>
               </CardContent>
             </Card>
@@ -452,17 +554,19 @@ export default function Stake() {
             <Info className="w-5 h-5 text-primary shrink-0 mt-0.5" />
             <div className="space-y-1.5">
               <p>
-                <span className="text-foreground font-semibold">2% stake fee</span> and{" "}
-                <span className="text-foreground font-semibold">3% withdraw fee</span> recycle directly into the reward pool — every loser who enters or exits feeds the rest of the room.
+                <span className="text-foreground font-semibold">{(stakeFeeBps / 100).toFixed(2)}% stake fee</span> and{" "}
+                <span className="text-foreground font-semibold">{(withdrawFeeBps / 100).toFixed(2)}% withdraw fee</span> recycle directly into the reward pool — every loser who enters or exits feeds the rest of the room.
               </p>
               <p>
-                A <span className="text-foreground font-semibold">5-day cooldown</span> separates "I want out" from "I'm out". A <span className="text-foreground font-semibold">0.5% team fee</span> on withdrawals keeps the lights on.
+                A <span className="text-foreground font-semibold">{fmtDays(cooldownSec)} cooldown</span> separates "I want out" from "I'm out". A <span className="text-foreground font-semibold">{(teamFeeBps / 100).toFixed(2)}% team fee</span> on withdrawals keeps the lights on.
               </p>
             </div>
           </div>
 
           <div className="text-center font-mono text-xs text-muted-foreground/50 pt-4">
-            UI preview · contract deploys with token launch on Monad
+            {stats.isLive
+              ? "Live on Monad mainnet · all reads & writes on-chain"
+              : "UI preview · contract deploys with token launch on Monad"}
           </div>
         </div>
       </main>
