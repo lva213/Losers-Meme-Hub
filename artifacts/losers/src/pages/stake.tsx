@@ -73,6 +73,27 @@ export default function Stake() {
   const [tab, setTab] = useState<Tab>("stake");
   const [amount, setAmount] = useState("");
   const [now, setNow] = useState(Date.now());
+  // Persisted approval preference, scoped per wallet address. Each address
+  // opts in independently — we never carry the preference across accounts.
+  // Resets to `false` whenever the connected address changes or disconnects.
+  const { address: connectedAddress } = useAccount();
+  const approvalPrefKey = connectedAddress
+    ? `losers:infiniteApproval:${connectedAddress.toLowerCase()}`
+    : null;
+  const [infiniteApproval, setInfiniteApprovalState] = useState<boolean>(false);
+  useEffect(() => {
+    if (typeof window === "undefined" || !approvalPrefKey) {
+      setInfiniteApprovalState(false);
+      return;
+    }
+    setInfiniteApprovalState(window.localStorage.getItem(approvalPrefKey) === "1");
+  }, [approvalPrefKey]);
+  const setInfiniteApproval = (v: boolean) => {
+    setInfiniteApprovalState(v);
+    if (typeof window !== "undefined" && approvalPrefKey) {
+      window.localStorage.setItem(approvalPrefKey, v ? "1" : "0");
+    }
+  };
 
   // === Preview-mode mock state (only used when the contract isn't live) ===
   const [mockWalletBalance, setMockWalletBalance] = useState(150_000);
@@ -193,7 +214,7 @@ export default function Stake() {
       }
       if (stats.isLive) {
         if (needsApproval) {
-          await actions.approve(amount);
+          await actions.approve(amount, { infinite: infiniteApproval });
         } else {
           await actions.stake(amount);
           setAmount("");
@@ -290,8 +311,10 @@ export default function Stake() {
 
   let primaryLabel: string;
   if (tab === "stake") {
-    if (needsApproval) primaryLabel = primaryActiveBusy ? "Approving…" : `Approve $LOSERS`;
-    else primaryLabel = primaryActiveBusy ? "Staking…" : "Stake $LOSERS";
+    if (needsApproval) {
+      const verb = primaryActiveBusy ? "Approving…" : "Approve $LOSERS";
+      primaryLabel = infiniteApproval && !primaryActiveBusy ? "Approve $LOSERS (once)" : verb;
+    } else primaryLabel = primaryActiveBusy ? "Staking…" : "Stake $LOSERS";
   } else {
     primaryLabel = primaryActiveBusy ? "Starting cooldown…" : "Start Cooldown";
   }
@@ -492,15 +515,37 @@ export default function Stake() {
                       <ArrowRight className="w-5 h-5" />
                     </button>
                   ) : (
-                    <button
-                      onClick={handlePrimary}
-                      disabled={primaryDisabled}
-                      className="w-full h-14 bg-primary text-primary-foreground font-bold text-lg rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2 shadow-[0_0_15px_rgba(139,92,246,0.25)] hover:shadow-[0_0_25px_rgba(139,92,246,0.45)]"
-                    >
-                      {primaryActiveBusy ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
-                      {primaryLabel}
-                      {!primaryActiveBusy && <ArrowRight className="w-5 h-5" />}
-                    </button>
+                    <>
+                      {tab === "stake" && needsApproval && (
+                        <label className="flex items-start gap-2.5 mb-3 px-1 cursor-pointer group select-none">
+                          <input
+                            type="checkbox"
+                            checked={infiniteApproval}
+                            onChange={(e) => setInfiniteApproval(e.target.checked)}
+                            className="mt-0.5 w-4 h-4 rounded border-border bg-background accent-primary cursor-pointer shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <div className="font-mono text-xs text-foreground/90 group-hover:text-foreground transition-colors">
+                              Approve once · skip future approvals
+                            </div>
+                            <div className="font-mono text-[10px] text-muted-foreground/80 leading-snug mt-0.5">
+                              {infiniteApproval
+                                ? "Signs unlimited allowance now — later stakes are one tx unless you revoke."
+                                : "Default: approve only this exact amount. Future stakes will need a new approval."}
+                            </div>
+                          </div>
+                        </label>
+                      )}
+                      <button
+                        onClick={handlePrimary}
+                        disabled={primaryDisabled}
+                        className="w-full h-14 bg-primary text-primary-foreground font-bold text-lg rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2 shadow-[0_0_15px_rgba(139,92,246,0.25)] hover:shadow-[0_0_25px_rgba(139,92,246,0.45)]"
+                      >
+                        {primaryActiveBusy ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
+                        {primaryLabel}
+                        {!primaryActiveBusy && <ArrowRight className="w-5 h-5" />}
+                      </button>
+                    </>
                   )}
                 </CardContent>
               </Card>

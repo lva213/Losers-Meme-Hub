@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { parseUnits } from "viem";
+import { parseUnits, maxUint256 } from "viem";
 import {
   useAccount,
   useChainId,
@@ -156,9 +156,19 @@ export function useStakingActions(onConfirmed?: () => void) {
   // === Public helpers ===
 
   const approve = useCallback(
-    (amountTokens: string | number) => {
-      const amount = parseAmount(amountTokens);
-      if (amount === null) return;
+    (amountTokens: string | number, opts?: { infinite?: boolean }) => {
+      // When `infinite` is set we approve max uint256 so the user only ever
+      // signs one approval per wallet (then every future stake is a single tx).
+      // Otherwise we approve the exact stake amount — safer default for
+      // first-timers.
+      let amount: bigint;
+      if (opts?.infinite) {
+        amount = maxUint256;
+      } else {
+        const parsed = parseAmount(amountTokens);
+        if (parsed === null) return;
+        amount = parsed;
+      }
       return run("approve", {
         address: TOKEN_ADDRESS,
         abi: erc20Abi,
