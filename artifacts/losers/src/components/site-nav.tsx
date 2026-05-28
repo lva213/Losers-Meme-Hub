@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Copy, CheckCircle2, Menu, X } from "lucide-react";
 import { FaTwitter } from "react-icons/fa";
+import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { useToast } from "@/hooks/use-toast";
 import logoImg from "@/assets/logo.png";
 
@@ -89,12 +90,11 @@ export function SiteNav() {
             >
               <FaTwitter className="w-4 h-4" />
             </a>
-            <a
-              href="/#buy"
-              className="bg-primary text-primary-foreground font-bold px-5 py-2 rounded-full hover:bg-primary/90 transition-colors tracking-wide text-sm shadow-[0_0_15px_rgba(139,92,246,0.3)] hover:shadow-[0_0_20px_rgba(139,92,246,0.5)]"
-            >
-              Buy $LOSERS
-            </a>
+            <ConnectButton
+              accountStatus={{ smallScreen: "avatar", largeScreen: "address" }}
+              chainStatus="icon"
+              showBalance={false}
+            />
           </div>
 
           {/* Mobile menu button */}
