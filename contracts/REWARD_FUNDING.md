@@ -146,6 +146,6 @@ Tranche 2 should be governed by **the same playbook**, not dumped in one shot.
 
 Track every real-money funding event here.
 
-| Date (UTC) | Amount ($LOSERS) | Tx hash | Phase | Notes |
-|------------|-----------------:|---------|-------|-------|
-| _TBD_      |                — |       — |     — | First call after test |
+| Date (UTC)            | Amount ($LOSERS) | Tx hash | Phase | Notes |
+|-----------------------|-----------------:|---------|-------|-------|
+| 2026-05-28 07:46 UTC  |        3,000,000 | `0xb79202c2a284b48d8d57c3da0bbfe4e6dc7b7c15f28a9f086bfb3a30fd70b48c` | Bootstrap W1 | First live funding. Period ends 2026-06-04 07:46 UTC. Emission ≈ 428,571 $LOSERS/day. |
