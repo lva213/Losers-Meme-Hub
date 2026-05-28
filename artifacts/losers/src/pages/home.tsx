@@ -113,7 +113,7 @@ export default function Home() {
                 </div>
                 <h3 className="text-2xl font-bold mb-3 text-foreground">Burn Baby Burn</h3>
                 <p className="font-mono text-muted-foreground leading-relaxed">
-                  Our portfolios are already ash, so we're burning 72.5% of the LP and renouncing ownership.
+                  Our portfolios are already ash, so we're burning 35.8% of the supply and renouncing ownership.
                 </p>
               </CardContent>
             </Card>
@@ -166,21 +166,59 @@ export default function Home() {
             <p className="font-mono text-muted-foreground text-lg">Math is hard. We made it easy.</p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-3xl mx-auto">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto mb-10">
             <Card className="bg-card border-border text-center hover:border-primary/50 transition-colors">
-              <CardContent className="p-10">
-                <Coins className="w-10 h-10 text-primary mx-auto mb-6" />
-                <div className="text-5xl font-black text-foreground mb-2">868M</div>
+              <CardContent className="p-8">
+                <Coins className="w-9 h-9 text-primary mx-auto mb-5" />
+                <div className="text-5xl font-black text-foreground mb-2">226M</div>
                 <div className="font-mono font-medium text-muted-foreground uppercase tracking-widest text-sm">Total Supply</div>
               </CardContent>
             </Card>
             <Card className="bg-card border-border text-center hover:border-primary/50 transition-colors">
-              <CardContent className="p-10">
-                <Flame className="w-10 h-10 text-primary mx-auto mb-6" />
-                <div className="text-5xl font-black text-foreground mb-2">72.5%</div>
-                <div className="font-mono font-medium text-muted-foreground uppercase tracking-widest text-sm">LP Burned</div>
+              <CardContent className="p-8">
+                <Flame className="w-9 h-9 text-primary mx-auto mb-5" />
+                <div className="text-5xl font-black text-foreground mb-2">35.8%</div>
+                <div className="font-mono font-medium text-muted-foreground uppercase tracking-widest text-sm">Burned</div>
               </CardContent>
             </Card>
+            <Card className="bg-card border-border text-center hover:border-primary/50 transition-colors">
+              <CardContent className="p-8">
+                <Lock className="w-9 h-9 text-primary mx-auto mb-5" />
+                <div className="text-5xl font-black text-foreground mb-2">35.4%</div>
+                <div className="font-mono font-medium text-muted-foreground uppercase tracking-widest text-sm">Staking Rewards</div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="max-w-4xl mx-auto">
+            <div className="font-mono text-xs uppercase tracking-widest text-primary mb-4 px-2">Allocation breakdown</div>
+            <div className="space-y-3">
+              {[
+                { label: "Staking Rewards", amount: "80,000,000", pct: 35.4, note: "40M now + 40M streamed later", color: "bg-primary" },
+                { label: "Burn",            amount: "81,000,000", pct: 35.8, note: "Removed from circulation, forever",   color: "bg-secondary" },
+                { label: "Dev Wallet",      amount: "50,000,000", pct: 22.1, note: "Development, infrastructure, operations", color: "bg-primary/60" },
+                { label: "Team Wallet",     amount: "15,000,000", pct: 6.6,  note: "Long-term aligned, public address",   color: "bg-secondary/60" },
+              ].map((row) => (
+                <div key={row.label} className="bg-card border border-border rounded-2xl p-5">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+                    <div className="flex items-baseline gap-3">
+                      <span className="text-lg font-bold text-foreground">{row.label}</span>
+                      <span className="font-mono text-xs text-muted-foreground">{row.note}</span>
+                    </div>
+                    <div className="flex items-baseline gap-3">
+                      <span className="font-mono text-sm text-muted-foreground">{row.amount}</span>
+                      <span className="font-mono text-base font-bold text-primary tabular-nums">{row.pct}%</span>
+                    </div>
+                  </div>
+                  <div className="h-2 w-full bg-muted/60 rounded-full overflow-hidden">
+                    <div className={`h-full ${row.color} rounded-full`} style={{ width: `${row.pct}%` }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+            <p className="font-mono text-xs text-muted-foreground/70 text-center mt-6">
+              Totals: 226,000,000 $LOSERS · 100% accounted for · Mint authority renounced
+            </p>
           </div>
         </section>
 
@@ -204,7 +242,7 @@ export default function Home() {
                   {
                     phase: "Phase 0",
                     title: "Launch on Monad",
-                    desc: "Mint the supply, seed liquidity, burn 72.5% of LP, renounce mint authority. The contract speaks for itself.",
+                    desc: "Mint 226M supply, seed liquidity, burn 81M (35.8%), renounce mint authority. The contract speaks for itself.",
                     status: "done",
                   },
                   {
@@ -278,7 +316,7 @@ export default function Home() {
               {
                 category: "The Project",
                 items: [
-                  { q: "Is this a rug?", a: "72.5% of LP is burned and mint authority is renounced. The staking contract is verified on Sourcify and its admin can only adjust fees within a 10% hard cap. The remaining trust assumption is a single owner EOA — disclosed up front, not hidden." },
+                  { q: "Is this a rug?", a: "35.8% of supply (81M tokens) is burned and mint authority is renounced. The staking contract is verified on Sourcify and its admin can only adjust fees within a 10% hard cap. The remaining trust assumption is a single owner EOA — disclosed up front, not hidden." },
                   { q: "Why Monad?", a: "Cheap, fast, parallel EVM. Staking, claiming, and unstaking only make sense on a chain where gas isn't the same order of magnitude as the rewards. Monad delivers that and keeps full Solidity compatibility." },
                   { q: "Is there actually utility?", a: "Staking. Lock $LOSERS, earn $LOSERS from every other holder's entries and exits. That's the entire product. No fake metaverse, no AI agent, no gamified governance." },
                 ],

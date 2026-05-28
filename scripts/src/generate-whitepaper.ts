@@ -106,17 +106,26 @@ Bullet([
 H2("3. Token");
 P(
   "$LOSERS is a standard ERC-20 with no transfer fees, no rebasing, and no minting authority. The supply was minted " +
-  "at deployment and is fully circulating. Liquidity was provisioned on a Monad DEX and the majority of LP tokens " +
-  "are burned."
+  "at deployment, with a substantial fraction immediately burned, and the rest allocated between staking rewards, " +
+  "development, and the team wallet."
 );
 Mono([
   "Name           : $LOSERS",
   "Symbol         : LOSERS",
   "Decimals       : 18",
-  "Total Supply   : 868,000,000",
-  "LP Burned      : 72.5%",
+  "Total Supply   : 226,000,000",
   "Mint Authority : renounced",
   "Transfer Tax   : 0%",
+].join("\n"));
+
+doc.moveDown(0.6);
+doc.fillColor(FG).font("Helvetica-Bold").fontSize(11).text("Allocation").moveDown(0.2);
+Mono([
+  "Staking Rewards : 80,000,000   (35.4%)  — 40M now + 40M streamed later",
+  "Burn            : 81,000,000   (35.8%)  — removed from circulation, forever",
+  "Dev Wallet      : 50,000,000   (22.1%)  — development, infrastructure, operations",
+  "Team Wallet     : 15,000,000   (6.6%)   — long-term aligned, public address",
+  "Total           : 226,000,000  (100%)",
 ].join("\n"));
 
 // --- 4. Staking -----------------------------------------------------------
@@ -180,7 +189,7 @@ P(
   "on mainnet. Anything past that is community-driven."
 );
 Bullet([
-  "Phase 0 — Launch on Monad. Mint, seed LP, burn 72.5% of LP, renounce mint authority. (Done)",
+  "Phase 0 — Launch on Monad. Mint 226M supply, seed LP, burn 81M (35.8%), renounce mint authority. (Done)",
   "Phase 1 — Staking goes live. Self-funding reward pool, 5-day cooldown, per-wallet cap. (Done)",
   "Phase 2 — Liquidity & exchange listings. Aggregator integrations, basic analytics dashboard.",
   "Phase 3 — Community treasury for marketing and partnerships, funded by the 0.5% team fee.",

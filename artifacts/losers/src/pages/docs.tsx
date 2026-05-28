@@ -112,11 +112,19 @@ export default function Docs() {
               ["Name",          "$LOSERS"],
               ["Symbol",        "LOSERS"],
               ["Decimals",      "18"],
-              ["Total supply",  "868,000,000"],
-              ["LP burned",     "72.5%"],
+              ["Total supply",  "226,000,000"],
               ["Mint authority","Renounced"],
               ["Transfer tax",  "0%"],
               ["Chain",         "Monad mainnet"],
+            ]} />
+
+            <H3>Allocation</H3>
+            <KeyValue rows={[
+              ["Staking Rewards", "80,000,000 (35.4%) — 40M now + 40M streamed later"],
+              ["Burn",            "81,000,000 (35.8%) — removed from circulation"],
+              ["Dev Wallet",      "50,000,000 (22.1%) — development & infrastructure"],
+              ["Team Wallet",     "15,000,000 (6.6%) — long-term aligned"],
+              ["Total",           "226,000,000 (100%)"],
             ]} />
             <P>
               The token is a stock OpenZeppelin ERC-20. There is no transfer fee, no rebasing, and no admin function
