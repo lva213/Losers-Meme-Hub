@@ -71,9 +71,11 @@ Assuming the per-wallet cap (5M) doesn't bind and ignoring fee recycling:
 ### Weekly call (every Monday)
 
 ```bash
-cd contracts
-REWARD_AMOUNT=3000000 pnpm run notify-reward:mainnet
+cd contracts && REWARD_AMOUNT=3000000 pnpm run notify-reward:mainnet
 ```
+
+> Token and staking addresses are baked in as defaults. To override (e.g. testnet redeploy)
+> just export `LOSERS_TOKEN_ADDRESS` and/or `STAKING_ADDRESS` before the call.
 
 The script will:
 - check you're the contract owner

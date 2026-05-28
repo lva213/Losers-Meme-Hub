@@ -308,8 +308,8 @@
   <h2>4 · Operational rules</h2>
 
   <h3>Weekly call (every Monday)</h3>
-<pre>cd contracts
-REWARD_AMOUNT=3000000 pnpm run notify-reward:mainnet</pre>
+<pre>cd contracts &amp;&amp; REWARD_AMOUNT=3000000 pnpm run notify-reward:mainnet</pre>
+<p style="color:var(--muted);font-size:9.5pt;margin:-4px 0 14px;">Token and staking addresses are baked into the script as defaults. To override (e.g. testnet redeploy) export <code>LOSERS_TOKEN_ADDRESS</code> and/or <code>STAKING_ADDRESS</code> first.</p>
   <p>The script will: check you're the contract owner, approve only if allowance is insufficient,
   print pool balance + period status before and after, and fail loudly if anything is off.</p>
 

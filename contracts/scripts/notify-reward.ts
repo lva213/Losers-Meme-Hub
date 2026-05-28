@@ -13,8 +13,8 @@ import { ethers, network } from "hardhat";
  *   REWARD_AMOUNT=1 pnpm --filter @workspace/contracts run notify-reward:mainnet
  */
 async function main() {
-  const tokenAddress   = requireAddress("LOSERS_TOKEN_ADDRESS");
-  const stakingAddress = requireAddress("STAKING_ADDRESS");
+  const tokenAddress   = resolveAddress("LOSERS_TOKEN_ADDRESS", DEFAULT_TOKEN_ADDRESS);
+  const stakingAddress = resolveAddress("STAKING_ADDRESS",      DEFAULT_STAKING_ADDRESS);
   const rewardRaw      = process.env.REWARD_AMOUNT?.trim();
   if (!rewardRaw) {
     throw new Error("Set REWARD_AMOUNT to the human-unit amount to deposit (e.g. '1' or '1000000').");
@@ -103,12 +103,19 @@ async function main() {
   console.log("=".repeat(64));
 }
 
-function requireAddress(name: string): string {
+// Defaults baked in so the weekly call is a one-liner:
+//   REWARD_AMOUNT=3000000 pnpm run notify-reward:mainnet
+// Override per-call by exporting the matching env var if either address changes.
+const DEFAULT_TOKEN_ADDRESS   = "0x68f80416af610aa46d92b31f71B61671548a7777";
+const DEFAULT_STAKING_ADDRESS = "0x47b0Eaa85f13a985098260907dbe4688218d9d2B";
+
+function resolveAddress(name: string, fallback: string): string {
   const v = process.env[name]?.trim();
-  if (!v || !/^0x[0-9a-fA-F]{40}$/.test(v)) {
-    throw new Error(`Set ${name} to a valid 0x-prefixed address.`);
+  const candidate = v && v.length > 0 ? v : fallback;
+  if (!/^0x[0-9a-fA-F]{40}$/.test(candidate)) {
+    throw new Error(`Invalid address for ${name}: ${candidate}`);
   }
-  return v;
+  return candidate;
 }
 
 main().catch((err) => {
