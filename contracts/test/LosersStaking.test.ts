@@ -144,7 +144,7 @@ describe("LosersStaking", () => {
   });
 
   describe("cooldown + withdrawal fee", () => {
-    it("requires the full cooldown to pass and recycles the 3% fee", async () => {
+    it("requires cooldown, recycles 3% to rewards and sends 1% to team wallet", async () => {
       await staking.connect(alice).stake(PARSE("10000")); // 9800 staked
 
       await staking.connect(alice).startCooldown(PARSE("9800"));
@@ -154,17 +154,32 @@ describe("LosersStaking", () => {
 
       await time.increase(5 * 24 * 60 * 60 + 1);
 
+      const teamWallet = await staking.teamWallet();
       const poolBefore = await staking.rewardPoolBalance();
       const aliceBefore = await token.balanceOf(alice.address);
-      await staking.connect(alice).withdraw();
-      const aliceAfter = await token.balanceOf(alice.address);
+      const teamBefore = await token.balanceOf(teamWallet);
 
-      // 3% withdrawal fee on 9800 = 294 → user gets 9506
-      expect(aliceAfter - aliceBefore).to.equal(PARSE("9506"));
-      // Fee recycled into rewards.
+      await staking.connect(alice).withdraw();
+
+      const aliceAfter = await token.balanceOf(alice.address);
+      const teamAfter = await token.balanceOf(teamWallet);
+
+      // 3% reward fee + 1% team fee on 9800 = 294 + 98 → user gets 9408
+      expect(aliceAfter - aliceBefore).to.equal(PARSE("9408"));
       expect((await staking.rewardPoolBalance()) - poolBefore).to.equal(PARSE("294"));
-      // Principal fully accounted out.
+      expect(teamAfter - teamBefore).to.equal(PARSE("98"));
       expect(await staking.totalPrincipal()).to.equal(0);
+    });
+
+    it("team wallet defaults to the configured address and is updatable", async () => {
+      expect(await staking.teamWallet()).to.equal(
+        "0x137068Ef43370AcE59dB28acFdf1F6130Ef74396"
+      );
+      await staking.connect(owner).setTeamWallet(bob.address);
+      expect(await staking.teamWallet()).to.equal(bob.address);
+      await expect(
+        staking.connect(owner).setTeamWallet(ethers.ZeroAddress)
+      ).to.be.revertedWith("Zero wallet");
     });
   });
 

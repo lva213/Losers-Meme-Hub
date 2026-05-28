@@ -25,8 +25,14 @@ contract LosersStaking is Ownable, ReentrancyGuard {
     /// @notice Cooldown a user must wait between startCooldown() and withdraw().
     uint256 public cooldownPeriod = 5 days;
 
-    /// @notice Fee applied on withdraw (basis points, max 10% / 1000 bps).
+    /// @notice Withdrawal fee recycled into the reward pool (bps, max 10%).
     uint256 public withdrawalFee = 300; // 3%
+
+    /// @notice Withdrawal fee sent to the team wallet (bps, max 10%).
+    uint256 public teamFee = 100; // 1%
+
+    /// @notice Receiver of the team-fee portion of withdrawals.
+    address public teamWallet = 0x137068Ef43370AcE59dB28acFdf1F6130Ef74396;
 
     /// @notice Fee applied on stake deposit (basis points, max 10% / 1000 bps).
     uint256 public stakeFee = 200; // 2%
@@ -77,12 +83,19 @@ contract LosersStaking is Ownable, ReentrancyGuard {
 
     event Staked(address indexed user, uint256 grossAmount, uint256 netStaked, uint256 fee);
     event CooldownStarted(address indexed user, uint256 amount, uint256 endTime);
-    event Withdrawn(address indexed user, uint256 amount, uint256 fee);
+    event Withdrawn(
+        address indexed user,
+        uint256 amount,
+        uint256 rewardFee,
+        uint256 teamFeeAmount
+    );
     event RewardPaid(address indexed user, uint256 reward);
     event RewardAdded(uint256 amount, uint256 newRewardRate, uint256 periodFinish);
     event RewardsDurationUpdated(uint256 newDuration);
     event StakeFeeUpdated(uint256 newFee);
     event WithdrawalFeeUpdated(uint256 newFee);
+    event TeamFeeUpdated(uint256 newFee);
+    event TeamWalletUpdated(address newWallet);
     event CooldownPeriodUpdated(uint256 newPeriod);
 
     // ---------------------------------------------------------------------
@@ -188,17 +201,21 @@ contract LosersStaking is Ownable, ReentrancyGuard {
         cooldownBalances[msg.sender] = 0;
         cooldownEndTime[msg.sender] = 0;
 
-        uint256 fee = (amountToWithdraw * withdrawalFee) / BPS_DENOMINATOR;
-        uint256 userAmount = amountToWithdraw - fee;
+        uint256 rewardFeeAmount = (amountToWithdraw * withdrawalFee) / BPS_DENOMINATOR;
+        uint256 teamFeeAmount = (amountToWithdraw * teamFee) / BPS_DENOMINATOR;
+        uint256 userAmount = amountToWithdraw - rewardFeeAmount - teamFeeAmount;
 
-        // Principal leaves the contract entirely (both user payout AND recycled fee).
+        // Principal leaves the contract entirely (user payout + recycled fee + team fee).
         totalPrincipal -= amountToWithdraw;
 
-        // Recycle the withdrawal fee into the reward pool.
-        if (fee > 0) _feedRewards(fee);
+        // Recycle the reward portion into the reward pool.
+        if (rewardFeeAmount > 0) _feedRewards(rewardFeeAmount);
+
+        // Send the team portion to the team wallet.
+        if (teamFeeAmount > 0) stakingToken.safeTransfer(teamWallet, teamFeeAmount);
 
         stakingToken.safeTransfer(msg.sender, userAmount);
-        emit Withdrawn(msg.sender, userAmount, fee);
+        emit Withdrawn(msg.sender, userAmount, rewardFeeAmount, teamFeeAmount);
     }
 
     function getReward() external nonReentrant updateReward(msg.sender) {
@@ -278,6 +295,18 @@ contract LosersStaking is Ownable, ReentrancyGuard {
         require(_newFee <= MAX_FEE_BPS, "Max 10% fee");
         stakeFee = _newFee;
         emit StakeFeeUpdated(_newFee);
+    }
+
+    function setTeamFee(uint256 _newFee) external onlyOwner {
+        require(_newFee <= MAX_FEE_BPS, "Max 10% fee");
+        teamFee = _newFee;
+        emit TeamFeeUpdated(_newFee);
+    }
+
+    function setTeamWallet(address _newWallet) external onlyOwner {
+        require(_newWallet != address(0), "Zero wallet");
+        teamWallet = _newWallet;
+        emit TeamWalletUpdated(_newWallet);
     }
 
     /// @notice Rescue tokens accidentally sent to this contract.
