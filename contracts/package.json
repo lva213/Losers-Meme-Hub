@@ -9,6 +9,8 @@
     "typecheck": "tsc --noEmit",
     "deploy:testnet": "hardhat run scripts/deploy.ts --network monadTestnet",
     "deploy:mainnet": "hardhat run scripts/deploy.ts --network monadMainnet",
+    "notify-reward:testnet": "hardhat run scripts/notify-reward.ts --network monadTestnet",
+    "notify-reward:mainnet": "hardhat run scripts/notify-reward.ts --network monadMainnet",
     "verify:testnet": "hardhat verify --network monadTestnet",
     "verify:mainnet": "hardhat verify --network monadMainnet"
   },
