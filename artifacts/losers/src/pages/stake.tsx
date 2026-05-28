@@ -167,6 +167,12 @@ export default function Stake() {
   const remainingCapWei = maxStakePerWalletWei > usedCapWei
     ? maxStakePerWalletWei - usedCapWei
     : 0n;
+  // Owner can "pause" new stakes by setting the on-chain cap below MIN_STAKE
+  // (1 $LOSERS). When that happens, all stake() calls revert at the contract
+  // level — surface that here so users see a clear paused banner instead of
+  // confusing "exceeds cap" errors. Existing stakers can still unstake / claim.
+  const MIN_STAKE_WEI = 1n * 10n ** BigInt(TOKEN_DECIMALS);
+  const stakingPaused = stats.isLive && maxStakePerWalletWei < MIN_STAKE_WEI;
   // Net the contract would credit after stake fee, in wei. Matches Solidity:
   //   fee = (amount * feeBps) / 10000  (floor)
   //   net = amount - fee
@@ -307,11 +313,14 @@ export default function Stake() {
   const primaryDisabled =
     parsedAmount <= 0 ||
     (tab === "stake" && exceedsCap) ||
+    (tab === "stake" && stakingPaused) ||
     (stats.isLive && actions.isBusy);
 
   let primaryLabel: string;
   if (tab === "stake") {
-    if (needsApproval) {
+    if (stakingPaused) {
+      primaryLabel = "Staking paused";
+    } else if (needsApproval) {
       const verb = primaryActiveBusy ? "Approving…" : "Approve $LOSERS";
       primaryLabel = infiniteApproval && !primaryActiveBusy ? "Approve $LOSERS (once)" : verb;
     } else primaryLabel = primaryActiveBusy ? "Staking…" : "Stake $LOSERS";
@@ -418,6 +427,23 @@ export default function Stake() {
 
             {/* Action card */}
             <div className="col-span-12 lg:col-span-8 space-y-6">
+              {stakingPaused && (
+                <div className="rounded-2xl border-2 border-secondary/60 bg-secondary/10 p-5 flex items-start gap-4">
+                  <Flame className="w-6 h-6 text-secondary flex-shrink-0 mt-0.5" />
+                  <div className="space-y-1.5">
+                    <div className="font-black uppercase tracking-wide text-secondary text-sm">
+                      Staking temporarily paused
+                    </div>
+                    <p className="font-mono text-sm text-foreground/90 leading-relaxed">
+                      New stakes are disabled for ~24 hours while the team executes a 100M $LOSERS burn.
+                      Existing stakers are unaffected — you can still <b>unstake</b>, <b>claim rewards</b>, and <b>withdraw</b> normally.
+                    </p>
+                    <p className="font-mono text-[11px] text-muted-foreground/80 uppercase tracking-wider">
+                      Rewards keep streaming to current stakers during the pause.
+                    </p>
+                  </div>
+                </div>
+              )}
               <Card className="bg-card border-border shadow-xl overflow-hidden">
                 <CardHeader className="border-b border-border/50 pb-0 px-6">
                   <div className="flex gap-6">

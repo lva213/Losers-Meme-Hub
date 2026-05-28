@@ -161,3 +161,4 @@ Non-funding owner calls (cap changes, fee changes, etc).
 | Date (UTC)            | Action | Tx hash | Notes |
 |-----------------------|--------|---------|-------|
 | 2026-05-28            | `setMaxStakePerWallet(1,000,000)` | `0xa246537d17c0a1d7e956bb424f3c23bd1b575b57d40dfc3c4d5dc0d80ca2e204` | Temporary anti-whale cap (was 5,000,000). **REVERT to 5,000,000 on 2026-06-11** by running: `MAX_STAKE=5000000 pnpm run set-max-stake:mainnet` |
+| 2026-05-28            | `setMaxStakePerWallet(1 wei)` — staking PAUSED | `0xc7da0a968c8df37051bc1131e5da71db4c6572227b03ecf3980ea756075d13d5` | Effectively disables new stakes (1 wei < MIN_STAKE of 1 LOSERS). Existing stakers unaffected — they can still unstake/claim/withdraw. **REVERT to 1,000,000 in ~24h (target: 2026-05-29)** by running: `MAX_STAKE=1000000 pnpm run set-max-stake:mainnet`. Site auto-shows a "Staking paused" banner while cap < 1 LOSERS. |

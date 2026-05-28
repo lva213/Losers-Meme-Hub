@@ -11,10 +11,17 @@ import { ethers, network } from "hardhat";
  */
 async function main() {
   const stakingAddress = resolveAddress("STAKING_ADDRESS", DEFAULT_STAKING_ADDRESS);
+  const rawWei = process.env.MAX_STAKE_WEI?.trim();
   const raw = process.env.MAX_STAKE?.trim();
-  if (!raw) throw new Error("Set MAX_STAKE to the human-unit cap (e.g. '1000000').");
-  const newCap = ethers.parseUnits(raw, 18);
-  if (newCap <= 0n) throw new Error("MAX_STAKE must be > 0");
+  let newCap: bigint;
+  if (rawWei) {
+    newCap = BigInt(rawWei);
+  } else if (raw) {
+    newCap = ethers.parseUnits(raw, 18);
+  } else {
+    throw new Error("Set MAX_STAKE (human units, e.g. '1000000') or MAX_STAKE_WEI (raw wei, e.g. '1' to effectively disable).");
+  }
+  if (newCap <= 0n) throw new Error("Cap must be > 0 (contract rejects zero).");
 
   const [signer] = await ethers.getSigners();
   if (!signer) throw new Error("No signer — set DEPLOYER_PRIVATE_KEY for this network.");
