@@ -2,39 +2,118 @@
 pragma solidity ^0.8.20;
 
 import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import "@openzeppelin/contracts/access/Ownable.sol";
 import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
+/// @title $LOSERS Staking
+/// @notice Stake $LOSERS, earn $LOSERS. User principal is strictly segregated
+///         from the reward pool — rewards can never drain user deposits.
+///         Stake deposit fee and withdrawal fee are recycled back into rewards.
 contract LosersStaking is Ownable, ReentrancyGuard {
-    IERC20 public stakingToken;
-    uint256 public rewardRate;
-    uint256 public lastUpdateTime;
-    uint256 public rewardPerTokenStored;
-    uint256 public totalStaked;
+    using SafeERC20 for IERC20;
 
+    // ---------------------------------------------------------------------
+    // Immutable / configuration
+    // ---------------------------------------------------------------------
+
+    IERC20 public immutable stakingToken;
+
+    /// @notice Length of each rewards distribution window (default 7 days).
+    uint256 public rewardsDuration = 7 days;
+
+    /// @notice Cooldown a user must wait between startCooldown() and withdraw().
     uint256 public cooldownPeriod = 5 days;
-    uint256 public withdrawalFee = 300;
+
+    /// @notice Fee applied on withdraw (basis points, max 10% / 1000 bps).
+    uint256 public withdrawalFee = 300; // 3%
+
+    /// @notice Fee applied on stake deposit (basis points, max 10% / 1000 bps).
+    uint256 public stakeFee = 200; // 2%
+
+    uint256 private constant BPS_DENOMINATOR = 10_000;
+    uint256 private constant MAX_FEE_BPS = 1_000; // 10% hard cap on any fee
+
+    // ---------------------------------------------------------------------
+    // Reward accounting (Synthetix-style)
+    // ---------------------------------------------------------------------
+
+    uint256 public rewardRate;            // tokens distributed per second
+    uint256 public periodFinish;          // timestamp when current rewards window ends
+    uint256 public lastUpdateTime;        // last time reward accounting was refreshed
+    uint256 public rewardPerTokenStored;  // accumulated reward-per-token
+
+    /// @notice Tokens in the reward pool that have not yet been promised to any staker.
+    ///         Decreases as stakers accrue rewards; survives no-staker periods so that
+    ///         stranded tokens automatically roll forward into the next distribution.
+    uint256 public unallocatedRewards;
 
     mapping(address => uint256) public userRewardPerTokenPaid;
     mapping(address => uint256) public rewards;
+
+    // ---------------------------------------------------------------------
+    // Bucket accounting — strictly segregated
+    // ---------------------------------------------------------------------
+
+    /// @notice Sum of all user-owned principal (active stakes + tokens in cooldown).
+    ///         The contract is NEVER allowed to spend below this balance for rewards.
+    uint256 public totalPrincipal;
+
+    /// @notice Tokens earmarked for rewards. Increased by notifyRewardAmount + recycled fees.
+    ///         Decreased only when a reward is paid out.
+    uint256 public rewardPoolBalance;
+
+    /// @notice Active staked balance per user (counts toward reward weight).
     mapping(address => uint256) public balances;
+    uint256 public totalStaked;
+
+    /// @notice Tokens a user has moved into cooldown and not yet withdrawn.
     mapping(address => uint256) public cooldownBalances;
     mapping(address => uint256) public cooldownEndTime;
 
-    event Staked(address indexed user, uint256 amount);
+    // ---------------------------------------------------------------------
+    // Events
+    // ---------------------------------------------------------------------
+
+    event Staked(address indexed user, uint256 grossAmount, uint256 netStaked, uint256 fee);
     event CooldownStarted(address indexed user, uint256 amount, uint256 endTime);
     event Withdrawn(address indexed user, uint256 amount, uint256 fee);
     event RewardPaid(address indexed user, uint256 reward);
+    event RewardAdded(uint256 amount, uint256 newRewardRate, uint256 periodFinish);
+    event RewardsDurationUpdated(uint256 newDuration);
+    event StakeFeeUpdated(uint256 newFee);
+    event WithdrawalFeeUpdated(uint256 newFee);
+    event CooldownPeriodUpdated(uint256 newPeriod);
 
-    constructor(address _stakingToken, uint256 _rewardRate) Ownable(msg.sender) {
+    // ---------------------------------------------------------------------
+    // Constructor
+    // ---------------------------------------------------------------------
+
+    constructor(address _stakingToken) Ownable(msg.sender) {
+        require(_stakingToken != address(0), "Zero token");
         stakingToken = IERC20(_stakingToken);
-        rewardRate = _rewardRate;
         lastUpdateTime = block.timestamp;
     }
 
+    // ---------------------------------------------------------------------
+    // Modifiers
+    // ---------------------------------------------------------------------
+
     modifier updateReward(address account) {
-        rewardPerTokenStored = rewardPerToken();
-        lastUpdateTime = block.timestamp;
+        uint256 newRPT = rewardPerToken();
+
+        // Move tokens from "unallocated" to "promised" based on what actually accrued.
+        // When totalStaked == 0, rewardPerToken() is unchanged, so no allocation happens
+        // and those tokens roll forward into the next distribution.
+        if (totalStaked > 0) {
+            uint256 deltaRPT = newRPT - rewardPerTokenStored;
+            uint256 emitted = (deltaRPT * totalStaked) / 1e18;
+            if (emitted > unallocatedRewards) emitted = unallocatedRewards;
+            unallocatedRewards -= emitted;
+        }
+
+        rewardPerTokenStored = newRPT;
+        lastUpdateTime = lastTimeRewardApplicable();
         if (account != address(0)) {
             rewards[account] = earned(account);
             userRewardPerTokenPaid[account] = rewardPerTokenStored;
@@ -42,73 +121,174 @@ contract LosersStaking is Ownable, ReentrancyGuard {
         _;
     }
 
+    // ---------------------------------------------------------------------
+    // View helpers
+    // ---------------------------------------------------------------------
+
+    function lastTimeRewardApplicable() public view returns (uint256) {
+        return block.timestamp < periodFinish ? block.timestamp : periodFinish;
+    }
+
     function rewardPerToken() public view returns (uint256) {
         if (totalStaked == 0) return rewardPerTokenStored;
-        return rewardPerTokenStored + ((block.timestamp - lastUpdateTime) * rewardRate * 1e18 / totalStaked);
+        return rewardPerTokenStored
+            + ((lastTimeRewardApplicable() - lastUpdateTime) * rewardRate * 1e18) / totalStaked;
     }
 
     function earned(address account) public view returns (uint256) {
-        return (balances[account] * (rewardPerToken() - userRewardPerTokenPaid[account]) / 1e18) + rewards[account];
+        return (balances[account] * (rewardPerToken() - userRewardPerTokenPaid[account])) / 1e18
+            + rewards[account];
     }
+
+    // ---------------------------------------------------------------------
+    // User actions
+    // ---------------------------------------------------------------------
 
     function stake(uint256 amount) external nonReentrant updateReward(msg.sender) {
         require(amount > 0, "Cannot stake 0");
-        totalStaked += amount;
-        balances[msg.sender] += amount;
-        stakingToken.transferFrom(msg.sender, address(this), amount);
-        emit Staked(msg.sender, amount);
+
+        // Pull tokens & measure actually received (fee-on-transfer safety).
+        uint256 balBefore = stakingToken.balanceOf(address(this));
+        stakingToken.safeTransferFrom(msg.sender, address(this), amount);
+        uint256 received = stakingToken.balanceOf(address(this)) - balBefore;
+        require(received > 0, "Nothing received");
+
+        // Split into stake fee (→ rewards) and net stake (→ principal).
+        uint256 fee = (received * stakeFee) / BPS_DENOMINATOR;
+        uint256 net = received - fee;
+
+        balances[msg.sender] += net;
+        totalStaked += net;
+        totalPrincipal += net;
+
+        if (fee > 0) _feedRewards(fee);
+
+        emit Staked(msg.sender, amount, net, fee);
     }
 
     function startCooldown(uint256 amount) external nonReentrant updateReward(msg.sender) {
         require(amount > 0, "Cannot cooldown 0");
         require(balances[msg.sender] >= amount, "Not enough staked");
+
         balances[msg.sender] -= amount;
         totalStaked -= amount;
+        // Principal does NOT change — tokens just move from active to cooldown bucket.
         cooldownBalances[msg.sender] += amount;
         cooldownEndTime[msg.sender] = block.timestamp + cooldownPeriod;
+
         emit CooldownStarted(msg.sender, amount, cooldownEndTime[msg.sender]);
     }
 
     function withdraw() external nonReentrant updateReward(msg.sender) {
-        require(cooldownEndTime[msg.sender] > 0, "No cooldown started");
-        require(block.timestamp >= cooldownEndTime[msg.sender], "Cooldown not finished");
         uint256 amountToWithdraw = cooldownBalances[msg.sender];
         require(amountToWithdraw > 0, "Nothing to withdraw");
+        require(cooldownEndTime[msg.sender] > 0, "No cooldown started");
+        require(block.timestamp >= cooldownEndTime[msg.sender], "Cooldown not finished");
 
         cooldownBalances[msg.sender] = 0;
         cooldownEndTime[msg.sender] = 0;
 
-        uint256 feeAmount = (amountToWithdraw * withdrawalFee) / 10000;
-        uint256 userAmount = amountToWithdraw - feeAmount;
+        uint256 fee = (amountToWithdraw * withdrawalFee) / BPS_DENOMINATOR;
+        uint256 userAmount = amountToWithdraw - fee;
 
-        // Fee stays in the contract (do not transfer to self).
-        stakingToken.transfer(msg.sender, userAmount);
-        emit Withdrawn(msg.sender, userAmount, feeAmount);
+        // Principal leaves the contract entirely (both user payout AND recycled fee).
+        totalPrincipal -= amountToWithdraw;
+
+        // Recycle the withdrawal fee into the reward pool.
+        if (fee > 0) _feedRewards(fee);
+
+        stakingToken.safeTransfer(msg.sender, userAmount);
+        emit Withdrawn(msg.sender, userAmount, fee);
     }
 
     function getReward() external nonReentrant updateReward(msg.sender) {
         uint256 reward = rewards[msg.sender];
-        if (reward > 0) {
-            rewards[msg.sender] = 0;
-            stakingToken.transfer(msg.sender, reward);
-            emit RewardPaid(msg.sender, reward);
-        }
+        if (reward == 0) return;
+
+        // Strict cap: never pay more than the reward pool actually holds.
+        // (Belt-and-braces; rewardPerToken math is bounded by rewardRate * duration,
+        //  but this guarantees principal can never be touched even on rounding edge cases.)
+        if (reward > rewardPoolBalance) reward = rewardPoolBalance;
+
+        rewards[msg.sender] -= reward;
+        rewardPoolBalance -= reward;
+
+        stakingToken.safeTransfer(msg.sender, reward);
+        emit RewardPaid(msg.sender, reward);
     }
 
-    function notifyRewardAmount(uint256 amount) external onlyOwner {
-        stakingToken.transferFrom(msg.sender, address(this), amount);
+    // ---------------------------------------------------------------------
+    // Owner actions
+    // ---------------------------------------------------------------------
+
+    /// @notice Owner deposits reward tokens and (re)starts the distribution window.
+    function notifyRewardAmount(uint256 amount)
+        external
+        onlyOwner
+        nonReentrant
+        updateReward(address(0))
+    {
+        require(amount > 0, "Zero reward");
+
+        uint256 balBefore = stakingToken.balanceOf(address(this));
+        stakingToken.safeTransferFrom(msg.sender, address(this), amount);
+        uint256 received = stakingToken.balanceOf(address(this)) - balBefore;
+        require(received > 0, "Nothing received");
+
+        _feedRewards(received);
     }
 
-    function setRewardRate(uint256 _newRate) external onlyOwner {
-        rewardRate = _newRate;
+    /// @dev Internal entry point used by both notifyRewardAmount and recycled fees.
+    ///      Assumes tokens are already in the contract; only updates accounting + rate.
+    ///      Must only be called after `updateReward` has refreshed accounting in the
+    ///      enclosing external function — every public path that calls this already does.
+    function _feedRewards(uint256 amount) internal {
+        rewardPoolBalance += amount;
+        unallocatedRewards += amount;
+
+        // Rate is always derived from the entire unstreamed pool over a fresh window.
+        // This rolls forward any tokens stranded by previous no-staker periods or dust.
+        rewardRate = unallocatedRewards / rewardsDuration;
+
+        lastUpdateTime = block.timestamp;
+        periodFinish = block.timestamp + rewardsDuration;
+
+        emit RewardAdded(amount, rewardRate, periodFinish);
+    }
+
+    function setRewardsDuration(uint256 _newDuration) external onlyOwner {
+        require(block.timestamp >= periodFinish, "Reward period active");
+        require(_newDuration > 0, "Zero duration");
+        rewardsDuration = _newDuration;
+        emit RewardsDurationUpdated(_newDuration);
     }
 
     function setCooldownPeriod(uint256 _newPeriod) external onlyOwner {
         cooldownPeriod = _newPeriod;
+        emit CooldownPeriodUpdated(_newPeriod);
     }
 
     function setWithdrawalFee(uint256 _newFee) external onlyOwner {
-        require(_newFee <= 1000, "Max 10% fee");
+        require(_newFee <= MAX_FEE_BPS, "Max 10% fee");
         withdrawalFee = _newFee;
+        emit WithdrawalFeeUpdated(_newFee);
+    }
+
+    function setStakeFee(uint256 _newFee) external onlyOwner {
+        require(_newFee <= MAX_FEE_BPS, "Max 10% fee");
+        stakeFee = _newFee;
+        emit StakeFeeUpdated(_newFee);
+    }
+
+    /// @notice Rescue tokens accidentally sent to this contract.
+    ///         Cannot touch principal or reward pool — protects both buckets.
+    function recoverERC20(address token, uint256 amount, address to) external onlyOwner {
+        require(to != address(0), "Zero to");
+        if (token == address(stakingToken)) {
+            uint256 bal = stakingToken.balanceOf(address(this));
+            uint256 reserved = totalPrincipal + rewardPoolBalance;
+            require(bal >= reserved + amount, "Exceeds unaccounted balance");
+        }
+        IERC20(token).safeTransfer(to, amount);
     }
 }
