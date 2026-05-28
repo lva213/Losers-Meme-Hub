@@ -1,246 +1,512 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { SiteNav } from "@/components/site-nav";
 import { SiteFooter } from "@/components/site-footer";
-import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { Lock, TrendingUp, Users, Wallet, ArrowRight, Zap, Flame, Info } from "lucide-react";
+import {
+  Lock,
+  TrendingUp,
+  Users,
+  Wallet,
+  ArrowRight,
+  Zap,
+  Info,
+  Clock,
+  Hourglass,
+  Gift,
+  Sparkles,
+} from "lucide-react";
+import mascotGuy from "@/assets/mascot-guy.png";
+import mascotGirl from "@/assets/mascot-girl.png";
+
+// Contract constants — mirror LosersStaking.sol exactly.
+const STAKE_FEE_BPS = 200;        // 2% on deposit, recycled to rewards
+const WITHDRAW_FEE_BPS = 300;     // 3% on withdraw, recycled to rewards
+const TEAM_FEE_BPS = 50;          // 0.5% on withdraw, to team wallet
+const COOLDOWN_SECONDS = 5 * 24 * 60 * 60;
+const REWARDS_DURATION = 7 * 24 * 60 * 60;
+const MOCK_TOTAL_STAKED = 142_069_000;       // for APR calc baseline
+const MOCK_REWARD_RATE_PER_SEC = 1.85;       // pool tokens / sec (mock)
+const MOCK_APR = ((MOCK_REWARD_RATE_PER_SEC * 365 * 24 * 60 * 60) / MOCK_TOTAL_STAKED) * 100;
+
+type Tab = "stake" | "unstake";
+
+const fmt = (n: number, d = 2) =>
+  n.toLocaleString(undefined, { maximumFractionDigits: d, minimumFractionDigits: d > 4 ? 0 : 0 });
+
+const fmtCountdown = (ms: number) => {
+  if (ms <= 0) return "Ready";
+  const s = Math.floor(ms / 1000);
+  const d = Math.floor(s / 86400);
+  const h = Math.floor((s % 86400) / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  if (d > 0) return `${d}d ${h}h ${m}m`;
+  if (h > 0) return `${h}h ${m}m ${sec}s`;
+  return `${m}m ${sec}s`;
+};
 
 export default function Stake() {
   const { toast } = useToast();
-  const [activeTab, setActiveTab] = useState<"stake" | "unstake">("stake");
+
+  const [connected, setConnected] = useState(false);
+  const [tab, setTab] = useState<Tab>("stake");
   const [amount, setAmount] = useState("");
-  const [stakedAmount, setStakedAmount] = useState(0);
-  const [pendingRewards, setPendingRewards] = useState(0.0000);
-  const walletBalance = 150000;
 
-  // Fake rewards tick
+  // Mock chain state — mirrors contract mappings for connected user.
+  const [walletBalance, setWalletBalance] = useState(150_000);
+  const [stakedBalance, setStakedBalance] = useState(0);
+  const [cooldownAmount, setCooldownAmount] = useState(0);
+  const [cooldownEnd, setCooldownEnd] = useState<number | null>(null);
+  const [pendingRewards, setPendingRewards] = useState(0);
+  const [now, setNow] = useState(Date.now());
+
+  // Live tick — rewards accrue + cooldown counts down.
   useEffect(() => {
-    if (stakedAmount <= 0) return;
-    const interval = setInterval(() => {
-      setPendingRewards(prev => prev + (stakedAmount * 0.000001));
+    const id = setInterval(() => {
+      setNow(Date.now());
+      if (stakedBalance > 0) {
+        const share = stakedBalance / (MOCK_TOTAL_STAKED + stakedBalance);
+        setPendingRewards((p) => p + share * MOCK_REWARD_RATE_PER_SEC);
+      }
     }, 1000);
-    return () => clearInterval(interval);
-  }, [stakedAmount]);
+    return () => clearInterval(id);
+  }, [stakedBalance]);
 
-  const handleMax = () => {
-    if (activeTab === "stake") {
-      setAmount(walletBalance.toString());
-    } else {
-      setAmount(stakedAmount.toString());
-    }
+  const cooldownRemainingMs = cooldownEnd ? cooldownEnd - now : 0;
+  const cooldownReady = cooldownEnd !== null && cooldownRemainingMs <= 0;
+
+  const parsedAmount = parseFloat(amount) || 0;
+
+  // Fee previews
+  const stakePreview = useMemo(() => {
+    const fee = (parsedAmount * STAKE_FEE_BPS) / 10_000;
+    return { fee, net: parsedAmount - fee };
+  }, [parsedAmount]);
+
+  const withdrawPreview = useMemo(() => {
+    const rewardFee = (cooldownAmount * WITHDRAW_FEE_BPS) / 10_000;
+    const teamFee = (cooldownAmount * TEAM_FEE_BPS) / 10_000;
+    return { rewardFee, teamFee, net: cooldownAmount - rewardFee - teamFee };
+  }, [cooldownAmount]);
+
+  // === Actions (mirror contract functions) ===
+
+  const handleConnect = () => {
+    setConnected(true);
+    toast({ title: "Wallet connected", description: "Welcome to the loser club." });
   };
 
-  const handleAction = () => {
-    const val = parseFloat(amount);
-    if (isNaN(val) || val <= 0) return;
-
-    if (activeTab === "stake") {
-      if (val > walletBalance) {
-        toast({ title: "Insufficient balance", variant: "destructive" });
-        return;
-      }
-      setStakedAmount(prev => prev + val);
-      toast({
-        title: "Faith deposited.",
-        description: `Successfully staked ${val.toLocaleString()} $LOSERS.`,
-      });
-    } else {
-      if (val > stakedAmount) {
-        toast({ title: "Cannot unstake more than staked", variant: "destructive" });
-        return;
-      }
-      setStakedAmount(prev => prev - val);
-      toast({
-        title: "Paper hands.",
-        description: `Successfully unstaked ${val.toLocaleString()} $LOSERS.`,
-      });
+  const handleStake = () => {
+    if (!connected) return handleConnect();
+    if (parsedAmount <= 0) return;
+    if (parsedAmount > walletBalance) {
+      toast({ title: "Insufficient balance", variant: "destructive" });
+      return;
     }
+    setWalletBalance((b) => b - parsedAmount);
+    setStakedBalance((s) => s + stakePreview.net);
     setAmount("");
+    toast({
+      title: "Faith deposited",
+      description: `Staked ${fmt(stakePreview.net)} $LOSERS. ${fmt(stakePreview.fee)} fed back to the reward pool.`,
+    });
+  };
+
+  const handleStartCooldown = () => {
+    if (parsedAmount <= 0) return;
+    if (parsedAmount > stakedBalance) {
+      toast({ title: "Cannot unstake more than you've staked", variant: "destructive" });
+      return;
+    }
+    setStakedBalance((s) => s - parsedAmount);
+    setCooldownAmount((c) => c + parsedAmount);
+    setCooldownEnd(Date.now() + COOLDOWN_SECONDS * 1000);
+    setAmount("");
+    toast({
+      title: "Cooldown started",
+      description: `${fmt(parsedAmount)} $LOSERS unlocking in 5 days. Touch grass.`,
+    });
+  };
+
+  const handleWithdraw = () => {
+    if (!cooldownReady || cooldownAmount <= 0) return;
+    setWalletBalance((b) => b + withdrawPreview.net);
+    toast({
+      title: "Paper hands",
+      description: `Received ${fmt(withdrawPreview.net)} $LOSERS. ${fmt(withdrawPreview.rewardFee)} → rewards, ${fmt(withdrawPreview.teamFee)} → team.`,
+    });
+    setCooldownAmount(0);
+    setCooldownEnd(null);
   };
 
   const handleClaim = () => {
     if (pendingRewards <= 0) return;
+    setWalletBalance((b) => b + pendingRewards);
     toast({
-      title: "Cope earned.",
-      description: `Claimed ${pendingRewards.toFixed(4)} $LOSERS in rewards.`,
+      title: "Cope claimed",
+      description: `${fmt(pendingRewards, 4)} $LOSERS sent to your wallet.`,
     });
     setPendingRewards(0);
   };
 
+  const handleMax = () => {
+    if (tab === "stake") setAmount(walletBalance.toString());
+    else setAmount(stakedBalance.toString());
+  };
+
+  // === UI ===
+
   return (
-    <div className="min-h-screen font-sans bg-background text-foreground flex flex-col">
+    <div className="min-h-screen font-sans bg-background text-foreground flex flex-col relative overflow-hidden">
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(139,92,246,0.12),transparent_60%)] pointer-events-none" />
       <SiteNav />
 
-      <main className="flex-1 pt-32 pb-24 px-4 md:px-8">
-        <div className="max-w-5xl mx-auto space-y-12">
-          
-          {/* Header Section */}
-          <div className="text-center max-w-2xl mx-auto space-y-4">
-            <h1 className="text-4xl md:text-5xl font-black uppercase tracking-tight">
-              Stake $LOSERS, <span className="text-primary">Lose Less</span>
+      <main className="flex-1 pt-28 pb-20 px-4 md:px-8 relative z-10">
+        <div className="max-w-6xl mx-auto space-y-10">
+          {/* Header */}
+          <div className="text-center max-w-2xl mx-auto space-y-3">
+            <h1 className="text-4xl md:text-6xl font-black uppercase tracking-tight leading-[1.05]">
+              Stake $LOSERS,{" "}
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-primary/60">
+                Lose Less
+              </span>
             </h1>
-            <p className="font-mono text-muted-foreground">
-              Lock up your bags to earn yield. It won't make you profitable, but it feels like you're doing something productive.
+            <p className="font-mono text-muted-foreground text-sm md:text-base">
+              Lock your bags. Earn yield from every other loser's deposits and exits.
             </p>
           </div>
 
-          {/* Stats Strip */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <Card className="bg-card/50 border-border backdrop-blur">
-              <CardContent className="p-6">
-                <div className="flex items-center gap-2 text-muted-foreground mb-2">
-                  <Lock className="w-4 h-4" />
-                  <span className="font-mono text-sm uppercase">TVL</span>
-                </div>
-                <div className="text-2xl font-bold">$142,069</div>
-              </CardContent>
-            </Card>
-            <Card className="bg-card/50 border-border backdrop-blur">
-              <CardContent className="p-6">
-                <div className="flex items-center gap-2 text-muted-foreground mb-2">
-                  <TrendingUp className="w-4 h-4" />
-                  <span className="font-mono text-sm uppercase">APR</span>
-                </div>
-                <div className="text-2xl font-bold text-secondary">69.42%</div>
-              </CardContent>
-            </Card>
-            <Card className="bg-card/50 border-border backdrop-blur">
-              <CardContent className="p-6">
-                <div className="flex items-center gap-2 text-muted-foreground mb-2">
-                  <Users className="w-4 h-4" />
-                  <span className="font-mono text-sm uppercase">Stakers</span>
-                </div>
-                <div className="text-2xl font-bold">1,337</div>
-              </CardContent>
-            </Card>
-            <Card className="bg-card/50 border-border backdrop-blur">
-              <CardContent className="p-6">
-                <div className="flex items-center gap-2 text-muted-foreground mb-2">
-                  <Wallet className="w-4 h-4" />
-                  <span className="font-mono text-sm uppercase">Your Stake</span>
-                </div>
-                <div className="text-2xl font-bold text-primary">{stakedAmount.toLocaleString()}</div>
-              </CardContent>
-            </Card>
+          {/* Stats strip */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
+            {[
+              { icon: Lock, label: "TVL", value: `${fmt(MOCK_TOTAL_STAKED / 1_000_000, 1)}M`, sub: "$LOSERS" },
+              { icon: TrendingUp, label: "APR", value: `${MOCK_APR.toFixed(2)}%`, sub: "estimated", accent: "secondary" },
+              { icon: Users, label: "Stakers", value: "1,337", sub: "and counting" },
+              { icon: Wallet, label: "Your stake", value: fmt(stakedBalance, 0), sub: connected ? "$LOSERS" : "connect wallet", accent: "primary" },
+            ].map((s) => (
+              <Card key={s.label} className="bg-card/60 border-border backdrop-blur">
+                <CardContent className="p-4 md:p-5">
+                  <div className="flex items-center gap-2 text-muted-foreground mb-2">
+                    <s.icon className="w-4 h-4" />
+                    <span className="font-mono text-xs uppercase tracking-wider">{s.label}</span>
+                  </div>
+                  <div className={`text-xl md:text-2xl font-bold ${s.accent === "secondary" ? "text-secondary" : s.accent === "primary" ? "text-primary" : ""}`}>
+                    {s.value}
+                  </div>
+                  <div className="font-mono text-xs text-muted-foreground/70 mt-0.5">{s.sub}</div>
+                </CardContent>
+              </Card>
+            ))}
           </div>
 
-          <div className="grid md:grid-cols-3 gap-8">
-            {/* Stake Action Card */}
-            <Card className="md:col-span-2 bg-card border-border shadow-xl">
-              <CardHeader className="border-b border-border/50 pb-0">
-                <div className="flex gap-6">
-                  <button
-                    onClick={() => setActiveTab("stake")}
-                    className={`pb-4 font-bold text-lg border-b-2 transition-colors ${
-                      activeTab === "stake" ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    Stake
-                  </button>
-                  <button
-                    onClick={() => setActiveTab("unstake")}
-                    className={`pb-4 font-bold text-lg border-b-2 transition-colors ${
-                      activeTab === "unstake" ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    Unstake
-                  </button>
+          {/* Main grid: mascots flanking the action card */}
+          <div className="grid grid-cols-12 gap-6 items-start">
+            {/* Mascot guy — left */}
+            <div className="hidden lg:flex col-span-2 justify-center pt-12 sticky top-32">
+              <motion.div
+                animate={{ y: [0, -10, 0], rotate: [-2, 2, -2] }}
+                transition={{ repeat: Infinity, duration: 5, ease: "easeInOut" }}
+                className="relative"
+              >
+                <img src={mascotGuy} alt="loser guy" className="w-full max-w-[180px] drop-shadow-[0_10px_30px_rgba(139,92,246,0.25)]" />
+                <div className="absolute -top-4 -right-4 bg-primary text-primary-foreground rounded-full px-2 py-1 text-[10px] font-bold uppercase rotate-[-8deg] shadow-lg">
+                  hodl
                 </div>
-              </CardHeader>
-              <CardContent className="p-6 space-y-6">
-                <div className="space-y-2">
-                  <div className="flex justify-between font-mono text-sm text-muted-foreground">
-                    <span>Amount</span>
-                    <span>Balance: {activeTab === "stake" ? walletBalance.toLocaleString() : stakedAmount.toLocaleString()} $LOSERS</span>
-                  </div>
-                  <div className="relative">
-                    <Input
-                      type="number"
-                      placeholder="0.00"
-                      value={amount}
-                      onChange={(e) => setAmount(e.target.value)}
-                      className="h-16 bg-background/50 border-border text-2xl pl-4 pr-24 font-mono focus-visible:ring-primary/50"
-                    />
-                    <button
-                      onClick={handleMax}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 bg-muted text-foreground font-bold px-3 py-1.5 rounded text-xs hover:bg-muted/80 transition-colors uppercase tracking-wider"
-                    >
-                      Max
-                    </button>
-                  </div>
-                </div>
+              </motion.div>
+            </div>
 
-                <div className="bg-background/50 rounded-xl p-4 border border-border/50 space-y-3 font-mono text-sm">
-                  <div className="flex justify-between text-muted-foreground">
-                    <span>Est. Daily Rewards</span>
-                    <span className="text-foreground">{amount ? (parseFloat(amount) * 0.0019).toFixed(2) : "0.00"} $LOSERS</span>
+            {/* Action card */}
+            <div className="col-span-12 lg:col-span-8 space-y-6">
+              <Card className="bg-card border-border shadow-xl overflow-hidden">
+                <CardHeader className="border-b border-border/50 pb-0 px-6">
+                  <div className="flex gap-6">
+                    <TabButton active={tab === "stake"} onClick={() => { setTab("stake"); setAmount(""); }}>
+                      Stake
+                    </TabButton>
+                    <TabButton active={tab === "unstake"} onClick={() => { setTab("unstake"); setAmount(""); }}>
+                      Unstake
+                    </TabButton>
                   </div>
-                  <div className="flex justify-between text-muted-foreground">
-                    <span>Current APR</span>
-                    <span className="text-secondary">69.42%</span>
-                  </div>
-                </div>
-
-                <button
-                  onClick={handleAction}
-                  className="w-full h-14 bg-primary text-primary-foreground font-bold text-lg rounded-xl hover:bg-primary/90 transition-all flex items-center justify-center gap-2 shadow-[0_0_15px_rgba(139,92,246,0.2)] hover:shadow-[0_0_25px_rgba(139,92,246,0.4)]"
-                >
-                  {activeTab === "stake" ? "Stake $LOSERS" : "Unstake $LOSERS"}
-                  <ArrowRight className="w-5 h-5" />
-                </button>
-              </CardContent>
-            </Card>
-
-            {/* Position Card */}
-            <div className="space-y-6">
-              <Card className="bg-card border-border shadow-lg">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-lg">
-                    <Zap className="w-5 h-5 text-secondary" />
-                    Your Position
-                  </CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-6">
-                  <div>
-                    <div className="font-mono text-sm text-muted-foreground mb-1 uppercase">Staked Balance</div>
-                    <div className="text-3xl font-bold">{stakedAmount.toLocaleString()}</div>
-                  </div>
-                  
-                  <div className="pt-6 border-t border-border/50">
-                    <div className="font-mono text-sm text-muted-foreground mb-1 uppercase">Pending Rewards</div>
-                    <div className="text-3xl font-bold text-secondary font-mono">
-                      {pendingRewards.toFixed(4)}
+                <CardContent className="p-6 space-y-5">
+                  <div className="space-y-2">
+                    <div className="flex justify-between font-mono text-xs text-muted-foreground uppercase tracking-wider">
+                      <span>Amount</span>
+                      <span>
+                        Balance:{" "}
+                        <span className="text-foreground">
+                          {fmt(tab === "stake" ? walletBalance : stakedBalance, 0)}
+                        </span>{" "}
+                        $LOSERS
+                      </span>
+                    </div>
+                    <div className="relative">
+                      <Input
+                        type="number"
+                        placeholder="0.00"
+                        value={amount}
+                        onChange={(e) => setAmount(e.target.value)}
+                        className="h-16 bg-background/50 border-border text-2xl pl-4 pr-24 font-mono focus-visible:ring-primary/50"
+                      />
+                      <button
+                        onClick={handleMax}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 bg-muted text-foreground font-bold px-3 py-1.5 rounded text-xs hover:bg-muted/80 transition-colors uppercase tracking-wider"
+                      >
+                        Max
+                      </button>
                     </div>
                   </div>
 
+                  {/* Fee preview */}
+                  <div className="bg-background/50 rounded-xl p-4 border border-border/50 space-y-2.5 font-mono text-sm">
+                    {tab === "stake" ? (
+                      <>
+                        <FeeRow label="Stake fee (2%)" value={`${fmt(stakePreview.fee, 2)} $LOSERS`} hint="recycled to rewards" />
+                        <Divider />
+                        <FeeRow label="You will stake" value={`${fmt(stakePreview.net, 2)} $LOSERS`} highlight />
+                        <FeeRow label="Est. daily yield" value={`${fmt((stakePreview.net * MOCK_APR) / 100 / 365, 2)} $LOSERS`} muted />
+                      </>
+                    ) : (
+                      <>
+                        <FeeRow label="Cooldown period" value="5 days" hint="time-locked before withdraw" />
+                        <FeeRow label="Withdraw fee" value="3.5% total" hint="3% → rewards · 0.5% → team" />
+                        <Divider />
+                        <FeeRow label="You will receive (after cooldown)" value={`${fmt(parsedAmount * 0.965, 2)} $LOSERS`} highlight />
+                      </>
+                    )}
+                  </div>
+
                   <button
-                    onClick={handleClaim}
-                    disabled={pendingRewards <= 0}
-                    className="w-full h-12 bg-secondary text-secondary-foreground font-bold rounded-lg hover:bg-secondary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    onClick={tab === "stake" ? handleStake : handleStartCooldown}
+                    disabled={connected && parsedAmount <= 0}
+                    className="w-full h-14 bg-primary text-primary-foreground font-bold text-lg rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2 shadow-[0_0_15px_rgba(139,92,246,0.25)] hover:shadow-[0_0_25px_rgba(139,92,246,0.45)]"
                   >
-                    Claim Rewards
+                    {!connected
+                      ? "Connect Wallet"
+                      : tab === "stake"
+                      ? "Stake $LOSERS"
+                      : "Start Cooldown"}
+                    <ArrowRight className="w-5 h-5" />
                   </button>
                 </CardContent>
               </Card>
 
-              {/* Info Snippet */}
-              <div className="bg-muted/30 border border-border/50 rounded-xl p-5 flex gap-4 text-sm text-muted-foreground">
-                <Info className="w-5 h-5 text-primary shrink-0" />
-                <p className="leading-relaxed">
-                  There is no real APR. You are the APR. JK — the pool emits 0.0001% per block, paid in $LOSERS.
-                </p>
+              {/* Cooldown panel — only when there's something in cooldown */}
+              <AnimatePresence>
+                {cooldownAmount > 0 && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                  >
+                    <Card className="bg-card border-2 border-primary/40 shadow-[0_0_25px_rgba(139,92,246,0.15)]">
+                      <CardContent className="p-6 flex flex-col md:flex-row items-start md:items-center gap-5">
+                        <div className={`p-3 rounded-xl ${cooldownReady ? "bg-secondary/20 text-secondary" : "bg-primary/20 text-primary"}`}>
+                          {cooldownReady ? <Sparkles className="w-7 h-7" /> : <Hourglass className="w-7 h-7" />}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="font-mono text-xs uppercase text-muted-foreground tracking-wider mb-1">
+                            {cooldownReady ? "Cooldown complete" : "Cooldown in progress"}
+                          </div>
+                          <div className="text-xl md:text-2xl font-bold truncate">
+                            {fmt(cooldownAmount, 2)} <span className="text-muted-foreground text-base">$LOSERS</span>
+                          </div>
+                          <div className="font-mono text-sm text-muted-foreground mt-1 flex items-center gap-1.5">
+                            <Clock className="w-3.5 h-3.5" />
+                            {cooldownReady ? "Ready to withdraw" : `Unlocks in ${fmtCountdown(cooldownRemainingMs)}`}
+                          </div>
+                        </div>
+                        <button
+                          onClick={handleWithdraw}
+                          disabled={!cooldownReady}
+                          className="w-full md:w-auto h-12 px-6 bg-secondary text-secondary-foreground font-bold rounded-lg hover:bg-secondary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+                        >
+                          {cooldownReady ? `Withdraw ${fmt(withdrawPreview.net, 0)}` : "Locked"}
+                        </button>
+                      </CardContent>
+                    </Card>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            {/* Mascot girl — right side, with position panel */}
+            <div className="col-span-12 lg:col-span-2 space-y-6">
+              <div className="hidden lg:flex justify-center pt-12">
+                <motion.div
+                  animate={{ y: [0, -10, 0], rotate: [2, -2, 2] }}
+                  transition={{ repeat: Infinity, duration: 5.5, ease: "easeInOut", delay: 0.5 }}
+                  className="relative"
+                >
+                  <img src={mascotGirl} alt="loser girl" className="w-full max-w-[180px] drop-shadow-[0_10px_30px_rgba(139,92,246,0.25)]" />
+                  <div className="absolute -top-4 -left-4 bg-secondary text-secondary-foreground rounded-full px-2 py-1 text-[10px] font-bold uppercase rotate-[8deg] shadow-lg">
+                    cope
+                  </div>
+                </motion.div>
               </div>
             </div>
           </div>
-          
-          <div className="text-center font-mono text-xs text-muted-foreground/50 pt-8 border-t border-border/30">
-            Staking goes live with the contract. UI shown for preview purposes.
+
+          {/* Position + Rewards row — full width below */}
+          <div className="grid md:grid-cols-2 gap-6">
+            {/* Position */}
+            <Card className="bg-card border-border shadow-lg">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base font-bold uppercase tracking-wide">
+                  <Zap className="w-5 h-5 text-secondary" />
+                  Your Position
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-5">
+                <PositionRow label="Wallet balance" value={fmt(walletBalance, 0)} />
+                <PositionRow label="Active stake" value={fmt(stakedBalance, 2)} accent="primary" />
+                <PositionRow label="In cooldown" value={fmt(cooldownAmount, 2)} muted={cooldownAmount === 0} />
+              </CardContent>
+            </Card>
+
+            {/* Rewards */}
+            <Card className="bg-card border-border shadow-lg relative overflow-hidden">
+              <div className="absolute -top-10 -right-10 w-40 h-40 bg-secondary/10 rounded-full blur-3xl pointer-events-none" />
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base font-bold uppercase tracking-wide">
+                  <Gift className="w-5 h-5 text-secondary" />
+                  Pending Rewards
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-5 relative">
+                <div>
+                  <motion.div
+                    key={Math.floor(pendingRewards * 10)}
+                    initial={{ scale: 1 }}
+                    animate={{ scale: stakedBalance > 0 ? [1, 1.01, 1] : 1 }}
+                    transition={{ duration: 0.4 }}
+                    className="text-3xl md:text-4xl font-bold font-mono text-secondary tabular-nums"
+                  >
+                    {fmt(pendingRewards, 4)}
+                  </motion.div>
+                  <div className="font-mono text-xs text-muted-foreground mt-1">
+                    $LOSERS {stakedBalance > 0 && "· accruing live"}
+                  </div>
+                </div>
+                <button
+                  onClick={handleClaim}
+                  disabled={pendingRewards <= 0}
+                  className="w-full h-12 bg-secondary text-secondary-foreground font-bold rounded-lg hover:bg-secondary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                >
+                  Claim Rewards
+                </button>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Info strip */}
+          <div className="bg-muted/30 border border-border/50 rounded-xl p-5 flex gap-4 text-sm text-muted-foreground">
+            <Info className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+            <div className="space-y-1.5">
+              <p>
+                <span className="text-foreground font-semibold">2% stake fee</span> and{" "}
+                <span className="text-foreground font-semibold">3% withdraw fee</span> recycle directly into the reward pool — every loser who enters or exits feeds the rest of the room.
+              </p>
+              <p>
+                A <span className="text-foreground font-semibold">5-day cooldown</span> separates "I want out" from "I'm out". A <span className="text-foreground font-semibold">0.5% team fee</span> on withdrawals keeps the lights on.
+              </p>
+            </div>
+          </div>
+
+          <div className="text-center font-mono text-xs text-muted-foreground/50 pt-4">
+            UI preview · contract deploys with token launch on Monad
           </div>
         </div>
       </main>
 
       <SiteFooter />
+    </div>
+  );
+}
+
+// --- Small presentational helpers ---
+
+function TabButton({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className={`pb-4 font-bold text-lg border-b-2 transition-colors ${
+        active
+          ? "border-primary text-foreground"
+          : "border-transparent text-muted-foreground hover:text-foreground"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function FeeRow({
+  label,
+  value,
+  hint,
+  highlight,
+  muted,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+  highlight?: boolean;
+  muted?: boolean;
+}) {
+  return (
+    <div className="flex justify-between items-baseline gap-3">
+      <div className={`${muted ? "text-muted-foreground/70" : "text-muted-foreground"}`}>
+        {label}
+        {hint && <span className="text-muted-foreground/60 ml-2">· {hint}</span>}
+      </div>
+      <div
+        className={`whitespace-nowrap ${
+          highlight ? "text-foreground font-bold" : muted ? "text-muted-foreground/70" : "text-foreground"
+        }`}
+      >
+        {value}
+      </div>
+    </div>
+  );
+}
+
+function Divider() {
+  return <div className="h-px bg-border/50 my-1" />;
+}
+
+function PositionRow({
+  label,
+  value,
+  accent,
+  muted,
+}: {
+  label: string;
+  value: string;
+  accent?: "primary" | "secondary";
+  muted?: boolean;
+}) {
+  return (
+    <div className="flex justify-between items-baseline pb-3 border-b border-border/30 last:border-0 last:pb-0">
+      <div className="font-mono text-xs uppercase tracking-wider text-muted-foreground">{label}</div>
+      <div
+        className={`text-xl font-bold font-mono tabular-nums ${
+          accent === "primary" ? "text-primary" : accent === "secondary" ? "text-secondary" : muted ? "text-muted-foreground/50" : ""
+        }`}
+      >
+        {value}
+      </div>
     </div>
   );
 }
