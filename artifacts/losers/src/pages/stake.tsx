@@ -375,7 +375,7 @@ export default function Stake() {
                 className="relative"
               >
                 <img src={mascotGuy} alt="loser guy" className="w-full max-w-[180px] drop-shadow-[0_10px_30px_rgba(139,92,246,0.25)]" />
-                <div className="absolute -top-4 -right-4 bg-primary text-primary-foreground rounded-full px-2 py-1 text-[10px] font-bold uppercase rotate-[-8deg] shadow-lg">
+                <div className="absolute -top-1 -right-1 bg-primary text-primary-foreground rounded-full px-2 py-1 text-[10px] font-bold uppercase rotate-[-8deg] shadow-lg">
                   hodl
                 </div>
               </motion.div>
@@ -553,7 +553,7 @@ export default function Stake() {
                   className="relative"
                 >
                   <img src={mascotGirl} alt="loser girl" className="w-full max-w-[180px] drop-shadow-[0_10px_30px_rgba(139,92,246,0.25)]" />
-                  <div className="absolute -top-4 -left-4 bg-secondary text-secondary-foreground rounded-full px-2 py-1 text-[10px] font-bold uppercase rotate-[8deg] shadow-lg">
+                  <div className="absolute -top-1 -left-1 bg-secondary text-secondary-foreground rounded-full px-2 py-1 text-[10px] font-bold uppercase rotate-[8deg] shadow-lg">
                     cope
                   </div>
                 </motion.div>
