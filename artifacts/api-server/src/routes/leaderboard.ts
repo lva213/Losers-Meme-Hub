@@ -8,6 +8,7 @@ import {
   stakingReadAbi,
   TOKEN_DECIMALS,
 } from "../lib/chain";
+import { advanceIndexer } from "../indexer";
 
 const router: IRouter = Router();
 
@@ -45,6 +46,11 @@ async function readBalances(addresses: string[]): Promise<bigint[]> {
 }
 
 async function buildLeaderboard(): Promise<Leaderboard> {
+  // Drive on-demand indexing so new stakers are discovered as the site is
+  // visited (works on Autoscale, which freezes between requests). Bounded and
+  // failure-tolerant — serving continues from existing data either way.
+  await advanceIndexer();
+
   const stakers = await db
     .select({ address: stakersTable.address })
     .from(stakersTable);

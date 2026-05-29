@@ -33,6 +33,7 @@ _Replace the heading above with the project's name, and this line with one sente
 - The staking contract has no on-chain enumeration of stakers, so a background indexer in api-server backfills `Staked` events into a Postgres `stakers` roster and tracks a cursor in `indexer_state` (resumes on restart).
 - Monad public RPC caps `eth_getLogs` at ~100 blocks, so the indexer scans in 100-block windows.
 - The leaderboard endpoint reads live `balances`/`totalStaked`/`rewardRate`/`periodFinish` from chain at request time and computes `dailyYield = rewardRate * 86400 * balance / totalStaked` (only while `now < periodFinish`). Denominator is `totalStaked` (matches the contract's `rewardPerToken`).
+- Staker discovery is request-driven: `GET /api/leaderboard` advances the event indexer by a bounded budget on each (cache-missed) request, so it works on Autoscale (which freezes between requests) with no always-on worker. Live balances are always read fresh, so existing stakers are never stale; only brand-new stakers wait for the cursor to reach their block.
 - `GET /api/leaderboard` is cached in-memory (~15s TTL) with single-flight dedup so concurrent visitors don't each trigger a full chain read.
 - Wallet links open to `https://monadexplorer.com/address/{addr}` (user choice).
 
@@ -46,8 +47,8 @@ _Populate as you build — explicit user instructions worth remembering across s
 
 ## Gotchas
 
-- The leaderboard indexer must run as a single always-on instance. Deploy api-server as a Reserved VM (not Autoscale) — Autoscale can run multiple instances (duplicate/competing indexers) and scales to zero (indexer stops).
-- On a fresh DB, the indexer backfills from the staking deploy block (`77502304`, ~226k blocks) in 100-block windows; it takes ~90s to catch up before the leaderboard fully populates.
+- The leaderboard indexer is request-driven, so api-server runs fine on Autoscale (the default). No always-on worker is required. Concurrent/multi-instance runs are safe (idempotent upserts + cursor; worst case is redundant re-scans, never data loss).
+- On a fresh DB (e.g. production's separate database), the indexer backfills from the staking deploy block (`77502304`, ~226k blocks) in 5000-block chunks per cache-missed request — it takes several minutes of site visits to fully populate. Existing stakers still show correct live amounts during this window.
 - After editing `lib/api-spec/openapi.yaml`, always run `pnpm --filter @workspace/api-spec run codegen` before relying on generated hooks/schemas.
 
 ## Pointers

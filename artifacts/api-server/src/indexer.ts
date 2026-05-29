@@ -3,15 +3,22 @@ import { sql } from "drizzle-orm";
 import { logger } from "./lib/logger";
 import { publicClient, STAKING_ADDRESS, DEPLOY_BLOCK, stakedEvent } from "./lib/chain";
 
-// The Monad public RPC caps eth_getLogs at ~100 blocks per request, so we scan
-// in fixed windows and advance a persisted cursor. On first run we backfill
-// from the deploy block; afterwards we just track the chain head.
+// The staking contract exposes no on-chain list of stakers, so we discover them
+// by scanning `Staked` events. The Monad public RPC caps eth_getLogs at ~100
+// blocks per request, so we scan in fixed windows and persist a cursor.
+//
+// This runs on-demand (driven by leaderboard requests) rather than as an
+// always-on loop, so it works on Autoscale deployments that freeze between
+// requests. Each call advances the cursor by a bounded budget to keep request
+// latency low; over successive visits it backfills from the deploy block and
+// then stays at the chain head. Live balances are always read fresh at serve
+// time, so existing stakers' amounts are never stale — only the discovery of
+// brand-new stakers waits for the cursor to reach their block.
 const INDEXER_KEY = "stakers";
 const WINDOW = 100n; // max block span per eth_getLogs call
-const WINDOWS_PER_TICK = 40n; // up to 4000 blocks scanned per tick
-const TICK_MS = 1500;
+const WINDOWS_PER_CALL = 50n; // up to 5000 blocks scanned per invocation
 
-let running = false;
+let inflight: Promise<void> | null = null;
 
 async function loadCursor(): Promise<bigint> {
   const rows = await db
@@ -81,13 +88,13 @@ async function scanRange(fromBlock: bigint, toBlock: bigint): Promise<void> {
   await upsertStakers(found);
 }
 
-async function tick(): Promise<void> {
+async function runOnce(): Promise<void> {
   const cursor = await loadCursor();
   const head = await publicClient.getBlockNumber();
   if (cursor >= head) return;
 
   const fromBlock = cursor + 1n;
-  const maxSpan = WINDOW * WINDOWS_PER_TICK;
+  const maxSpan = WINDOW * WINDOWS_PER_CALL;
   const toBlock = fromBlock + maxSpan - 1n > head ? head : fromBlock + maxSpan - 1n;
 
   await scanRange(fromBlock, toBlock);
@@ -95,26 +102,21 @@ async function tick(): Promise<void> {
 
   const behind = head - toBlock;
   if (behind > 0n) {
-    logger.info({ toBlock: Number(toBlock), behind: Number(behind) }, "indexer backfilling");
+    logger.info({ toBlock: Number(toBlock), behind: Number(behind) }, "indexer catching up");
   }
 }
 
-export function startStakerIndexer(): void {
-  if (running) return;
-  running = true;
-  logger.info(
-    { staking: STAKING_ADDRESS, deployBlock: Number(DEPLOY_BLOCK) },
-    "starting staker indexer",
-  );
-
-  const loop = async () => {
-    try {
-      await tick();
-    } catch (err) {
-      logger.error({ err }, "indexer tick failed");
-    } finally {
-      setTimeout(loop, TICK_MS);
-    }
-  };
-  void loop();
+// Advance the staker index by one bounded budget. Safe to call on every
+// leaderboard request: concurrent calls within an instance are collapsed, and
+// indexing failures are swallowed so serving can continue from existing data.
+export async function advanceIndexer(): Promise<void> {
+  if (inflight) return inflight;
+  inflight = runOnce()
+    .catch((err) => {
+      logger.error({ err }, "indexer run failed");
+    })
+    .finally(() => {
+      inflight = null;
+    });
+  return inflight;
 }
