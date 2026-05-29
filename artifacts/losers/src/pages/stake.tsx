@@ -46,8 +46,8 @@ const PREVIEW_STAKERS = 1337;
 // This timestamp only drives the countdown shown while paused — if the cap is
 // restored before or after this moment, the banner follows the chain, not the
 // clock. Update both this value and the on-chain cap together if the date moves.
-const LAUNCH_AT_MS = 1780038000000; // 2026-05-29T07:00:00Z
-const LAUNCH_LABEL = "12:00am PT · Fri May 29";
+const LAUNCH_AT_MS = 1780038000000; // 2026-05-29T07:00:00Z (tonight's midnight PT)
+const LAUNCH_LABEL = "Tonight · 12:00am PT";
 
 type Tab = "stake" | "unstake";
 
