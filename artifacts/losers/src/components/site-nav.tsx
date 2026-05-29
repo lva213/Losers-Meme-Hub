@@ -28,6 +28,7 @@ export function SiteNav() {
   const navLinks = [
     { name: "Home", href: "/" },
     { name: "Stake", href: "/stake" },
+    { name: "Leaderboard", href: "/leaderboard" },
     { name: "Tokenomics", href: "/#tokenomics" },
     { name: "Roadmap", href: "/#roadmap" },
     { name: "Docs", href: "/docs" },

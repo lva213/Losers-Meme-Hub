@@ -22,15 +22,23 @@ _Replace the heading above with the project's name, and this line with one sente
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- API contract source of truth: `lib/api-spec/openapi.yaml` (run codegen after edits)
+- DB schema: `lib/db/src/schema/` (one table per file, re-exported from `index.ts`)
+- Staking leaderboard backend: `artifacts/api-server/src/indexer.ts` (event indexer) + `routes/leaderboard.ts` (serving) + `lib/chain.ts` (viem client, staking address/ABI, deploy block)
+- Leaderboard frontend: `artifacts/losers/src/pages/leaderboard.tsx` (route `/leaderboard`)
+- On-chain config (token/staking addresses, chains): `artifacts/losers/src/lib/contracts.ts`, `lib/wagmi.ts`
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- The staking contract has no on-chain enumeration of stakers, so a background indexer in api-server backfills `Staked` events into a Postgres `stakers` roster and tracks a cursor in `indexer_state` (resumes on restart).
+- Monad public RPC caps `eth_getLogs` at ~100 blocks, so the indexer scans in 100-block windows.
+- The leaderboard endpoint reads live `balances`/`totalStaked`/`rewardRate`/`periodFinish` from chain at request time and computes `dailyYield = rewardRate * 86400 * balance / totalStaked` (only while `now < periodFinish`). Denominator is `totalStaked` (matches the contract's `rewardPerToken`).
+- `GET /api/leaderboard` is cached in-memory (~15s TTL) with single-flight dedup so concurrent visitors don't each trigger a full chain read.
+- Wallet links open to `https://monadexplorer.com/address/{addr}` (user choice).
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- $LOSERS meme token site on Monad: landing page, staking dApp, docs, and a live stakers leaderboard (ranked by staked amount with estimated daily yield, wallets link to MonadExplorer).
 
 ## User preferences
 
@@ -38,7 +46,9 @@ _Populate as you build — explicit user instructions worth remembering across s
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- The leaderboard indexer must run as a single always-on instance. Deploy api-server as a Reserved VM (not Autoscale) — Autoscale can run multiple instances (duplicate/competing indexers) and scales to zero (indexer stops).
+- On a fresh DB, the indexer backfills from the staking deploy block (`77502304`, ~226k blocks) in 100-block windows; it takes ~90s to catch up before the leaderboard fully populates.
+- After editing `lib/api-spec/openapi.yaml`, always run `pnpm --filter @workspace/api-spec run codegen` before relying on generated hooks/schemas.
 
 ## Pointers
 

@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: leaderboard
+    description: Staking leaderboard operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /leaderboard:
+    get:
+      operationId: getLeaderboard
+      tags: [leaderboard]
+      summary: Staking leaderboard
+      description: >
+        Ranked list of current stakers with their live staked amount and
+        estimated daily reward yield, read from the chain at request time.
+      responses:
+        "200":
+          description: Leaderboard
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Leaderboard"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +50,44 @@ components:
           type: string
       required:
         - status
-
+    LeaderboardEntry:
+      type: object
+      required:
+        - rank
+        - address
+        - amountStaked
+        - dailyYield
+      properties:
+        rank:
+          type: integer
+          description: 1-based position by staked amount (highest first).
+        address:
+          type: string
+          description: Full staker wallet address (checksummed).
+        amountStaked:
+          type: string
+          description: Active staked balance in $LOSERS, as a decimal string.
+        dailyYield:
+          type: string
+          description: Estimated reward emission to this wallet per day, in $LOSERS, as a decimal string.
+    Leaderboard:
+      type: object
+      required:
+        - entries
+        - totalStaked
+        - rewardsActive
+        - generatedAt
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeaderboardEntry"
+        totalStaked:
+          type: string
+          description: Protocol-wide total staked in $LOSERS, as a decimal string.
+        rewardsActive:
+          type: boolean
+          description: Whether a reward period is currently emitting.
+        generatedAt:
+          type: string
+          description: ISO-8601 timestamp when this snapshot was computed.
