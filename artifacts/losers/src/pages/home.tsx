@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import { Link } from "wouter";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { Copy, CheckCircle2, TrendingDown, Skull, Flame, Coins, Activity, Lock } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -302,66 +301,6 @@ export default function Home() {
                 })}
               </div>
             </div>
-          </div>
-        </section>
-
-        {/* FAQ */}
-        <section id="faq" className="py-24 px-4 md:px-8 max-w-3xl mx-auto">
-          <div className="text-center mb-12">
-            <h2 className="text-4xl md:text-6xl font-black uppercase tracking-tight mb-4">FAQ</h2>
-            <p className="font-mono text-muted-foreground text-lg">
-              The honest answers. For long-form, see the <Link href="/docs" className="text-primary hover:underline">docs</Link>.
-            </p>
-          </div>
-
-          <div className="space-y-8">
-            {[
-              {
-                category: "The Project",
-                items: [
-                  { q: "Is this a rug?", a: "100M tokens are burned, 101M are committed to the staking reward pool, and mint authority is renounced. The staking contract is verified on Sourcify and its admin can only adjust fees within a 10% hard cap. The remaining trust assumption is a single owner EOA — disclosed up front, not hidden." },
-                  { q: "Why Monad?", a: "Cheap, fast, parallel EVM. Staking, claiming, and unstaking only make sense on a chain where gas isn't the same order of magnitude as the rewards. Monad delivers that and keeps full Solidity compatibility." },
-                  { q: "Is there actually utility?", a: "Staking. Lock $LOSERS, earn $LOSERS from every other holder's entries and exits. That's the entire product. No fake metaverse, no AI agent, no gamified governance." },
-                ],
-              },
-              {
-                category: "Staking",
-                items: [
-                  { q: "How are rewards funded?", a: "Every stake pays a 2% fee that goes straight to the reward pool. Every withdrawal pays a 3% fee that does the same. Anyone — team or holder — can also seed extra rewards via notifyRewardAmount." },
-                  { q: "What is the cooldown?", a: "When you start unstaking, your tokens move from active stake into a 5-day cooldown bucket. They stop earning rewards. After 5 days you can withdraw them, paying 3.5% total (3% to rewards, 0.5% to the team)." },
-                  { q: "Is there a max stake?", a: "Currently 1,000,000 $LOSERS per wallet across active stake + cooldown combined — a temporary anti-whale cap through 2026-06-11, after which it raises to 5,000,000. Enforced on-chain, no bypass via splitting between buckets." },
-                  { q: "What is the minimum stake?", a: "1 $LOSERS. Anything smaller reverts." },
-                ],
-              },
-              {
-                category: "Trading & Price",
-                items: [
-                  { q: "Will price go up?", a: "Sir, the token is called $LOSERS. The whitepaper literally tells you most participants in this asset class lose money. Trade accordingly." },
-                  { q: "Where can I buy?", a: "Any DEX on Monad that supports custom tokens. The contract address is in the nav bar — copy it, paste it, double-check the last four digits." },
-                ],
-              },
-            ].map((group) => (
-              <div key={group.category}>
-                <div className="font-mono text-xs uppercase tracking-widest text-primary mb-3 px-2">{group.category}</div>
-                <div className="space-y-3">
-                  {group.items.map((item) => (
-                    <details key={item.q} className="group bg-card border border-border rounded-2xl overflow-hidden">
-                      <summary className="cursor-pointer list-none p-5 flex items-center justify-between gap-4 hover:bg-muted/30 transition-colors">
-                        <h3 className="text-base md:text-lg font-bold text-foreground">{item.q}</h3>
-                        <span className="font-mono text-primary text-xl shrink-0 transition-transform group-open:rotate-45">+</span>
-                      </summary>
-                      <div className="px-5 pb-5 -mt-1">
-                        <p className="font-mono text-muted-foreground text-sm leading-relaxed">{item.a}</p>
-                      </div>
-                    </details>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-12 text-center font-mono text-xs text-muted-foreground/70">
-            More questions? Read the <Link href="/docs" className="text-primary hover:underline">docs</Link> or grab the <a href="/whitepaper.pdf" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">whitepaper (PDF)</a>.
           </div>
         </section>
 
