@@ -41,6 +41,14 @@ const PREVIEW_REWARD_RATE_PER_SEC = 1.85;
 const PREVIEW_APR = ((PREVIEW_REWARD_RATE_PER_SEC * 365 * 24 * 60 * 60) / PREVIEW_TVL) * 100;
 const PREVIEW_STAKERS = 1337;
 
+// Scheduled staking launch: 12:00am Pacific on Fri May 29 2026 (07:00 UTC).
+// NOTE: the on-chain per-wallet cap is the source of truth for paused/live.
+// This timestamp only drives the countdown shown while paused — if the cap is
+// restored before or after this moment, the banner follows the chain, not the
+// clock. Update both this value and the on-chain cap together if the date moves.
+const LAUNCH_AT_MS = 1780038000000; // 2026-05-29T07:00:00Z
+const LAUNCH_LABEL = "12:00am PT · Fri May 29";
+
 type Tab = "stake" | "unstake";
 
 const fmt = (n: number, d = 2) =>
@@ -62,6 +70,18 @@ const fmtDays = (sec: number) => {
   if (sec <= 0) return "—";
   const days = sec / 86400;
   return days >= 1 ? `${days % 1 === 0 ? days : days.toFixed(1)} days` : `${Math.round(sec / 3600)}h`;
+};
+
+// HH:MM:SS (or Dd HH:MM:SS) countdown for the launch banner.
+const fmtLaunchCountdown = (ms: number) => {
+  if (ms <= 0) return "00:00:00";
+  const s = Math.floor(ms / 1000);
+  const d = Math.floor(s / 86400);
+  const h = Math.floor((s % 86400) / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  const p = (n: number) => String(n).padStart(2, "0");
+  return d > 0 ? `${d}d ${p(h)}:${p(m)}:${p(sec)}` : `${p(h)}:${p(m)}:${p(sec)}`;
 };
 
 export default function Stake() {
@@ -173,6 +193,9 @@ export default function Stake() {
   // confusing "exceeds cap" errors. Existing stakers can still unstake / claim.
   const MIN_STAKE_WEI = 1n * 10n ** BigInt(TOKEN_DECIMALS);
   const stakingPaused = stats.isLive && maxStakePerWalletWei < MIN_STAKE_WEI;
+  // Countdown to the scheduled launch (drives the paused-banner timer only).
+  const msToLaunch = LAUNCH_AT_MS - now;
+  const beforeLaunch = msToLaunch > 0;
   // Net the contract would credit after stake fee, in wei. Matches Solidity:
   //   fee = (amount * feeBps) / 10000  (floor)
   //   net = amount - fee
@@ -430,16 +453,30 @@ export default function Stake() {
               {stakingPaused && (
                 <div className="rounded-2xl border-2 border-secondary/60 bg-secondary/10 p-5 flex items-start gap-4">
                   <Flame className="w-6 h-6 text-secondary flex-shrink-0 mt-0.5" />
-                  <div className="space-y-1.5">
+                  <div className="space-y-2 w-full">
                     <div className="font-black uppercase tracking-wide text-secondary text-sm">
-                      Staking temporarily paused
+                      {beforeLaunch ? "Staking goes live soon" : "Launching — finalizing on-chain"}
                     </div>
+                    {beforeLaunch && (
+                      <div className="flex items-baseline gap-3 flex-wrap">
+                        <span className="font-mono text-3xl md:text-4xl font-black tabular-nums text-foreground">
+                          {fmtLaunchCountdown(msToLaunch)}
+                        </span>
+                        <span className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+                          until {LAUNCH_LABEL}
+                        </span>
+                      </div>
+                    )}
                     <p className="font-mono text-sm text-foreground/90 leading-relaxed">
-                      New stakes are disabled for ~24 hours while the team executes a 100M $LOSERS burn.
+                      {beforeLaunch ? (
+                        <>New stakes open at <b>{LAUNCH_LABEL}</b>, right after the 100M $LOSERS burn.</>
+                      ) : (
+                        <>The burn is done and staking is opening now — give it a moment to confirm on-chain.</>
+                      )}{" "}
                       Existing stakers are unaffected — you can still <b>unstake</b>, <b>claim rewards</b>, and <b>withdraw</b> normally.
                     </p>
                     <p className="font-mono text-[11px] text-muted-foreground/80 uppercase tracking-wider">
-                      Rewards keep streaming to current stakers during the pause.
+                      Rewards keep streaming to current stakers while staking is paused.
                     </p>
                   </div>
                 </div>
