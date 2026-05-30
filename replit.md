@@ -32,6 +32,7 @@ _Replace the heading above with the project's name, and this line with one sente
 
 - The staking contract has no on-chain enumeration of stakers, so a background indexer in api-server backfills `Staked` events into a Postgres `stakers` roster and tracks a cursor in `indexer_state` (resumes on restart).
 - Monad public RPC caps `eth_getLogs` at ~100 blocks, so the indexer scans in 100-block windows.
+- The Monad public RPC also enforces a ~50 requests/second cap and counts each JSON-RPC call individually (HTTP batching does not help). All chain reads (leaderboard balances + indexer `getLogs`) are paced through a shared rate limiter (`withRpcLimit` in `lib/chain.ts`, tunable via `RPC_MAX_RPS`, default 25) so parallel fan-outs never trip the cap.
 - The leaderboard endpoint reads live `balances`/`totalStaked`/`rewardRate`/`periodFinish` from chain at request time and computes `dailyYield = rewardRate * 86400 * balance / totalStaked` (only while `now < periodFinish`). Denominator is `totalStaked` (matches the contract's `rewardPerToken`).
 - Staker discovery is request-driven: `GET /api/leaderboard` advances the event indexer by a bounded budget on each (cache-missed) request, so it works on Autoscale (which freezes between requests) with no always-on worker. Live balances are always read fresh, so existing stakers are never stale; only brand-new stakers wait for the cursor to reach their block.
 - `GET /api/leaderboard` is cached in-memory (~15s TTL) with single-flight dedup so concurrent visitors don't each trigger a full chain read.

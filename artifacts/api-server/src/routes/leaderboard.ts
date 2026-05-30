@@ -7,6 +7,7 @@ import {
   STAKING_ADDRESS,
   stakingReadAbi,
   TOKEN_DECIMALS,
+  withRpcLimit,
 } from "../lib/chain";
 import { advanceIndexer } from "../indexer";
 
@@ -33,11 +34,13 @@ async function readBalances(addresses: string[]): Promise<bigint[]> {
     const chunk = addresses.slice(i, i + BALANCE_CHUNK);
     const balances = await Promise.all(
       chunk.map((address) =>
-        publicClient.readContract({
-          ...staking,
-          functionName: "balances",
-          args: [address as `0x${string}`],
-        }),
+        withRpcLimit(() =>
+          publicClient.readContract({
+            ...staking,
+            functionName: "balances",
+            args: [address as `0x${string}`],
+          }),
+        ),
       ),
     );
     out.push(...balances);
@@ -58,9 +61,9 @@ async function buildLeaderboard(): Promise<Leaderboard> {
   const staking = { address: STAKING_ADDRESS, abi: stakingReadAbi } as const;
 
   const [totalStaked, rewardRate, periodFinish] = await Promise.all([
-    publicClient.readContract({ ...staking, functionName: "totalStaked" }),
-    publicClient.readContract({ ...staking, functionName: "rewardRate" }),
-    publicClient.readContract({ ...staking, functionName: "periodFinish" }),
+    withRpcLimit(() => publicClient.readContract({ ...staking, functionName: "totalStaked" })),
+    withRpcLimit(() => publicClient.readContract({ ...staking, functionName: "rewardRate" })),
+    withRpcLimit(() => publicClient.readContract({ ...staking, functionName: "periodFinish" })),
   ]);
 
   const balances = await readBalances(stakers.map((s) => s.address));

@@ -1,7 +1,7 @@
 import { db, stakersTable, indexerStateTable } from "@workspace/db";
 import { sql } from "drizzle-orm";
 import { logger } from "./lib/logger";
-import { publicClient, STAKING_ADDRESS, DEPLOY_BLOCK, stakedEvent } from "./lib/chain";
+import { publicClient, STAKING_ADDRESS, DEPLOY_BLOCK, stakedEvent, withRpcLimit } from "./lib/chain";
 
 // The staking contract exposes no on-chain list of stakers, so we discover them
 // by scanning `Staked` events. The Monad public RPC caps eth_getLogs at ~100
@@ -69,12 +69,14 @@ async function scanRange(fromBlock: bigint, toBlock: bigint): Promise<void> {
 
   const logsPerWindow = await Promise.all(
     windows.map((w) =>
-      publicClient.getLogs({
-        address: STAKING_ADDRESS,
-        event: stakedEvent,
-        fromBlock: w.from,
-        toBlock: w.to,
-      }),
+      withRpcLimit(() =>
+        publicClient.getLogs({
+          address: STAKING_ADDRESS,
+          event: stakedEvent,
+          fromBlock: w.from,
+          toBlock: w.to,
+        }),
+      ),
     ),
   );
 
@@ -90,7 +92,7 @@ async function scanRange(fromBlock: bigint, toBlock: bigint): Promise<void> {
 
 async function runOnce(): Promise<void> {
   const cursor = await loadCursor();
-  const head = await publicClient.getBlockNumber();
+  const head = await withRpcLimit(() => publicClient.getBlockNumber());
   if (cursor >= head) return;
 
   const fromBlock = cursor + 1n;

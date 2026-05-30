@@ -1,0 +1,1 @@
+- [Monad public RPC limits](monad-public-rpc-limits.md) — rpc.monad.xyz caps ~50 req/s (per JSON-RPC call, batching doesn't help) + 100-block getLogs; pace all reads via withRpcLimit.

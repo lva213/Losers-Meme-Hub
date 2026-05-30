@@ -19,17 +19,37 @@ export const monadMainnet = defineChain({
   rpcUrls: { default: { http: [RPC_URL] } },
 });
 
-// Batch concurrent eth_calls into single HTTP requests and back off on 429s,
-// matching the frontend's tuned transport to stay under public-RPC limits.
 export const publicClient = createPublicClient({
   chain: monadMainnet,
   transport: http(RPC_URL, {
-    batch: { batchSize: 100, wait: 16 },
     retryCount: 3,
-    retryDelay: 400,
+    retryDelay: 500,
     timeout: 15_000,
   }),
 });
+
+// The public Monad RPC counts each JSON-RPC call (even batched ones) against a
+// ~50 requests/second cap. HTTP batching does not help, so instead we pace the
+// *start* of every RPC call through a shared limiter to stay comfortably under
+// the cap — both the leaderboard's balance reads and the indexer's getLogs
+// fan-out go through here. Tune via RPC_MAX_RPS.
+const RPC_MAX_RPS = Number(process.env["RPC_MAX_RPS"] ?? "25");
+const MIN_INTERVAL_MS = Math.max(1, Math.ceil(1000 / RPC_MAX_RPS));
+let nextSlot = 0;
+
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+// Serialize call starts to at most RPC_MAX_RPS per second (concurrency is
+// unbounded once started; only the launch rate is capped). Safe to await in
+// Promise.all fan-outs — each entry simply queues for its slot.
+export async function withRpcLimit<T>(fn: () => Promise<T>): Promise<T> {
+  const now = Date.now();
+  const scheduled = Math.max(now, nextSlot);
+  nextSlot = scheduled + MIN_INTERVAL_MS;
+  const wait = scheduled - now;
+  if (wait > 0) await sleep(wait);
+  return fn();
+}
 
 export const stakedEvent = parseAbiItem(
   "event Staked(address indexed user, uint256 grossAmount, uint256 netStaked, uint256 fee)",
