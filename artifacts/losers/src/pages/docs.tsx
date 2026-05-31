@@ -271,6 +271,12 @@ export default function Docs() {
                 icon={ExternalLink}
               />
               <ResourceCard
+                title="Telegram"
+                desc="Join the cult of the honest $LOSER."
+                href="https://t.me/+b7t2-IGR8oxjMjFh"
+                icon={ExternalLink}
+              />
+              <ResourceCard
                 title="GitHub"
                 desc="Contracts, tests, and the frontend (link coming soon)."
                 href="#"

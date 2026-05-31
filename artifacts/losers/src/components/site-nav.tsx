@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Copy, CheckCircle2, Menu, X } from "lucide-react";
-import { FaTwitter } from "react-icons/fa";
+import { FaTwitter, FaTelegramPlane } from "react-icons/fa";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { useToast } from "@/hooks/use-toast";
 import logoImg from "@/assets/logo.png";
@@ -92,6 +92,15 @@ export function SiteNav() {
             >
               <FaTwitter className="w-4 h-4" />
             </a>
+            <a
+              href="https://t.me/+b7t2-IGR8oxjMjFh"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Join on Telegram"
+              className="w-9 h-9 flex items-center justify-center rounded-full bg-card border border-border text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+            >
+              <FaTelegramPlane className="w-4 h-4" />
+            </a>
             <ConnectButton
               accountStatus={{ smallScreen: "avatar", largeScreen: "address" }}
               chainStatus="icon"
@@ -153,6 +162,15 @@ export function SiteNav() {
             >
               <FaTwitter className="w-4 h-4" />
               <span className="font-medium">Follow on X</span>
+            </a>
+            <a
+              href="https://t.me/+b7t2-IGR8oxjMjFh"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-center gap-2 bg-card border border-border text-muted-foreground px-4 py-2.5 rounded-lg"
+            >
+              <FaTelegramPlane className="w-4 h-4" />
+              <span className="font-medium">Join Telegram</span>
             </a>
           </div>
         </div>

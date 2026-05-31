@@ -1,6 +1,5 @@
 import React from "react";
 import { FaTwitter, FaTelegramPlane } from "react-icons/fa";
-import { ExternalLink } from "lucide-react";
 import { Link } from "wouter";
 
 export function SiteFooter() {
@@ -27,16 +26,13 @@ export function SiteFooter() {
             <FaTwitter className="w-5 h-5" />
           </a>
           <a
-            href="#"
+            href="https://t.me/+b7t2-IGR8oxjMjFh"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Join $LOSERS on Telegram"
             className="w-12 h-12 rounded-full bg-card border border-border flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-all"
           >
             <FaTelegramPlane className="w-5 h-5" />
-          </a>
-          <a
-            href="#"
-            className="w-12 h-12 rounded-full bg-card border border-border flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-all"
-          >
-            <ExternalLink className="w-5 h-5" />
           </a>
         </div>
       </div>
