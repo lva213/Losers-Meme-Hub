@@ -38,6 +38,7 @@ _Replace the heading above with the project's name, and this line with one sente
 - `GET /api/leaderboard` is cached in-memory (~15s TTL) with single-flight dedup so concurrent visitors don't each trigger a full chain read.
 - Wallet links open to `https://monadexplorer.com/address/{addr}` (user choice).
 - The reward-funding keeper (`artifacts/api-server/src/keeper.ts`) tracks in-memory cycle history and runs a health-check loop that emits a log-based alert (`logger.error` when stalled, `logger.warn` when a reward period is about to lapse while the stream still has funds to forward). The same snapshot is served at `GET /api/keeper/status` for on-demand inspection. Tunables: `KEEPER_STALE_MULTIPLIER` (default 3), `KEEPER_PERIOD_LAPSE_WARNING_MS` (default 24h).
+- The health-check loop also pushes alerts to an optional chat webhook (`KEEPER_ALERT_WEBHOOK_URL`, a Slack/Discord incoming webhook URL) on status *transitions* only — it fires once when the keeper enters `warning`/`stalled` and once on recovery back to `ok`/`disabled`, deduped via an in-memory `lastNotifiedStatus` so each health tick doesn't re-spam. The payload includes both `text` (Slack) and `content` (Discord) so one URL works for either. Unset = log-only (no-op with a clear log). Posts are best-effort (10s timeout, failures logged and swallowed) so a flaky webhook never breaks the health loop.
 
 ## Product
 

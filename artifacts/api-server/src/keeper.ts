@@ -76,6 +76,23 @@ const PERIOD_LAPSE_WARNING_MS = (() => {
 // keeper's own cadence.
 const HEALTH_CHECK_INTERVAL_MS = Math.max(60_000, Math.min(KEEPER_INTERVAL_MS, 60 * 60 * 1000));
 
+// Optional chat webhook (Slack/Discord incoming webhook URL) for keeper alerts.
+// When unset, alerting stays log-only (the team's primary signal is still the
+// error-level logs). Validated to an http(s) URL so a typo fails loudly at boot
+// rather than silently swallowing every alert.
+const ALERT_WEBHOOK_URL = (() => {
+  const raw = process.env["KEEPER_ALERT_WEBHOOK_URL"]?.trim();
+  if (!raw) return null;
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== "https:" && u.protocol !== "http:") throw new Error("not http(s)");
+    return raw;
+  } catch {
+    logger.warn("KEEPER_ALERT_WEBHOOK_URL is set but is not a valid http(s) URL — chat alerts disabled.");
+    return null;
+  }
+})();
+
 // Optional native value (MON) to send with each poke to cover the Sablier
 // withdraw fee, in wei. Default 0 — set if the stream's minimum fee is non-zero.
 // A malformed value falls back to 0 rather than crashing the server at boot.
@@ -115,6 +132,10 @@ let lastForwardAmountWei: bigint | null = null;
 let consecutiveFailures = 0;
 let lastError: string | null = null;
 let lastErrorAt: number | null = null;
+// Last keeper status pushed to the chat webhook. Used to de-duplicate alerts so
+// we notify on state transitions (ok -> warning/stalled and back) rather than on
+// every health-check tick.
+let lastNotifiedStatus: KeeperStatus | null = null;
 
 type KeeperStatus = "ok" | "warning" | "stalled" | "disabled";
 
@@ -280,8 +301,62 @@ export async function getKeeperHealth(): Promise<KeeperHealth> {
   };
 }
 
+// Post a single alert message to the configured chat webhook. The payload carries
+// both `text` (Slack) and `content` (Discord) so one URL works for either service
+// — each platform ignores the field it doesn't recognise. Best-effort: failures
+// are logged and swallowed so a flaky webhook never breaks the health loop.
+async function postWebhook(message: string): Promise<void> {
+  if (!ALERT_WEBHOOK_URL) return;
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10_000);
+    let res: Response;
+    try {
+      res = await fetch(ALERT_WEBHOOK_URL, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ text: message, content: message }),
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timeout);
+    }
+    if (!res.ok) {
+      logger.warn({ status: res.status }, "keeper: chat webhook returned a non-2xx status");
+    }
+  } catch (err) {
+    logger.warn({ err }, "keeper: failed to post chat webhook alert");
+  }
+}
+
+// Notify the chat webhook only when the keeper's alerting status changes, so the
+// channel sees a message on each transition (ok -> warning/stalled and recovery)
+// rather than a repeat every health-check interval. No-op when no webhook is set.
+async function notifyOnStatusChange(health: KeeperHealth): Promise<void> {
+  if (!ALERT_WEBHOOK_URL) return;
+  const status = health.status;
+  // Only track transitions between healthy and the two alerting states. We don't
+  // notify for "disabled" (keeper intentionally off) — just remember it so a later
+  // transition into an alerting state is still treated as a change.
+  if (status === lastNotifiedStatus) return;
+  const previous = lastNotifiedStatus;
+  lastNotifiedStatus = status;
+
+  if (status === "stalled") {
+    await postWebhook(`🚨 $LOSERS reward-funding keeper STALLED — ${health.alerts.join("; ")}`);
+  } else if (status === "warning") {
+    await postWebhook(`⚠️ $LOSERS reward-funding keeper warning — ${health.alerts.join("; ")}`);
+  } else if (
+    (status === "ok" || status === "disabled") &&
+    (previous === "stalled" || previous === "warning")
+  ) {
+    await postWebhook(`✅ $LOSERS reward-funding keeper recovered — status is now ${status}.`);
+  }
+}
+
 // Evaluate health and emit a log-based alert when the keeper is unhealthy. This
-// is the team's primary signal — error-level logs are alertable in deployment.
+// is the team's primary signal — error-level logs are alertable in deployment —
+// and, when a chat webhook is configured, transitions are also pushed there.
 async function runHealthCheck(): Promise<void> {
   try {
     const health = await getKeeperHealth();
@@ -292,6 +367,7 @@ async function runHealthCheck(): Promise<void> {
     } else {
       logger.debug({ status: health.status }, "keeper health check: ok");
     }
+    await notifyOnStatusChange(health);
   } catch (err) {
     logger.warn({ err }, "keeper: health check failed");
   }
