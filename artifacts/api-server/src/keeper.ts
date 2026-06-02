@@ -160,6 +160,82 @@ export type KeeperHealth = {
 const toIso = (ms: number | null): string | null =>
   ms === null ? null : new Date(ms).toISOString();
 
+// Pure inputs to the health classifier. Everything time-, config-, and
+// chain-dependent is passed in explicitly so the classification is deterministic
+// and unit-testable without touching the clock, env, or the network.
+export type KeeperHealthInputs = {
+  configured: boolean;
+  now: number;
+  startedAt: number;
+  lastCycleAt: number | null;
+  intervalMs: number;
+  staleMultiplier: number;
+  periodLapseWarningMs: number;
+  // On-chain reads (null when the read failed / is unavailable).
+  periodFinishSec: bigint | null;
+  pendingForwardWei: bigint | null;
+};
+
+export type KeeperHealthClassification = {
+  status: KeeperStatus;
+  alerts: string[];
+};
+
+/**
+ * Pure health classifier — the single source of truth for keeper status.
+ *
+ * - "disabled" when the keeper is not configured.
+ * - "stalled" once no cycle has completed for `intervalMs * staleMultiplier`
+ *   (measured from boot when no cycle has ever completed). A cycle that merely
+ *   forwarded 0 still counts as completed, so a quiet stream stays "ok".
+ * - "warning" when the staking reward period is within `periodLapseWarningMs`
+ *   of lapsing AND the stream still has a non-zero amount ready to forward.
+ *   Never downgrades a "stalled" status.
+ */
+export function classifyKeeperHealth(input: KeeperHealthInputs): KeeperHealthClassification {
+  const alerts: string[] = [];
+  let status: KeeperStatus = input.configured ? "ok" : "disabled";
+
+  if (!input.configured) return { status, alerts };
+
+  // Stall detection: how long since the loop last completed a cycle. If it has
+  // never completed one, measure from boot so a wedged keeper still trips.
+  const staleAfterMs = input.intervalMs * input.staleMultiplier;
+  const referenceAt = input.lastCycleAt ?? input.startedAt;
+  const sinceMs = input.now - referenceAt;
+  if (sinceMs > staleAfterMs) {
+    status = "stalled";
+    const sinceSec = Math.round(sinceMs / 1000);
+    const expectSec = Math.round(staleAfterMs / 1000);
+    alerts.push(
+      input.lastCycleAt === null
+        ? `keeper has not completed a cycle since boot ${sinceSec}s ago (expected within ${expectSec}s)`
+        : `keeper last completed a cycle ${sinceSec}s ago (expected within ${expectSec}s)`,
+    );
+  }
+
+  // Reward period about to lapse while the stream still has funds to forward.
+  if (
+    input.periodFinishSec !== null &&
+    input.pendingForwardWei !== null &&
+    input.pendingForwardWei > 0n
+  ) {
+    const finishMs = Number(input.periodFinishSec) * 1000;
+    const untilMs = finishMs - input.now;
+    if (untilMs <= input.periodLapseWarningMs) {
+      const ready = formatUnits(input.pendingForwardWei, TOKEN_DECIMALS);
+      alerts.push(
+        untilMs <= 0
+          ? `staking reward period has lapsed but the stream still has ${ready} $LOSERS ready to forward`
+          : `staking reward period lapses in ${Math.round(untilMs / 1000)}s but the stream still has ${ready} $LOSERS ready to forward`,
+      );
+      if (status !== "stalled") status = "warning";
+    }
+  }
+
+  return { status, alerts };
+}
+
 // Read-only simulation of poke(): returns how much the next poke would forward
 // right now (0 when nothing is streamed / below the dust threshold).
 async function simulateForward(
@@ -243,41 +319,17 @@ export async function getKeeperHealth(): Promise<KeeperHealth> {
     }
   }
 
-  const alerts: string[] = [];
-  let status: KeeperStatus = configured ? "ok" : "disabled";
-
-  if (configured) {
-    // Stall detection: how long since the loop last completed a cycle. If it has
-    // never completed one, measure from boot so a wedged keeper still trips.
-    const staleAfterMs = KEEPER_INTERVAL_MS * STALE_MULTIPLIER;
-    const referenceAt = lastCycleAt ?? startedAt;
-    const sinceMs = now - referenceAt;
-    if (sinceMs > staleAfterMs) {
-      status = "stalled";
-      const sinceSec = Math.round(sinceMs / 1000);
-      const expectSec = Math.round(staleAfterMs / 1000);
-      alerts.push(
-        lastCycleAt === null
-          ? `keeper has not completed a cycle since boot ${sinceSec}s ago (expected within ${expectSec}s)`
-          : `keeper last completed a cycle ${sinceSec}s ago (expected within ${expectSec}s)`,
-      );
-    }
-
-    // Reward period about to lapse while the stream still has funds to forward.
-    if (periodFinishSec !== null && pendingForwardWei !== null && pendingForwardWei > 0n) {
-      const finishMs = Number(periodFinishSec) * 1000;
-      const untilMs = finishMs - now;
-      if (untilMs <= PERIOD_LAPSE_WARNING_MS) {
-        const ready = formatUnits(pendingForwardWei, TOKEN_DECIMALS);
-        alerts.push(
-          untilMs <= 0
-            ? `staking reward period has lapsed but the stream still has ${ready} $LOSERS ready to forward`
-            : `staking reward period lapses in ${Math.round(untilMs / 1000)}s but the stream still has ${ready} $LOSERS ready to forward`,
-        );
-        if (status !== "stalled") status = "warning";
-      }
-    }
-  }
+  const { status, alerts } = classifyKeeperHealth({
+    configured,
+    now,
+    startedAt,
+    lastCycleAt,
+    intervalMs: KEEPER_INTERVAL_MS,
+    staleMultiplier: STALE_MULTIPLIER,
+    periodLapseWarningMs: PERIOD_LAPSE_WARNING_MS,
+    periodFinishSec,
+    pendingForwardWei,
+  });
 
   return {
     configured,
