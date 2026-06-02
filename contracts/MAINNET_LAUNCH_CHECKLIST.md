@@ -94,3 +94,42 @@ explorer page — so the button **never breaks**, it just shows the contract ins
 - Stream ID: `____________________`
 - Ownership-transfer transaction: `____________________`
 - Sablier mainnet address + version used: `____________________`
+
+---
+
+## Optional add-on: auto-fund LOCKER rewards too (a second, separate stream)
+
+The Locker (where projects lock tokens and earn $LOSERS) has its own little rewards
+pot. You can keep it topped up the **exact same way** — with its **own** Sablier
+stream and its **own** middleman, completely separate from staking. Staking is left
+untouched.
+
+It's the same 5-step dance as above, just pointed at the Locker:
+
+1. **Put up a second middleman** — the "locker streamer".
+   - You get back: a **locker-streamer address**.
+2. **Create a second stream** that pays **into the locker-streamer address**, in
+   $LOSERS, at whatever rate you want the locker rewards to drip.
+   - You get back: a second **stream ID**.
+3. **Point the locker streamer at that stream ID.**
+4. **Hand the Locker's keys to the locker streamer** (same escape hatch applies — you
+   can take control back anytime).
+5. **Nudge it** (the keeper can poke this one too).
+
+**Proof it worked:** the Locker's reward reserve goes up, and the locker streamer
+holds **0 $LOSERS** afterward.
+
+Why a *second* stream instead of splitting the first? It keeps the two reward systems
+fully independent — a problem with one can never affect the other, and you can dial
+each budget up or down on Sablier without touching any contract. Same safety rule
+holds: tokens entering the locker streamer can **only** go into the Locker's reward
+reserve — they can't be siphoned to a wallet.
+
+> Exact commands live in `STREAMER_RUNBOOK.md` (look for the "Locker reward streamer"
+> section). Currently the locker streamer is **built and tested but not yet deployed** —
+> deploy it only when you want to start auto-funding locker rewards.
+
+### Locker add-on — write these down (if/when you do it)
+- Locker-streamer address: `____________________`
+- Locker stream ID: `____________________`
+- Locker ownership-transfer transaction: `____________________`

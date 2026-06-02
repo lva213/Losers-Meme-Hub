@@ -162,3 +162,68 @@ ownership-transfer tx below.
 | Stream id | _unset (`0`) — set after the Sablier stream is created_ |
 | Staking-ownership transfer tx | _pending — run step 4 after the stream is wired_ |
 | Date | 2026-06-02 |
+
+---
+
+## Locker reward streamer (auto-funding the Losers Locker)
+
+Same trustless pattern as above, but for the **Losers Locker**
+(`LosersTokenTimeLock`) reward reserve, on its **own separate Sablier stream**
+(Option A — two independent streams; staking is untouched).
+
+The locker is **already deployed and immutable** on mainnet at
+`0x44B59e2010d5a8ba435Fac21996dDF014a554Fb7`, and its reserve can only be grown
+via the owner-only `fundRewards`. So `LosersLockerStreamer` becomes the locker's
+owner and forwards streamed $LOSERS via `fundRewards` (it `forceApprove`s the
+locker first, since `fundRewards` pulls via `transferFrom`). The team keeps full
+control through `execOnLocker`, and `transferLockerOwnership` is the escape hatch.
+
+Status: **built + unit-tested, NOT yet deployed.** Deploy only when you want to
+start auto-funding locker rewards.
+
+### Steps (all `:mainnet`; use `:testnet` to rehearse)
+
+1. **Deploy the locker streamer** (defaults: mainnet token/locker/Flow baked in):
+   ```
+   STREAM_ID=0 pnpm --filter @workspace/contracts run deploy-locker-streamer:mainnet
+   ```
+   Same Monad gas handling as `deploy-streamer.ts` (`GAS_LIMIT` / `MAX_FEE_GWEI`
+   overrides). Write down the printed **locker-streamer address**.
+
+2. **Create a SEPARATE Sablier Flow stream** whose **recipient = the locker-streamer
+   address**, paid by the team wallet in $LOSERS, at your chosen locker-reward rate.
+   Note the **stream id**.
+
+3. **Point the streamer at the stream:**
+   ```
+   STREAMER_ADDRESS=<locker-streamer> STREAM_ID=<id> \
+     pnpm --filter @workspace/contracts run set-locker-stream-id:mainnet
+   ```
+
+4. **Hand locker ownership to the streamer** (the one sensitive step):
+   ```
+   STREAMER_ADDRESS=<locker-streamer> \
+     pnpm --filter @workspace/contracts run transfer-locker-ownership:mainnet
+   ```
+   Undo anytime via the forwarder's `transferLockerOwnership` (escape hatch).
+
+5. **Fund it** — anyone can `poke()` permissionlessly; point the keeper at this
+   forwarder too (it covers the v3.0 native withdraw fee the same way: pre-funded
+   native MON on the streamer or `KEEPER_POKE_VALUE_WEI`).
+
+**Pass criterion:** after a poke, the locker's `rewardReserve` rises by the
+streamed amount and the locker streamer holds 0 $LOSERS.
+
+> Note: the existing keeper currently pokes only the staking streamer. Wiring it to
+> also poke the locker streamer is a small follow-up to do once this is deployed;
+> until then `poke()` can be called by anyone (including manually).
+
+### Locker streamer deployment log
+
+| Item | Value |
+| --- | --- |
+| Locker streamer address | _not deployed yet_ |
+| Deploy tx | _—_ |
+| Locker (owned target) | `0x44B59e2010d5a8ba435Fac21996dDF014a554Fb7` |
+| Stream id | _—_ |
+| Locker-ownership transfer tx | _—_ |
