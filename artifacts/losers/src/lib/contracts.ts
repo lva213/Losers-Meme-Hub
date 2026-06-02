@@ -108,6 +108,93 @@ export const lockerAbi = [
   { type: "function", name: "unlock", stateMutability: "nonpayable", inputs: [{ type: "uint256" }], outputs: [] },
 ] as const;
 
+// ---------------------------------------------------------------------------
+// Losers Vesting (LosersVesting)
+// ---------------------------------------------------------------------------
+
+// Vesting contract address — set VITE_VESTING_ADDRESS once deployed on Monad.
+// When unset, the Vesting page shows a "launching soon" preview instead of live data.
+const RAW_VESTING_ADDR = (import.meta.env.VITE_VESTING_ADDRESS as string | undefined)?.trim();
+export const VESTING_ADDRESS =
+  RAW_VESTING_ADDR && /^0x[0-9a-fA-F]{40}$/.test(RAW_VESTING_ADDR)
+    ? (RAW_VESTING_ADDR as `0x${string}`)
+    : undefined;
+
+// Fee charged on the USD value being vested, paid in $LOSERS (basis points).
+// Priced off-chain like the Locker; split 50/50 rewards/team on-chain.
+export const VESTING_FEE_BPS = 600; // 6%
+export const VESTING_FEE_REWARDS_BPS = 300; // 3% of value
+export const VESTING_FEE_TEAM_BPS = 300; // 3% of value
+
+// Suggested vesting durations (months). Users can also enter a custom value.
+export const VESTING_DURATIONS = [
+  { months: 3, label: "3 months" },
+  { months: 6, label: "6 months" },
+  { months: 12, label: "12 months" },
+  { months: 24, label: "24 months" },
+] as const;
+
+// Solidity tuple shape for a vesting Schedule, reused across reads.
+const vestingScheduleComponents = [
+  { type: "address", name: "token" },
+  { type: "address", name: "creator" },
+  { type: "address", name: "beneficiary" },
+  { type: "uint256", name: "total" },
+  { type: "uint256", name: "released" },
+  { type: "uint64", name: "start" },
+  { type: "uint64", name: "cliff" },
+  { type: "uint64", name: "end" },
+  { type: "uint64", name: "createdAt" },
+  { type: "uint256", name: "feePaid" },
+] as const;
+
+export const vestingAbi = [
+  // Global stats
+  { type: "function", name: "schedulesCount", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "activeSchedules", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "totalReleased", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "totalFeesCollected", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "teamWallet", stateMutability: "view", inputs: [], outputs: [{ type: "address" }] },
+  { type: "function", name: "rewardsWallet", stateMutability: "view", inputs: [], outputs: [{ type: "address" }] },
+  { type: "function", name: "feeRewardShareBps", stateMutability: "view", inputs: [], outputs: [{ type: "uint16" }] },
+  // Per-schedule views
+  { type: "function", name: "vestedAmount", stateMutability: "view", inputs: [{ type: "uint256" }], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "releasable", stateMutability: "view", inputs: [{ type: "uint256" }], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "beneficiaryScheduleIds", stateMutability: "view", inputs: [{ type: "address" }], outputs: [{ type: "uint256[]" }] },
+  { type: "function", name: "creatorScheduleIds", stateMutability: "view", inputs: [{ type: "address" }], outputs: [{ type: "uint256[]" }] },
+  {
+    type: "function",
+    name: "getSchedule",
+    stateMutability: "view",
+    inputs: [{ type: "uint256" }],
+    outputs: [{ type: "tuple", components: vestingScheduleComponents }],
+  },
+  {
+    type: "function",
+    name: "getSchedules",
+    stateMutability: "view",
+    inputs: [{ type: "uint256" }, { type: "uint256" }],
+    outputs: [{ type: "tuple[]", components: vestingScheduleComponents }],
+  },
+  // Writes
+  {
+    type: "function",
+    name: "createVesting",
+    stateMutability: "nonpayable",
+    inputs: [
+      { type: "address" },
+      { type: "address" },
+      { type: "uint256" },
+      { type: "uint64" },
+      { type: "uint64" },
+      { type: "uint64" },
+      { type: "uint256" },
+    ],
+    outputs: [{ type: "uint256" }],
+  },
+  { type: "function", name: "release", stateMutability: "nonpayable", inputs: [{ type: "uint256" }], outputs: [] },
+] as const;
+
 export const erc20Abi = [
   { type: "function", name: "balanceOf", stateMutability: "view", inputs: [{ type: "address" }], outputs: [{ type: "uint256" }] },
   { type: "function", name: "allowance", stateMutability: "view", inputs: [{ type: "address" }, { type: "address" }], outputs: [{ type: "uint256" }] },
