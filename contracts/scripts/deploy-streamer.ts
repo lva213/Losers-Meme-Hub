@@ -58,9 +58,58 @@ async function main() {
 
   console.log("\nDeploying LosersRewardStreamer...");
   const Factory = await ethers.getContractFactory("LosersRewardStreamer");
-  const streamer = await Factory.deploy(
-    tokenAddress, stakingAddress, flowAddress, streamId, minTopUp, admin,
+  const ctorArgs = [tokenAddress, stakingAddress, flowAddress, streamId, minTopUp, admin] as const;
+
+  // Monad reserves gasLimit * maxFeePerGas up front; if we let ethers fall back to
+  // the block gas limit (200M) the reservation balloons past the wallet balance and
+  // the node rejects with "Signer had insufficient balance". Pin an explicit,
+  // estimate-based gas limit and fee so the reservation is realistic.
+  const deployTx = await Factory.getDeployTransaction(...ctorArgs);
+  const estimated = await ethers.provider.estimateGas({ ...deployTx, from: deployer.address });
+  const gasLimit = process.env.GAS_LIMIT?.trim()
+    ? BigInt(process.env.GAS_LIMIT.trim())
+    : (estimated * 130n) / 100n; // +30% headroom
+  const feeData = await ethers.provider.getFeeData();
+  const overrideMaxFee = process.env.MAX_FEE_GWEI?.trim()
+    ? ethers.parseUnits(process.env.MAX_FEE_GWEI.trim(), "gwei")
+    : undefined;
+
+  // Branch on the fee model. Monad is EIP-1559 (blocks carry baseFeePerGas), but
+  // support legacy providers too. The reservation Monad checks is gasLimit * (the
+  // effective per-gas cap), so compute that for the preflight balance guard.
+  let feeOverrides: {
+    maxFeePerGas?: bigint;
+    maxPriorityFeePerGas?: bigint;
+    gasPrice?: bigint;
+  };
+  let effectiveCap: bigint;
+  if (overrideMaxFee !== undefined || feeData.maxFeePerGas != null) {
+    const maxFeePerGas =
+      overrideMaxFee ?? feeData.maxFeePerGas ?? ethers.parseUnits("250", "gwei");
+    // Priority fee can never exceed the max fee, even with a low MAX_FEE_GWEI.
+    let maxPriorityFeePerGas =
+      feeData.maxPriorityFeePerGas ?? ethers.parseUnits("2", "gwei");
+    if (maxPriorityFeePerGas > maxFeePerGas) maxPriorityFeePerGas = maxFeePerGas;
+    feeOverrides = { maxFeePerGas, maxPriorityFeePerGas };
+    effectiveCap = maxFeePerGas;
+  } else {
+    const gasPrice = feeData.gasPrice ?? ethers.parseUnits("250", "gwei");
+    feeOverrides = { gasPrice };
+    effectiveCap = gasPrice;
+  }
+  const reserve = gasLimit * effectiveCap;
+  console.log(
+    `  gasLimit: ${gasLimit} (est ${estimated}), maxFee/gasPrice: ${ethers.formatUnits(effectiveCap, "gwei")} gwei, ` +
+    `reserves ~${ethers.formatEther(reserve)} MON`,
   );
+  if (reserve > balance) {
+    throw new Error(
+      `Gas reservation (${ethers.formatEther(reserve)} MON) exceeds balance ` +
+      `(${ethers.formatEther(balance)} MON). Fund the deployer or lower MAX_FEE_GWEI.`,
+    );
+  }
+
+  const streamer = await Factory.deploy(...ctorArgs, { gasLimit, ...feeOverrides });
   console.log(`  tx hash: ${streamer.deploymentTransaction()?.hash}`);
   await streamer.waitForDeployment();
   const address = await streamer.getAddress();

@@ -143,4 +143,22 @@ Repeat steps 1–5 with `:mainnet` and the baked-in mainnet defaults, setting
 (`VITE_STREAMER_ADDRESS`, `VITE_SABLIER_STREAM_ID`; the "view stream" link is built
 correct-by-construction from the resolved stream id, so `VITE_SABLIER_STREAM_URL`
 is only an optional override). Log the streamer address, stream id, and
-ownership-transfer tx in this file.
+ownership-transfer tx below.
+
+> **Gas note (Monad):** Monad reserves `gasLimit × maxFeePerGas` up front. If the
+> deploy tx falls back to the block gas limit (200M) the reservation balloons to
+> ~40 MON and the node rejects with "Signer had insufficient balance" even on a
+> well-funded wallet. `deploy-streamer.ts` now pins an estimate-based `gasLimit`
+> (+30%) and explicit fee (override with `GAS_LIMIT` / `MAX_FEE_GWEI`); a real
+> deploy reserves ~0.3 MON.
+
+### Mainnet deployment log
+
+| Item | Value |
+| --- | --- |
+| Streamer address | `0x07E27785E3F0E9E451f464c0DdF24A008bA99854` |
+| Deploy tx | `0x8a789163343d2b0601411b757c1eda9d236071996b943e1fee5d7b5bd263e7a2` |
+| Deployer / admin | `0xE9366730Ea892D15034d0791fc8B041f8dA6eDA1` (also current staking owner) |
+| Stream id | _unset (`0`) — set after the Sablier stream is created_ |
+| Staking-ownership transfer tx | _pending — run step 4 after the stream is wired_ |
+| Date | 2026-06-02 |
