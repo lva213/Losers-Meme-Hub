@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" font-family="DejaVu Sans">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0c0c0e"/>
+      <stop offset="1" stop-color="#120c1f"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.82" cy="0.12" r="0.6">
+      <stop offset="0" stop-color="#895af6" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#895af6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="0.08" cy="0.95" r="0.5">
+      <stop offset="0" stop-color="#c0f425" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#c0f425" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <rect width="1600" height="900" fill="url(#glow)"/>
+  <rect width="1600" height="900" fill="url(#glow2)"/>
+  <rect x="22" y="22" width="1556" height="856" rx="34" fill="none" stroke="#2a2440" stroke-width="2"/>
+
+  <!-- Header -->
+  <text x="80" y="150" font-size="98" font-weight="bold" fill="#c0f425">$LOSERS</text>
+  <text x="80" y="208" font-size="30" font-family="DejaVu Sans Mono" letter-spacing="6" fill="#895af6">SEASON 1 &#183; LAUNCH WEEK ON MONAD</text>
+  <text x="80" y="262" font-size="30" fill="#a6a6b3">Staking is live. Here is the first week, by the numbers.</text>
+
+  <!-- Stat tiles -->
+  <!-- tile geometry: x=80,447.5,815,1182.5 ; w=337.5 ; y=300 ; h=250 ; center offset 168.75 -->
+  <g>
+    <rect x="80"     y="300" width="337.5" height="250" rx="22" fill="#141418" stroke="#2c2c36" stroke-width="2"/>
+    <rect x="447.5"  y="300" width="337.5" height="250" rx="22" fill="#141418" stroke="#2c2c36" stroke-width="2"/>
+    <rect x="815"    y="300" width="337.5" height="250" rx="22" fill="#141418" stroke="#2c2c36" stroke-width="2"/>
+    <rect x="1182.5" y="300" width="337.5" height="250" rx="22" fill="#141418" stroke="#2c2c36" stroke-width="2"/>
+
+    <!-- 1: launch rewards -->
+    <text x="248.75" y="420" font-size="64" font-weight="bold" fill="#c0f425" text-anchor="middle">3,000,000</text>
+    <text x="248.75" y="478" font-size="25" fill="#c8c8d2" text-anchor="middle">$LOSERS in launch</text>
+    <text x="248.75" y="510" font-size="25" fill="#c8c8d2" text-anchor="middle">rewards</text>
+
+    <!-- 2: TVL -->
+    <text x="616.25" y="420" font-size="72" font-weight="bold" fill="#ffffff" text-anchor="middle">5.11M</text>
+    <text x="616.25" y="478" font-size="25" fill="#c8c8d2" text-anchor="middle">$LOSERS staked</text>
+    <text x="616.25" y="510" font-size="25" fill="#c8c8d2" text-anchor="middle">(total value locked)</text>
+
+    <!-- 3: recycled -->
+    <text x="983.75" y="420" font-size="72" font-weight="bold" fill="#895af6" text-anchor="middle">5%</text>
+    <text x="983.75" y="478" font-size="25" fill="#c8c8d2" text-anchor="middle">of flows recycled</text>
+    <text x="983.75" y="510" font-size="25" fill="#c8c8d2" text-anchor="middle">back to stakers</text>
+
+    <!-- 4: team cut -->
+    <text x="1351.25" y="420" font-size="72" font-weight="bold" fill="#ffffff" text-anchor="middle">0.5%</text>
+    <text x="1351.25" y="478" font-size="25" fill="#c8c8d2" text-anchor="middle">team cut</text>
+    <text x="1351.25" y="510" font-size="25" fill="#c8c8d2" text-anchor="middle">(on unstake only)</text>
+  </g>
+
+  <!-- Fee mechanic band -->
+  <rect x="80" y="600" width="1440" height="118" rx="22" fill="#170f2b" stroke="#3a2a66" stroke-width="2"/>
+  <text x="800" y="652" font-size="30" font-weight="bold" fill="#ffffff" text-anchor="middle">2% stake fee + 3% unstake fee  &#8594;  recycled to stakers</text>
+  <text x="800" y="694" font-size="25" font-family="DejaVu Sans Mono" fill="#9b8fc4" text-anchor="middle">7 stakers &#183; top 3 maxed at 1M cap &#183; 5-day cooldown &#183; rolling 7-day rewards</text>
+
+  <!-- Footer -->
+  <text x="80" y="822" font-size="34" font-weight="bold" fill="#c0f425">whataloser.net</text>
+  <text x="1520" y="822" font-size="28" font-family="DejaVu Sans Mono" fill="#a6a6b3" text-anchor="end">Stake $LOSERS on Monad</text>
+</svg>

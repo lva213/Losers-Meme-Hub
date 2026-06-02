@@ -197,3 +197,9 @@ id = "F-2ZG8JoEYxL7v_Jz_n79"
 uri = "file://artifacts/losers/public/whitepaper.pdf"
 type = "pdf"
 title = "$LOSERS Whitepaper (1B supply, 226M project bucket)"
+
+[[outputs]]
+id = "sFywgt_anLccs1j4as3lI"
+uri = "file://marketing/losers-season1.png"
+type = "image"
+title = "$LOSERS Season 1 — X marketing card"
