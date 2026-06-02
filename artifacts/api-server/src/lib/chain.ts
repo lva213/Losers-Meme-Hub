@@ -51,6 +51,64 @@ export async function withRpcLimit<T>(fn: () => Promise<T>): Promise<T> {
   return fn();
 }
 
+// $LOSERS locker (LosersTokenTimeLock) on Monad mainnet.
+export const LOCKER_ADDRESS = getAddress(
+  process.env["LOCKER_ADDRESS"] ?? "0x44B59e2010d5a8ba435Fac21996dDF014a554Fb7",
+);
+
+export const lockerReadAbi = [
+  { type: "function", name: "locksCount", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
+  {
+    type: "function",
+    name: "getLocks",
+    stateMutability: "view",
+    inputs: [{ type: "uint256" }, { type: "uint256" }],
+    outputs: [
+      {
+        type: "tuple[]",
+        components: [
+          { type: "address", name: "token" },
+          { type: "address", name: "owner" },
+          { type: "uint256", name: "amount" },
+          { type: "uint64", name: "createdAt" },
+          { type: "uint64", name: "unlockTime" },
+          { type: "uint32", name: "durationDays" },
+          { type: "uint256", name: "feePaid" },
+          { type: "uint256", name: "rewardEarned" },
+          { type: "bool", name: "withdrawn" },
+        ],
+      },
+    ],
+  },
+  {
+    type: "function",
+    name: "getLock",
+    stateMutability: "view",
+    inputs: [{ type: "uint256" }],
+    outputs: [
+      {
+        type: "tuple",
+        components: [
+          { type: "address", name: "token" },
+          { type: "address", name: "owner" },
+          { type: "uint256", name: "amount" },
+          { type: "uint64", name: "createdAt" },
+          { type: "uint64", name: "unlockTime" },
+          { type: "uint32", name: "durationDays" },
+          { type: "uint256", name: "feePaid" },
+          { type: "uint256", name: "rewardEarned" },
+          { type: "bool", name: "withdrawn" },
+        ],
+      },
+    ],
+  },
+] as const;
+
+export const erc20MetaAbi = [
+  { type: "function", name: "symbol", stateMutability: "view", inputs: [], outputs: [{ type: "string" }] },
+  { type: "function", name: "decimals", stateMutability: "view", inputs: [], outputs: [{ type: "uint8" }] },
+] as const;
+
 export const stakedEvent = parseAbiItem(
   "event Staked(address indexed user, uint256 grossAmount, uint256 netStaked, uint256 fee)",
 );

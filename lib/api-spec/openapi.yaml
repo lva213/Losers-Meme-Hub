@@ -14,6 +14,10 @@ tags:
     description: Staking leaderboard operations
   - name: pricing
     description: Token USD price operations
+  - name: locks
+    description: Public lock directory and owner metadata operations
+  - name: Storage
+    description: Object storage upload and serving endpoints.
 paths:
   /healthz:
     get:
@@ -73,6 +77,172 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /locks:
+    get:
+      operationId: getLocks
+      tags: [locks]
+      summary: Public lock directory
+      description: >
+        Returns all locks from the LosersTokenTimeLock contract, read on-chain
+        at request time, enriched with token symbol/decimals and any
+        owner-supplied off-chain metadata (name, description, image).
+      responses:
+        "200":
+          description: Lock directory
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LockDirectory"
+  /locks/{lockId}/metadata:
+    put:
+      operationId: updateLockMetadata
+      tags: [locks]
+      summary: Set owner metadata for a lock
+      description: >
+        Creates or updates the public name, description, and image for a lock.
+        Authorized by a wallet signature that is recovered server-side and
+        checked against the lock's on-chain owner — only the owner may edit.
+      parameters:
+        - name: lockId
+          in: path
+          required: true
+          description: On-chain lock id (index into the contract's locks array).
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LockMetadataUpdate"
+      responses:
+        "200":
+          description: Updated lock metadata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LockMetadata"
+        "400":
+          description: Invalid request body or signature
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Signature does not match the lock owner
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Lock not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /storage/uploads/request-url:
+    post:
+      tags: [Storage]
+      operationId: requestUploadUrl
+      summary: Request a presigned URL for file upload
+      description: |
+        Returns a presigned GCS URL for direct upload. The client sends JSON
+        metadata here, then uploads the file directly to the returned URL.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadUrlRequest'
+      responses:
+        '200':
+          description: Presigned upload URL generated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadUrlResponse'
+        '400':
+          description: Missing or invalid required fields.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Failed to generate upload URL.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /storage/public-objects/{filePath}:
+    get:
+      tags: [Storage]
+      operationId: getPublicObject
+      summary: Serve a public asset from PUBLIC_OBJECT_SEARCH_PATHS
+      description: |
+        Unconditionally public — no authentication or ACL checks.
+        Searches PUBLIC_OBJECT_SEARCH_PATHS for the given file path.
+      parameters:
+        - name: filePath
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Relative file path within the public search paths.
+      responses:
+        '200':
+          description: Object content streamed with correct Content-Type.
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: File not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Failed to serve public object.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /storage/objects/{objectPath}:
+    get:
+      tags: [Storage]
+      operationId: getStorageObject
+      summary: Serve an object entity from PRIVATE_OBJECT_DIR
+      description: |
+        Serves object entities uploaded via presigned URLs. These can optionally
+        be protected with authentication or ACL checks based on the use case.
+      parameters:
+        - name: objectPath
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Object path within the private object dir (e.g. `uploads/some-uuid`).
+      responses:
+        '200':
+          description: Object content streamed with correct Content-Type.
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: Object not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Failed to serve object.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
 components:
   schemas:
     HealthStatus:
@@ -153,3 +323,162 @@ components:
         generatedAt:
           type: string
           description: ISO-8601 timestamp when this snapshot was computed.
+    LockMetadata:
+      type: object
+      required:
+        - lockId
+      properties:
+        lockId:
+          type: integer
+          description: On-chain lock id.
+        name:
+          type: ["string", "null"]
+          description: Owner-supplied display name for the lock.
+        description:
+          type: ["string", "null"]
+          description: Owner-supplied description for token holders.
+        imageUrl:
+          type: ["string", "null"]
+          description: Servable URL for the lock image, or null when none set.
+        updatedAt:
+          type: ["string", "null"]
+          description: ISO-8601 timestamp of the last metadata update.
+    LockEntry:
+      type: object
+      required:
+        - lockId
+        - token
+        - owner
+        - amount
+        - createdAt
+        - unlockTime
+        - durationDays
+        - feePaid
+        - rewardEarned
+        - withdrawn
+        - isUnlockable
+      properties:
+        lockId:
+          type: integer
+          description: On-chain lock id.
+        token:
+          type: string
+          description: Locked ERC-20 token address (checksummed).
+        tokenSymbol:
+          type: ["string", "null"]
+          description: Locked token symbol, when readable.
+        tokenDecimals:
+          type: ["integer", "null"]
+          description: Locked token decimals, when readable.
+        owner:
+          type: string
+          description: Lock owner wallet address (checksummed).
+        amount:
+          type: string
+          description: Locked amount as a decimal string (token units).
+        createdAt:
+          type: integer
+          description: Unix seconds when the lock was created.
+        unlockTime:
+          type: integer
+          description: Unix seconds when withdrawal becomes possible.
+        durationDays:
+          type: integer
+          description: Chosen lock duration tier in days.
+        feePaid:
+          type: string
+          description: $LOSERS fee paid at creation, as a decimal string.
+        rewardEarned:
+          type: string
+          description: $LOSERS reward accrued, as a decimal string.
+        withdrawn:
+          type: boolean
+          description: Whether the lock has been withdrawn.
+        isUnlockable:
+          type: boolean
+          description: Whether the unlock time has passed and it is not yet withdrawn.
+        name:
+          type: ["string", "null"]
+          description: Owner-supplied display name.
+        description:
+          type: ["string", "null"]
+          description: Owner-supplied description.
+        imageUrl:
+          type: ["string", "null"]
+          description: Servable URL for the lock image.
+    LockDirectory:
+      type: object
+      required:
+        - entries
+        - count
+        - generatedAt
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/LockEntry"
+        count:
+          type: integer
+          description: Total number of locks on-chain.
+        generatedAt:
+          type: string
+          description: ISO-8601 timestamp when this snapshot was computed.
+    LockMetadataUpdate:
+      type: object
+      required:
+        - name
+        - description
+        - imagePath
+        - signature
+        - issuedAt
+      properties:
+        name:
+          type: ["string", "null"]
+          description: Display name (max 80 chars). Send null/empty to clear.
+        description:
+          type: ["string", "null"]
+          description: Description for holders (max 1000 chars). Send null/empty to clear.
+        imagePath:
+          type: ["string", "null"]
+          description: Object path returned by the upload endpoint, or null to clear.
+        signature:
+          type: string
+          description: Wallet signature over the canonical update message.
+        issuedAt:
+          type: integer
+          description: Unix milliseconds the signature was issued (freshness check).
+    UploadUrlRequest:
+      type: object
+      required: [name, size, contentType]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          description: Original file name.
+        size:
+          type: integer
+          minimum: 1
+          description: File size in bytes.
+        contentType:
+          type: string
+          minLength: 1
+          description: MIME type of the file (e.g. `image/jpeg`).
+    UploadUrlResponse:
+      type: object
+      required: [uploadURL, objectPath]
+      properties:
+        uploadURL:
+          type: string
+          format: uri
+          description: Presigned GCS URL for PUT upload.
+        objectPath:
+          type: string
+          description: Normalized object path (e.g. `/objects/uploads/uuid`). Store this in your database.
+        metadata:
+          $ref: '#/components/schemas/UploadUrlRequest'
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string

@@ -53,3 +53,113 @@ export const GetTokenPriceResponse = zod.object({
 })
 
 
+/**
+ * Returns all locks from the LosersTokenTimeLock contract, read on-chain at request time, enriched with token symbol/decimals and any owner-supplied off-chain metadata (name, description, image).
+
+ * @summary Public lock directory
+ */
+export const GetLocksResponse = zod.object({
+  "entries": zod.array(zod.object({
+  "lockId": zod.number().describe('On-chain lock id.'),
+  "token": zod.string().describe('Locked ERC-20 token address (checksummed).'),
+  "tokenSymbol": zod.string().nullish().describe('Locked token symbol, when readable.'),
+  "tokenDecimals": zod.number().nullish().describe('Locked token decimals, when readable.'),
+  "owner": zod.string().describe('Lock owner wallet address (checksummed).'),
+  "amount": zod.string().describe('Locked amount as a decimal string (token units).'),
+  "createdAt": zod.number().describe('Unix seconds when the lock was created.'),
+  "unlockTime": zod.number().describe('Unix seconds when withdrawal becomes possible.'),
+  "durationDays": zod.number().describe('Chosen lock duration tier in days.'),
+  "feePaid": zod.string().describe('$LOSERS fee paid at creation, as a decimal string.'),
+  "rewardEarned": zod.string().describe('$LOSERS reward accrued, as a decimal string.'),
+  "withdrawn": zod.boolean().describe('Whether the lock has been withdrawn.'),
+  "isUnlockable": zod.boolean().describe('Whether the unlock time has passed and it is not yet withdrawn.'),
+  "name": zod.string().nullish().describe('Owner-supplied display name.'),
+  "description": zod.string().nullish().describe('Owner-supplied description.'),
+  "imageUrl": zod.string().nullish().describe('Servable URL for the lock image.')
+})),
+  "count": zod.number().describe('Total number of locks on-chain.'),
+  "generatedAt": zod.string().describe('ISO-8601 timestamp when this snapshot was computed.')
+})
+
+
+/**
+ * Creates or updates the public name, description, and image for a lock. Authorized by a wallet signature that is recovered server-side and checked against the lock's on-chain owner — only the owner may edit.
+
+ * @summary Set owner metadata for a lock
+ */
+export const UpdateLockMetadataParams = zod.object({
+  "lockId": zod.coerce.number().describe('On-chain lock id (index into the contract\'s locks array).')
+})
+
+export const UpdateLockMetadataBody = zod.object({
+  "name": zod.string().nullable().describe('Display name (max 80 chars). Send null\/empty to clear.'),
+  "description": zod.string().nullable().describe('Description for holders (max 1000 chars). Send null\/empty to clear.'),
+  "imagePath": zod.string().nullable().describe('Object path returned by the upload endpoint, or null to clear.'),
+  "signature": zod.string().describe('Wallet signature over the canonical update message.'),
+  "issuedAt": zod.number().describe('Unix milliseconds the signature was issued (freshness check).')
+})
+
+export const UpdateLockMetadataResponse = zod.object({
+  "lockId": zod.number().describe('On-chain lock id.'),
+  "name": zod.string().nullish().describe('Owner-supplied display name for the lock.'),
+  "description": zod.string().nullish().describe('Owner-supplied description for token holders.'),
+  "imageUrl": zod.string().nullish().describe('Servable URL for the lock image, or null when none set.'),
+  "updatedAt": zod.string().nullish().describe('ISO-8601 timestamp of the last metadata update.')
+})
+
+
+/**
+ * Returns a presigned GCS URL for direct upload. The client sends JSON
+metadata here, then uploads the file directly to the returned URL.
+
+ * @summary Request a presigned URL for file upload
+ */
+
+
+
+
+
+export const RequestUploadUrlBody = zod.object({
+  "name": zod.string().min(1).describe('Original file name.'),
+  "size": zod.number().min(1).describe('File size in bytes.'),
+  "contentType": zod.string().min(1).describe('MIME type of the file (e.g. `image\/jpeg`).')
+})
+
+
+
+
+
+
+export const RequestUploadUrlResponse = zod.object({
+  "uploadURL": zod.string().url().describe('Presigned GCS URL for PUT upload.'),
+  "objectPath": zod.string().describe('Normalized object path (e.g. `\/objects\/uploads\/uuid`). Store this in your database.'),
+  "metadata": zod.object({
+  "name": zod.string().min(1).describe('Original file name.'),
+  "size": zod.number().min(1).describe('File size in bytes.'),
+  "contentType": zod.string().min(1).describe('MIME type of the file (e.g. `image\/jpeg`).')
+}).optional()
+})
+
+
+/**
+ * Unconditionally public — no authentication or ACL checks.
+Searches PUBLIC_OBJECT_SEARCH_PATHS for the given file path.
+
+ * @summary Serve a public asset from PUBLIC_OBJECT_SEARCH_PATHS
+ */
+export const GetPublicObjectParams = zod.object({
+  "filePath": zod.coerce.string().describe('Relative file path within the public search paths.')
+})
+
+
+/**
+ * Serves object entities uploaded via presigned URLs. These can optionally
+be protected with authentication or ACL checks based on the use case.
+
+ * @summary Serve an object entity from PRIVATE_OBJECT_DIR
+ */
+export const GetStorageObjectParams = zod.object({
+  "objectPath": zod.coerce.string().describe('Object path within the private object dir (e.g. `uploads\/some-uuid`).')
+})
+
+

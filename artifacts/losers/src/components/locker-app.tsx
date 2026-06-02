@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
-import { useAccount, useReadContracts } from "wagmi";
+import { useAccount, useReadContracts, useSignMessage } from "wagmi";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
+import { useQueryClient } from "@tanstack/react-query";
 import { formatUnits, parseUnits } from "viem";
 import {
   Lock,
@@ -11,7 +12,17 @@ import {
   ExternalLink,
   CheckCircle2,
   Wallet,
+  Pencil,
+  X,
+  ImagePlus,
+  Save,
 } from "lucide-react";
+import {
+  useGetLocks,
+  getGetLocksQueryKey,
+  useUpdateLockMetadata,
+} from "@workspace/api-client-react";
+import { useUpload } from "@workspace/object-storage-web";
 import {
   TOKEN_ADDRESS,
   LOCK_DURATIONS,
@@ -25,6 +36,7 @@ import {
   type UserLock,
 } from "@/hooks/use-locker";
 import { useTokenPrice } from "@/hooks/use-token-price";
+import { useToast } from "@/hooks/use-toast";
 
 const FEE_RATE = LOCK_FEE_BPS / 10_000; // 0.06
 const LOSERS_LOWER = TOKEN_ADDRESS.toLowerCase();
@@ -365,11 +377,17 @@ function LockRow({
   lock,
   meta,
   onUnlock,
+  onEdit,
+  editing,
+  hasDetails,
   busy,
 }: {
   lock: UserLock;
   meta: { symbol: string; decimals: number };
   onUnlock: (id: number) => void;
+  onEdit: () => void;
+  editing: boolean;
+  hasDetails: boolean;
   busy: boolean;
 }) {
   const amount = Number(formatUnits(lock.amount, meta.decimals));
@@ -401,18 +419,215 @@ function LockRow({
           <Countdown unlockTime={lock.unlockTime} />
         )}
       </td>
-      <td className="px-4 py-3 text-right">
-        {!lock.withdrawn && (
+      <td className="px-4 py-3">
+        <div className="flex items-center justify-end gap-2">
           <button
-            onClick={() => onUnlock(lock.id)}
-            disabled={!lock.isUnlockable || busy}
-            className="text-xs font-bold px-3 py-1.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            onClick={onEdit}
+            className={`inline-flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-lg border transition-colors ${
+              editing
+                ? "border-primary text-primary"
+                : "border-border text-muted-foreground hover:text-foreground hover:border-primary/40"
+            }`}
+            title="Add a photo, name, and description for the public directory"
           >
-            Unlock
+            <Pencil className="w-3 h-3" /> {hasDetails ? "Edit" : "Add details"}
           </button>
-        )}
+          {!lock.withdrawn && (
+            <button
+              onClick={() => onUnlock(lock.id)}
+              disabled={!lock.isUnlockable || busy}
+              className="text-xs font-bold px-3 py-1.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            >
+              Unlock
+            </button>
+          )}
+        </div>
       </td>
     </tr>
+  );
+}
+
+type LockMetadata = {
+  name: string;
+  description: string;
+  imageUrl: string | null;
+};
+
+function EditLockForm({
+  lockId,
+  initial,
+  onClose,
+}: {
+  lockId: number;
+  initial: LockMetadata;
+  onClose: () => void;
+}) {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const { signMessageAsync } = useSignMessage();
+  const { uploadFile, isUploading } = useUpload();
+  const updateMutation = useUpdateLockMetadata();
+
+  const [name, setName] = useState(initial.name);
+  const [description, setDescription] = useState(initial.description);
+  const [file, setFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(initial.imageUrl);
+  const [submitting, setSubmitting] = useState(false);
+
+  // The directory serves images at "/api/storage" + objectPath, so strip that
+  // prefix to recover the stored objectPath when the owner keeps their photo.
+  const existingImagePath = initial.imageUrl
+    ? initial.imageUrl.replace(/^\/api\/storage/, "")
+    : "";
+
+  const busy = submitting || isUploading || updateMutation.isPending;
+
+  const onFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0] ?? null;
+    if (f && f.size > 5 * 1024 * 1024) {
+      toast({ title: "Image too large", description: "Max 5 MB.", variant: "destructive" });
+      return;
+    }
+    setFile(f);
+    if (f) setPreviewUrl(URL.createObjectURL(f));
+  };
+
+  const onSave = async () => {
+    setSubmitting(true);
+    try {
+      let imagePath = existingImagePath;
+      if (file) {
+        const res = await uploadFile(file);
+        if (!res) {
+          toast({ title: "Image upload failed", variant: "destructive" });
+          return;
+        }
+        imagePath = res.objectPath;
+      }
+
+      const issuedAt = Date.now();
+      // MUST match the server's buildUpdateMessage exactly (raw, un-trimmed).
+      const message = [
+        "$LOSERS Locker — Update lock metadata",
+        "",
+        `Lock ID: ${lockId}`,
+        `Name: ${name}`,
+        `Description: ${description}`,
+        `Image: ${imagePath}`,
+        `Issued At: ${issuedAt}`,
+      ].join("\n");
+
+      const signature = await signMessageAsync({ message });
+
+      await updateMutation.mutateAsync({
+        lockId,
+        data: { name, description, imagePath, signature, issuedAt },
+      });
+
+      await queryClient.invalidateQueries({ queryKey: getGetLocksQueryKey() });
+      toast({ title: "Lock details saved", description: "Your lock is updated in the public directory." });
+      onClose();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Please try again.";
+      toast({ title: "Couldn't save details", description: msg.slice(0, 160), variant: "destructive" });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="rounded-xl border border-border bg-background/60 p-4">
+      <div className="flex items-center justify-between mb-3">
+        <div className="text-xs uppercase tracking-widest text-primary flex items-center gap-2">
+          <Pencil className="w-3.5 h-3.5" /> Lock #{lockId} — public details
+        </div>
+        <button onClick={onClose} className="text-muted-foreground hover:text-foreground">
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+
+      <p className="text-xs text-muted-foreground mb-4">
+        These appear on the public{" "}
+        <span className="text-foreground font-semibold">Directory</span> so holders can
+        see what's locked. Saving requires a wallet signature (free, no gas).
+      </p>
+
+      <div className="grid grid-cols-1 sm:grid-cols-[120px_1fr] gap-4">
+        {/* Image */}
+        <div>
+          <label className="block text-xs uppercase tracking-widest text-muted-foreground mb-1.5">
+            Photo
+          </label>
+          <label className="group relative flex aspect-square w-full cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-dashed border-border bg-background hover:border-primary/40 transition-colors">
+            {previewUrl ? (
+              <img src={previewUrl} alt="Lock preview" className="h-full w-full object-cover" />
+            ) : (
+              <div className="flex flex-col items-center gap-1 text-muted-foreground/60">
+                <ImagePlus className="w-6 h-6" />
+                <span className="text-[10px] uppercase tracking-widest">Upload</span>
+              </div>
+            )}
+            <input
+              type="file"
+              accept="image/*"
+              onChange={onFileChange}
+              disabled={busy}
+              className="absolute inset-0 cursor-pointer opacity-0"
+            />
+          </label>
+        </div>
+
+        {/* Name + description */}
+        <div className="space-y-3">
+          <div>
+            <label className="block text-xs uppercase tracking-widest text-muted-foreground mb-1.5">
+              Name
+            </label>
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              maxLength={80}
+              placeholder="e.g. Acme Treasury Lock"
+              className="w-full bg-background border border-border rounded-lg px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:border-primary/50"
+            />
+          </div>
+          <div>
+            <label className="block text-xs uppercase tracking-widest text-muted-foreground mb-1.5">
+              Description
+            </label>
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              maxLength={1000}
+              rows={3}
+              placeholder="Tell holders what this lock is and why it matters."
+              className="w-full bg-background border border-border rounded-lg px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:border-primary/50 resize-y"
+            />
+            <div className="text-[10px] text-muted-foreground/60 mt-1 text-right">
+              {description.length}/1000
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex items-center justify-end gap-2 mt-4">
+        <button
+          onClick={onClose}
+          disabled={busy}
+          className="text-xs font-semibold px-4 py-2 rounded-lg border border-border text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
+        >
+          Cancel
+        </button>
+        <button
+          onClick={onSave}
+          disabled={busy}
+          className="inline-flex items-center gap-1.5 text-xs font-bold px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        >
+          {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+          {isUploading ? "Uploading…" : submitting || updateMutation.isPending ? "Saving…" : "Save details"}
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -420,6 +635,24 @@ function YourLocks() {
   const { isConnected } = useAccount();
   const { locks, locksLoading, global } = useLockerData();
   const actions = useLockerActions(global.refetch);
+  const [editingId, setEditingId] = useState<number | null>(null);
+
+  // Off-chain metadata (name/description/image) for the directory, keyed by
+  // lock id, so owners can prefill the edit form with what's already public.
+  const { data: directory } = useGetLocks({
+    query: { queryKey: getGetLocksQueryKey() },
+  });
+  const metadataById = useMemo(() => {
+    const m = new Map<number, LockMetadata>();
+    for (const e of directory?.entries ?? []) {
+      m.set(e.lockId, {
+        name: e.name ?? "",
+        description: e.description ?? "",
+        imageUrl: e.imageUrl ?? null,
+      });
+    }
+    return m;
+  }, [directory]);
 
   // Fetch decimals + symbol for each distinct locked token.
   const uniqueTokens = useMemo(
@@ -474,15 +707,36 @@ function YourLocks() {
               </tr>
             </thead>
             <tbody>
-              {locks.map((lock) => (
-                <LockRow
-                  key={lock.id}
-                  lock={lock}
-                  meta={metaByToken.get(lock.token.toLowerCase()) ?? { symbol: "", decimals: 18 }}
-                  onUnlock={(id) => void actions.unlock(id)}
-                  busy={actions.isBusy}
-                />
-              ))}
+              {locks.map((lock) => {
+                const metadata =
+                  metadataById.get(lock.id) ?? { name: "", description: "", imageUrl: null };
+                const hasDetails =
+                  !!metadata.name || !!metadata.description || !!metadata.imageUrl;
+                return (
+                  <React.Fragment key={lock.id}>
+                    <LockRow
+                      lock={lock}
+                      meta={metaByToken.get(lock.token.toLowerCase()) ?? { symbol: "", decimals: 18 }}
+                      onUnlock={(id) => void actions.unlock(id)}
+                      onEdit={() => setEditingId(editingId === lock.id ? null : lock.id)}
+                      editing={editingId === lock.id}
+                      hasDetails={hasDetails}
+                      busy={actions.isBusy}
+                    />
+                    {editingId === lock.id && (
+                      <tr className="border-t border-border/60 bg-muted/10">
+                        <td colSpan={6} className="px-4 py-4">
+                          <EditLockForm
+                            lockId={lock.id}
+                            initial={metadata}
+                            onClose={() => setEditingId(null)}
+                          />
+                        </td>
+                      </tr>
+                    )}
+                  </React.Fragment>
+                );
+              })}
             </tbody>
           </table>
         </div>

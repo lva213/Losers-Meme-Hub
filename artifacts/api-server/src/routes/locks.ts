@@ -1,0 +1,349 @@
+import { Router, type IRouter } from "express";
+import { eq } from "drizzle-orm";
+import { formatUnits, getAddress, recoverMessageAddress } from "viem";
+import { db, lockMetadataTable } from "@workspace/db";
+import {
+  GetLocksResponse,
+  UpdateLockMetadataBody,
+  UpdateLockMetadataResponse,
+} from "@workspace/api-zod";
+import {
+  publicClient,
+  LOCKER_ADDRESS,
+  lockerReadAbi,
+  erc20MetaAbi,
+  withRpcLimit,
+} from "../lib/chain";
+
+const router: IRouter = Router();
+
+const REWARD_TOKEN_DECIMALS = 18; // $LOSERS — the token fees/rewards are denominated in.
+const LOCKS_PAGE = 200; // getLocks fan-out chunk size.
+const MAX_LOCKS = 5_000; // safety cap on how many locks we read per snapshot.
+const CACHE_TTL_MS = 15_000;
+const SIG_FRESHNESS_MS = 10 * 60 * 1000; // accept signatures issued within ±10 minutes.
+
+type LockDirectory = ReturnType<typeof GetLocksResponse.parse>;
+
+let cache: { data: LockDirectory; expiresAt: number } | null = null;
+let inflight: Promise<LockDirectory> | null = null;
+
+function invalidateLocksCache(): void {
+  cache = null;
+}
+
+type OnChainLock = {
+  token: `0x${string}`;
+  owner: `0x${string}`;
+  amount: bigint;
+  createdAt: bigint;
+  unlockTime: bigint;
+  durationDays: number;
+  feePaid: bigint;
+  rewardEarned: bigint;
+  withdrawn: boolean;
+};
+
+const locker = { address: LOCKER_ADDRESS, abi: lockerReadAbi } as const;
+
+async function readAllLocks(count: number): Promise<OnChainLock[]> {
+  const limit = Math.min(count, MAX_LOCKS);
+  const out: OnChainLock[] = [];
+  for (let offset = 0; offset < limit; offset += LOCKS_PAGE) {
+    const pageLimit = Math.min(LOCKS_PAGE, limit - offset);
+    const page = (await withRpcLimit(() =>
+      publicClient.readContract({
+        ...locker,
+        functionName: "getLocks",
+        args: [BigInt(offset), BigInt(pageLimit)],
+      }),
+    )) as readonly OnChainLock[];
+    out.push(...page);
+  }
+  return out;
+}
+
+async function readTokenMeta(
+  tokens: string[],
+): Promise<Map<string, { symbol: string | null; decimals: number | null }>> {
+  const meta = new Map<string, { symbol: string | null; decimals: number | null }>();
+  await Promise.all(
+    tokens.map(async (token) => {
+      const address = token as `0x${string}`;
+      const [symbol, decimals] = await Promise.all([
+        withRpcLimit(() =>
+          publicClient
+            .readContract({ address, abi: erc20MetaAbi, functionName: "symbol" })
+            .catch(() => null),
+        ),
+        withRpcLimit(() =>
+          publicClient
+            .readContract({ address, abi: erc20MetaAbi, functionName: "decimals" })
+            .catch(() => null),
+        ),
+      ]);
+      meta.set(token.toLowerCase(), {
+        symbol: typeof symbol === "string" ? symbol : null,
+        decimals: typeof decimals === "number" ? decimals : null,
+      });
+    }),
+  );
+  return meta;
+}
+
+function imageUrlFor(imagePath: string | null): string | null {
+  // objectPath looks like "/objects/uploads/uuid"; the storage route serves it
+  // at "/api/storage/objects/uploads/uuid" (= "/api/storage" + objectPath).
+  if (!imagePath) return null;
+  return `/api/storage${imagePath}`;
+}
+
+async function buildDirectory(): Promise<LockDirectory> {
+  const count = Number(
+    await withRpcLimit(() =>
+      publicClient.readContract({ ...locker, functionName: "locksCount" }),
+    ),
+  );
+
+  if (count === 0) {
+    return GetLocksResponse.parse({
+      entries: [],
+      count: 0,
+      generatedAt: new Date().toISOString(),
+    });
+  }
+
+  const locks = await readAllLocks(count);
+
+  const uniqueTokens = Array.from(new Set(locks.map((l) => l.token.toLowerCase())));
+  const tokenMeta = await readTokenMeta(uniqueTokens);
+
+  const metaRows = await db
+    .select({
+      lockId: lockMetadataTable.lockId,
+      name: lockMetadataTable.name,
+      description: lockMetadataTable.description,
+      imagePath: lockMetadataTable.imagePath,
+    })
+    .from(lockMetadataTable);
+  const metaById = new Map(metaRows.map((m) => [m.lockId, m]));
+
+  const nowSec = BigInt(Math.floor(Date.now() / 1000));
+
+  const entries = locks
+    .map((lock, lockId) => {
+      const tm = tokenMeta.get(lock.token.toLowerCase()) ?? { symbol: null, decimals: null };
+      const meta = metaById.get(lockId);
+      const tokenDecimals = tm.decimals ?? 18;
+      return {
+        lockId,
+        token: getAddress(lock.token),
+        tokenSymbol: tm.symbol,
+        tokenDecimals: tm.decimals,
+        owner: getAddress(lock.owner),
+        amount: formatUnits(lock.amount, tokenDecimals),
+        createdAt: Number(lock.createdAt),
+        unlockTime: Number(lock.unlockTime),
+        durationDays: Number(lock.durationDays),
+        feePaid: formatUnits(lock.feePaid, REWARD_TOKEN_DECIMALS),
+        rewardEarned: formatUnits(lock.rewardEarned, REWARD_TOKEN_DECIMALS),
+        withdrawn: lock.withdrawn,
+        isUnlockable: !lock.withdrawn && lock.unlockTime <= nowSec,
+        name: meta?.name ?? null,
+        description: meta?.description ?? null,
+        imageUrl: imageUrlFor(meta?.imagePath ?? null),
+      };
+    })
+    .sort((a, b) => b.createdAt - a.createdAt);
+
+  return GetLocksResponse.parse({
+    entries,
+    count,
+    generatedAt: new Date().toISOString(),
+  });
+}
+
+async function getDirectory(): Promise<LockDirectory> {
+  if (cache && cache.expiresAt > Date.now()) return cache.data;
+  if (!inflight) {
+    inflight = buildDirectory()
+      .then((data) => {
+        cache = { data, expiresAt: Date.now() + CACHE_TTL_MS };
+        return data;
+      })
+      .finally(() => {
+        inflight = null;
+      });
+  }
+  return inflight;
+}
+
+router.get("/locks", async (req, res) => {
+  try {
+    const data = await getDirectory();
+    res.json(data);
+  } catch (err) {
+    req.log.error({ err }, "failed to build lock directory");
+    if (cache) {
+      res.json(cache.data);
+      return;
+    }
+    res.status(502).json({ error: "Failed to load locks" });
+  }
+});
+
+// Canonical message the owner signs. MUST match the frontend exactly.
+export function buildUpdateMessage(params: {
+  lockId: number;
+  name: string;
+  description: string;
+  imagePath: string;
+  issuedAt: number;
+}): string {
+  return [
+    "$LOSERS Locker — Update lock metadata",
+    "",
+    `Lock ID: ${params.lockId}`,
+    `Name: ${params.name}`,
+    `Description: ${params.description}`,
+    `Image: ${params.imagePath}`,
+    `Issued At: ${params.issuedAt}`,
+  ].join("\n");
+}
+
+function clean(value: string | null | undefined, max: number): string | null {
+  if (value == null) return null;
+  const trimmed = value.trim();
+  if (trimmed.length === 0) return null;
+  return trimmed.slice(0, max);
+}
+
+router.put("/locks/:lockId/metadata", async (req, res) => {
+  const lockId = Number(req.params.lockId);
+  if (!Number.isInteger(lockId) || lockId < 0) {
+    res.status(400).json({ error: "Invalid lock id" });
+    return;
+  }
+
+  const parsed = UpdateLockMetadataBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Invalid request body" });
+    return;
+  }
+  const { name, description, imagePath, signature, issuedAt } = parsed.data;
+
+  if (Math.abs(Date.now() - issuedAt) > SIG_FRESHNESS_MS) {
+    res.status(400).json({ error: "Signature expired — please try again" });
+    return;
+  }
+
+  if (imagePath != null && imagePath !== "" && !/^\/objects\//.test(imagePath)) {
+    res.status(400).json({ error: "Invalid image path" });
+    return;
+  }
+
+  const cleanName = clean(name, 80);
+  const cleanDescription = clean(description, 1000);
+  const cleanImagePath = imagePath && imagePath.length > 0 ? imagePath : null;
+
+  // Recover the signer from the exact message they signed (raw, un-trimmed
+  // values bind the signature to the submitted content).
+  let signer: string;
+  try {
+    signer = await recoverMessageAddress({
+      message: buildUpdateMessage({
+        lockId,
+        name: name ?? "",
+        description: description ?? "",
+        imagePath: imagePath ?? "",
+        issuedAt,
+      }),
+      signature: signature as `0x${string}`,
+    });
+  } catch (err) {
+    req.log.warn({ err }, "failed to recover signature");
+    res.status(400).json({ error: "Invalid signature" });
+    return;
+  }
+
+  // The on-chain lock owner is the source of truth for who may edit.
+  let owner: `0x${string}`;
+  try {
+    const count = Number(
+      await withRpcLimit(() =>
+        publicClient.readContract({ ...locker, functionName: "locksCount" }),
+      ),
+    );
+    if (lockId >= count) {
+      res.status(404).json({ error: "Lock not found" });
+      return;
+    }
+    const lock = (await withRpcLimit(() =>
+      publicClient.readContract({
+        ...locker,
+        functionName: "getLock",
+        args: [BigInt(lockId)],
+      }),
+    )) as OnChainLock;
+    owner = lock.owner;
+  } catch (err) {
+    req.log.error({ err }, "failed to read lock owner");
+    res.status(502).json({ error: "Failed to verify lock owner" });
+    return;
+  }
+
+  if (signer.toLowerCase() !== owner.toLowerCase()) {
+    res.status(401).json({ error: "Only the lock owner can edit this lock" });
+    return;
+  }
+
+  // Anti-replay: a captured signature can't be reused to overwrite metadata,
+  // because each accepted update must carry a strictly newer `issuedAt`.
+  const existing = await db
+    .select({ lastIssuedAt: lockMetadataTable.lastIssuedAt })
+    .from(lockMetadataTable)
+    .where(eq(lockMetadataTable.lockId, lockId))
+    .limit(1);
+  if (existing[0]?.lastIssuedAt != null && issuedAt <= existing[0].lastIssuedAt) {
+    res.status(409).json({ error: "Stale update — please reload and try again" });
+    return;
+  }
+
+  const ownerAddress = getAddress(owner);
+  const updatedAt = new Date();
+  await db
+    .insert(lockMetadataTable)
+    .values({
+      lockId,
+      ownerAddress,
+      name: cleanName,
+      description: cleanDescription,
+      imagePath: cleanImagePath,
+      lastIssuedAt: issuedAt,
+    })
+    .onConflictDoUpdate({
+      target: lockMetadataTable.lockId,
+      set: {
+        ownerAddress,
+        name: cleanName,
+        description: cleanDescription,
+        imagePath: cleanImagePath,
+        lastIssuedAt: issuedAt,
+        updatedAt,
+      },
+    });
+
+  invalidateLocksCache();
+
+  res.json(
+    UpdateLockMetadataResponse.parse({
+      lockId,
+      name: cleanName,
+      description: cleanDescription,
+      imageUrl: imageUrlFor(cleanImagePath),
+      updatedAt: updatedAt.toISOString(),
+    }),
+  );
+});
+
+export default router;

@@ -7,7 +7,14 @@
  */
 
 export * from './apiError';
+export * from './errorEnvelope';
 export * from './healthStatus';
 export * from './leaderboard';
 export * from './leaderboardEntry';
+export * from './lockDirectory';
+export * from './lockEntry';
+export * from './lockMetadata';
+export * from './lockMetadataUpdate';
 export * from './tokenPrice';
+export * from './uploadUrlRequest';
+export * from './uploadUrlResponse';

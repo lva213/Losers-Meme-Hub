@@ -54,3 +54,138 @@ export interface Leaderboard {
   generatedAt: string;
 }
 
+export interface LockMetadata {
+  /** On-chain lock id. */
+  lockId: number;
+  /**
+     * Owner-supplied display name for the lock.
+     * @nullable
+     */
+  name?: string | null;
+  /**
+     * Owner-supplied description for token holders.
+     * @nullable
+     */
+  description?: string | null;
+  /**
+     * Servable URL for the lock image, or null when none set.
+     * @nullable
+     */
+  imageUrl?: string | null;
+  /**
+     * ISO-8601 timestamp of the last metadata update.
+     * @nullable
+     */
+  updatedAt?: string | null;
+}
+
+export interface LockEntry {
+  /** On-chain lock id. */
+  lockId: number;
+  /** Locked ERC-20 token address (checksummed). */
+  token: string;
+  /**
+     * Locked token symbol, when readable.
+     * @nullable
+     */
+  tokenSymbol?: string | null;
+  /**
+     * Locked token decimals, when readable.
+     * @nullable
+     */
+  tokenDecimals?: number | null;
+  /** Lock owner wallet address (checksummed). */
+  owner: string;
+  /** Locked amount as a decimal string (token units). */
+  amount: string;
+  /** Unix seconds when the lock was created. */
+  createdAt: number;
+  /** Unix seconds when withdrawal becomes possible. */
+  unlockTime: number;
+  /** Chosen lock duration tier in days. */
+  durationDays: number;
+  /** $LOSERS fee paid at creation, as a decimal string. */
+  feePaid: string;
+  /** $LOSERS reward accrued, as a decimal string. */
+  rewardEarned: string;
+  /** Whether the lock has been withdrawn. */
+  withdrawn: boolean;
+  /** Whether the unlock time has passed and it is not yet withdrawn. */
+  isUnlockable: boolean;
+  /**
+     * Owner-supplied display name.
+     * @nullable
+     */
+  name?: string | null;
+  /**
+     * Owner-supplied description.
+     * @nullable
+     */
+  description?: string | null;
+  /**
+     * Servable URL for the lock image.
+     * @nullable
+     */
+  imageUrl?: string | null;
+}
+
+export interface LockDirectory {
+  entries: LockEntry[];
+  /** Total number of locks on-chain. */
+  count: number;
+  /** ISO-8601 timestamp when this snapshot was computed. */
+  generatedAt: string;
+}
+
+export interface LockMetadataUpdate {
+  /**
+     * Display name (max 80 chars). Send null/empty to clear.
+     * @nullable
+     */
+  name: string | null;
+  /**
+     * Description for holders (max 1000 chars). Send null/empty to clear.
+     * @nullable
+     */
+  description: string | null;
+  /**
+     * Object path returned by the upload endpoint, or null to clear.
+     * @nullable
+     */
+  imagePath: string | null;
+  /** Wallet signature over the canonical update message. */
+  signature: string;
+  /** Unix milliseconds the signature was issued (freshness check). */
+  issuedAt: number;
+}
+
+export interface UploadUrlRequest {
+  /**
+     * Original file name.
+     * @minLength 1
+     */
+  name: string;
+  /**
+     * File size in bytes.
+     * @minimum 1
+     */
+  size: number;
+  /**
+     * MIME type of the file (e.g. `image/jpeg`).
+     * @minLength 1
+     */
+  contentType: string;
+}
+
+export interface UploadUrlResponse {
+  /** Presigned GCS URL for PUT upload. */
+  uploadURL: string;
+  /** Normalized object path (e.g. `/objects/uploads/uuid`). Store this in your database. */
+  objectPath: string;
+  metadata?: UploadUrlRequest;
+}
+
+export interface ErrorEnvelope {
+  error: string;
+}
+
