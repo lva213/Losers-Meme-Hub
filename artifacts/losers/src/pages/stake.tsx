@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { useStakingStats } from "@/hooks/use-staking-stats";
 import { useStakingActions } from "@/hooks/use-staking-actions";
-import { TOKEN_DECIMALS, STREAMER_ADDRESS, sablierStreamUrl } from "@/lib/contracts";
+import { TOKEN_DECIMALS, STREAMER_ADDRESS, sablierStreamUrlFor } from "@/lib/contracts";
 import { useStreamStatus } from "@/hooks/use-stream-status";
 import {
   Lock,
@@ -831,6 +831,7 @@ function RewardPoolStrip({ stats }: { stats: ReturnType<typeof useStakingStats> 
 // when the stream id isn't set yet or the reads haven't resolved.
 function SablierStreamRow() {
   const stream = useStreamStatus();
+  const streamUrl = sablierStreamUrlFor(stream.streamId);
 
   const perDay = stream.ratePerSec * 86400;
   const statusLabel = !stream.hasStream
@@ -871,9 +872,9 @@ function SablierStreamRow() {
           </div>
         </div>
       </div>
-      {sablierStreamUrl && (
+      {streamUrl && (
         <a
-          href={sablierStreamUrl}
+          href={streamUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="shrink-0 inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-widest text-primary hover:underline"

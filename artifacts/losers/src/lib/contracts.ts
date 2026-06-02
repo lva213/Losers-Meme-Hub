@@ -48,16 +48,45 @@ export const SABLIER_FLOW_ADDRESS = (
 export const explorerAddressUrl = (addr: string) =>
   `https://monadexplorer.com/address/${addr}`;
 
-// Public link to the Sablier stream. Prefer an explicit override; otherwise fall
-// back to the on-chain streamer contract on MonadExplorer so the link is never
-// broken (holders can still verify the funding on-chain).
+// Sablier app contract alias for the Flow release deployed on Monad. The app's
+// canonical stream URL is keyed by `{alias}-{chainId}-{streamId}`, where the
+// alias encodes the Flow contract version: FL=v1.0, FL2=v1.1, FL3=v2.0,
+// FL4=v3.0. Monad runs Sablier Flow v2.0 (=> FL3). Override via
+// VITE_SABLIER_FLOW_ALIAS if Sablier upgrades the Flow contract on Monad.
+const RAW_FLOW_ALIAS = (import.meta.env.VITE_SABLIER_FLOW_ALIAS as string | undefined)?.trim();
+export const SABLIER_FLOW_ALIAS =
+  RAW_FLOW_ALIAS && /^[A-Z]{2}\d*$/.test(RAW_FLOW_ALIAS) ? RAW_FLOW_ALIAS : "FL3";
+
+// Canonical Sablier app page for a Flow stream. Flow streams live under the
+// "payments" namespace (Lockup/vesting streams use "vesting"); the legacy
+// /stream/{id} path just redirects here. Shows the live funding schedule.
+export const sablierFlowStreamUrl = (streamId: string | number | bigint) =>
+  `https://app.sablier.com/payments/stream/${SABLIER_FLOW_ALIAS}-${MAINNET_CHAIN_ID}-${streamId}`;
+
+// Explicit full-URL override (wins over everything when set).
 const RAW_STREAM_URL = (import.meta.env.VITE_SABLIER_STREAM_URL as string | undefined)?.trim();
-export const sablierStreamUrl: string | undefined =
-  RAW_STREAM_URL && /^https?:\/\//.test(RAW_STREAM_URL)
-    ? RAW_STREAM_URL
-    : STREAMER_ADDRESS
-      ? explorerAddressUrl(STREAMER_ADDRESS)
-      : undefined;
+const SABLIER_STREAM_URL_OVERRIDE =
+  RAW_STREAM_URL && /^https?:\/\//.test(RAW_STREAM_URL) ? RAW_STREAM_URL : undefined;
+
+// Resolve the public "view stream" link for holders. Preference order:
+//   1. explicit VITE_SABLIER_STREAM_URL override
+//   2. the canonical Sablier app page for the resolved stream id (live on-chain
+//      id preferred, else build-time VITE_SABLIER_STREAM_ID) — this lands holders
+//      on the actual stream page showing the funding schedule
+//   3. the streamer contract on MonadExplorer (never-broken fallback so holders
+//      can still verify funding on-chain when no stream id is known)
+export function sablierStreamUrlFor(streamId?: string | number | bigint): string | undefined {
+  if (SABLIER_STREAM_URL_OVERRIDE) return SABLIER_STREAM_URL_OVERRIDE;
+  const id = streamId ?? SABLIER_STREAM_ID;
+  if (id !== undefined && id !== null && `${id}` !== "" && `${id}` !== "0") {
+    return sablierFlowStreamUrl(id);
+  }
+  return STREAMER_ADDRESS ? explorerAddressUrl(STREAMER_ADDRESS) : undefined;
+}
+
+// Backward-compatible static link (no live stream id resolved). Prefer
+// sablierStreamUrlFor(liveStreamId) at call sites that have the on-chain id.
+export const sablierStreamUrl: string | undefined = sablierStreamUrlFor();
 
 // ---------------------------------------------------------------------------
 // Losers Locker (LosersTokenTimeLock)
