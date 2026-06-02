@@ -185,9 +185,11 @@ start auto-funding locker rewards.
 ### Steps (all `:mainnet`; use `:testnet` to rehearse)
 
 1. **Deploy the locker streamer** (defaults: mainnet token/locker/Flow baked in):
+
    ```
    STREAM_ID=0 pnpm --filter @workspace/contracts run deploy-locker-streamer:mainnet
    ```
+
    Same Monad gas handling as `deploy-streamer.ts` (`GAS_LIMIT` / `MAX_FEE_GWEI`
    overrides). Write down the printed **locker-streamer address**.
 
@@ -196,16 +198,19 @@ start auto-funding locker rewards.
    Note the **stream id**.
 
 3. **Point the streamer at the stream:**
+
    ```
    STREAMER_ADDRESS=<locker-streamer> STREAM_ID=<id> \
      pnpm --filter @workspace/contracts run set-locker-stream-id:mainnet
    ```
 
 4. **Hand locker ownership to the streamer** (the one sensitive step):
+
    ```
    STREAMER_ADDRESS=<locker-streamer> \
      pnpm --filter @workspace/contracts run transfer-locker-ownership:mainnet
    ```
+
    Undo anytime via the forwarder's `transferLockerOwnership` (escape hatch).
 
 5. **Fund it** — anyone can `poke()` permissionlessly. The api-server keeper pokes
@@ -223,12 +228,12 @@ streamed amount and the locker streamer holds 0 $LOSERS.
 
 ### Locker streamer deployment log
 
-| Item | Value |
-| --- | --- |
-| Locker streamer address | `0x46700E2FD855957A30eDb79AC99736EEE4a6308A` |
-| Deploy tx | `0xbc95c88201a37f03b0fd9e145d7f9e9afd540fbf455d8d9a7d8b495eadf996c6` |
-| Locker (owned target) | `0x44B59e2010d5a8ba435Fac21996dDF014a554Fb7` |
-| Stream id | _not set yet — create the Sablier stream, then `set-locker-stream-id:mainnet`_ |
-| Locker-ownership transfer tx | _not transferred yet — `transfer-locker-ownership:mainnet`_ |
-| Min top-up | `100` $LOSERS |
-| Admin/owner | `0xE9366730Ea892D15034d0791fc8B041f8dA6eDA1` (deployer) |
+| Item                         | Value                                                                          |
+| ---------------------------- | ------------------------------------------------------------------------------ |
+| Locker streamer address      | `0x46700E2FD855957A30eDb79AC99736EEE4a6308A`                                   |
+| Deploy tx                    | `0xbc95c88201a37f03b0fd9e145d7f9e9afd540fbf455d8d9a7d8b495eadf996c6`           |
+| Locker (owned target)        | `0x44B59e2010d5a8ba435Fac21996dDF014a554Fb7`                                   |
+| Stream id                    | _not set yet — create the Sablier stream, then `set-locker-stream-id:mainnet`_ |
+| Locker-ownership transfer tx | _not transferred yet — `transfer-locker-ownership:mainnet`_                    |
+| Min top-up                   | `100` $LOSERS                                                                  |
+| Admin/owner                  | `0xE9366730Ea892D15034d0791fc8B041f8dA6eDA1` (deployer)                        |

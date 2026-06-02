@@ -19,13 +19,20 @@ async function main() {
   const streamId = BigInt(streamIdRaw);
 
   const [signer] = await ethers.getSigners();
-  if (!signer) throw new Error("No signer — set DEPLOYER_PRIVATE_KEY for this network.");
+  if (!signer)
+    throw new Error("No signer — set DEPLOYER_PRIVATE_KEY for this network.");
 
-  const streamer = await ethers.getContractAt("LosersLockerStreamer", streamerAddress, signer);
+  const streamer = await ethers.getContractAt(
+    "LosersLockerStreamer",
+    streamerAddress,
+    signer,
+  );
 
   const owner = await streamer.owner();
   if (owner.toLowerCase() !== signer.address.toLowerCase()) {
-    throw new Error(`Signer ${signer.address} is NOT the streamer admin (${owner}).`);
+    throw new Error(
+      `Signer ${signer.address} is NOT the streamer admin (${owner}).`,
+    );
   }
 
   const current = await streamer.streamId();
@@ -39,7 +46,9 @@ async function main() {
   const tx = await streamer.setStreamId(streamId);
   console.log(`\nsetStreamId tx: ${tx.hash}`);
   await tx.wait();
-  console.log("Done. The forwarder now pulls from this stream on every poke().");
+  console.log(
+    "Done. The forwarder now pulls from this stream on every poke().",
+  );
 }
 
 function resolveAddress(name: string): string {

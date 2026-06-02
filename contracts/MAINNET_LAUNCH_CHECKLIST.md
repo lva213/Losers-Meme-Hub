@@ -130,7 +130,7 @@ It's the same 5-step dance as above, just pointed at the Locker:
 **Proof it worked:** the Locker's reward reserve goes up, and the locker streamer
 holds **0 $LOSERS** afterward.
 
-Why a *second* stream instead of splitting the first? It keeps the two reward systems
+Why a _second_ stream instead of splitting the first? It keeps the two reward systems
 fully independent — a problem with one can never affect the other, and you can dial
 each budget up or down on Sablier without touching any contract. Same safety rule
 holds: tokens entering the locker streamer can **only** go into the Locker's reward
@@ -141,6 +141,7 @@ reserve — they can't be siphoned to a wallet.
 > deploy it only when you want to start auto-funding locker rewards.
 
 ### Locker add-on — write these down (if/when you do it)
+
 - Locker-streamer address: `____________________`
 - Locker stream ID: `____________________`
 - Locker ownership-transfer transaction: `____________________`

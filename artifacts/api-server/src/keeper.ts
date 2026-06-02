@@ -447,7 +447,11 @@ async function pokeOnce(
     ),
   );
   logger.info(
-    { hash, pool: target.label, forwarded: formatUnits(forwarded, TOKEN_DECIMALS) },
+    {
+      hash,
+      pool: target.label,
+      forwarded: formatUnits(forwarded, TOKEN_DECIMALS),
+    },
     `keeper: poke() submitted — topping up ${target.label} reward pool`,
   );
   await withRpcLimit(() => publicClient.waitForTransactionReceipt({ hash }));

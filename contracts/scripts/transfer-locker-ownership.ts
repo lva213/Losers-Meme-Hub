@@ -22,21 +22,29 @@ import { ethers, network } from "hardhat";
 const DEFAULT_LOCKER_ADDRESS = "0x44B59e2010d5a8ba435Fac21996dDF014a554Fb7";
 
 async function main() {
-  const lockerAddress = resolveAddress("LOCKER_ADDRESS", DEFAULT_LOCKER_ADDRESS);
+  const lockerAddress = resolveAddress(
+    "LOCKER_ADDRESS",
+    DEFAULT_LOCKER_ADDRESS,
+  );
   const newOwner = process.env.TO?.trim()
     ? resolveAddress("TO")
     : resolveAddress("STREAMER_ADDRESS");
 
   const [signer] = await ethers.getSigners();
-  if (!signer) throw new Error("No signer — set DEPLOYER_PRIVATE_KEY for this network.");
+  if (!signer)
+    throw new Error("No signer — set DEPLOYER_PRIVATE_KEY for this network.");
 
-  const locker = await ethers.getContractAt("LosersTokenTimeLock", lockerAddress, signer);
+  const locker = await ethers.getContractAt(
+    "LosersTokenTimeLock",
+    lockerAddress,
+    signer,
+  );
 
   const currentOwner = await locker.owner();
   if (currentOwner.toLowerCase() !== signer.address.toLowerCase()) {
     throw new Error(
       `Signer ${signer.address} is NOT the locker owner (${currentOwner}). ` +
-      `Switch DEPLOYER_PRIVATE_KEY to the owner key.`,
+        `Switch DEPLOYER_PRIVATE_KEY to the owner key.`,
     );
   }
 
@@ -46,8 +54,12 @@ async function main() {
   console.log(`Current owner:  ${currentOwner}`);
   console.log(`New owner:      ${newOwner}`);
   console.log("=".repeat(64));
-  console.log("\n⚠️  This hands control of the live locker contract to the new owner.");
-  console.log("    Make sure the streamer is deployed and its stream id is set first.\n");
+  console.log(
+    "\n⚠️  This hands control of the live locker contract to the new owner.",
+  );
+  console.log(
+    "    Make sure the streamer is deployed and its stream id is set first.\n",
+  );
 
   const tx = await locker.transferOwnership(newOwner);
   console.log(`transferOwnership tx: ${tx.hash}`);
@@ -56,7 +68,9 @@ async function main() {
   const confirmed = await locker.owner();
   console.log(`\nOwnership transferred. locker.owner() = ${confirmed}`);
   if (confirmed.toLowerCase() !== newOwner.toLowerCase()) {
-    throw new Error("Owner mismatch after transfer — investigate before relying on it.");
+    throw new Error(
+      "Owner mismatch after transfer — investigate before relying on it.",
+    );
   }
 }
 
