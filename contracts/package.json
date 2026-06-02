@@ -15,8 +15,6 @@
     "set-max-stake:mainnet": "hardhat run scripts/set-max-stake.ts --network monadMainnet",
     "deploy-locker:testnet": "hardhat run scripts/deploy-locker.ts --network monadTestnet",
     "deploy-locker:mainnet": "hardhat run scripts/deploy-locker.ts --network monadMainnet",
-    "deploy-vesting:testnet": "hardhat run scripts/deploy-vesting.ts --network monadTestnet",
-    "deploy-vesting:mainnet": "hardhat run scripts/deploy-vesting.ts --network monadMainnet",
     "verify:testnet": "hardhat verify --network monadTestnet",
     "verify:mainnet": "hardhat verify --network monadMainnet"
   },

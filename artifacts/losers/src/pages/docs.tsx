@@ -3,7 +3,6 @@ import { Link } from "wouter";
 import {
   BookOpen, FileText, Code2, Shield, Coins, Clock, Lock, Download,
   ExternalLink, Github, ScrollText, Layers, AlertTriangle, Boxes, Trophy,
-  CalendarClock,
 } from "lucide-react";
 import { SiteNav } from "@/components/site-nav";
 import { SiteFooter } from "@/components/site-footer";
@@ -20,7 +19,6 @@ const sections = [
   { id: "token",      label: "Token",             icon: Coins },
   { id: "staking",    label: "Staking Protocol",  icon: Lock },
   { id: "locker",     label: "Locker Protocol",   icon: Boxes },
-  { id: "vesting",    label: "Vesting Protocol",  icon: CalendarClock },
   { id: "fees",       label: "Fees & Cooldown",   icon: Clock },
   { id: "leaderboard", label: "Leaderboard & Directory", icon: Trophy },
   { id: "security",   label: "Security",          icon: Shield },
@@ -231,45 +229,6 @@ export default function Docs() {
             </Callout>
           </Section>
 
-          {/* VESTING */}
-          <Section id="vesting" title="Vesting Protocol" icon={CalendarClock}>
-            <P>
-              The $LOSERS Vesting contract (<Mono>LosersVesting</Mono>) is a standalone, public
-              vesting-as-a-service primitive: anyone can lock any ERC-20 to release linearly over time
-              to a chosen beneficiary, with an optional cliff. It's built for team and contributor
-              allocations where the whole point is that the schedule <b>cannot</b> be undone.
-            </P>
-
-            <H3>Lifecycle</H3>
-            <ol className="list-decimal pl-5 space-y-2 text-sm text-muted-foreground leading-relaxed">
-              <li><b>Pick</b> the token, total amount, beneficiary, duration, and an optional cliff.</li>
-              <li><b>Approve</b> the vesting contract to move the token, and approve $LOSERS for the fee.</li>
-              <li><b>createVesting</b> — the contract pulls and custodies the tokens, collects the 6% fee in $LOSERS, and records the schedule.</li>
-              <li><b>release</b> — anyone can trigger a release; vested tokens always go to the beneficiary. Claim any time after the cliff.</li>
-            </ol>
-
-            <H3>Vesting math</H3>
-            <KeyValue rows={[
-              ["Curve",        "linear from start to end"],
-              ["Cliff",        "nothing releasable until the cliff passes; then the full accrued amount unlocks at once"],
-              ["Start",        "now by default (a future start can be set on-chain)"],
-              ["Released",     "beneficiary receives 100% of vested tokens — no reward accrual, only the one-time fee"],
-            ]} />
-
-            <H3>Fee</H3>
-            <KeyValue rows={[
-              ["Vesting fee",  "6% of vested USD value, paid in $LOSERS (priced off-chain at creation)"],
-              ["Fee split",    "3% → reward reserve · 3% → team wallet (50/50, same as the Locker)"],
-              ["Vested tokens", "100% delivered to the beneficiary — never touched by the fee"],
-            ]} />
-
-            <Callout>
-              Schedules are <b>irrevocable</b>: once created, neither the creator nor the contract owner can
-              claw back the principal. The owner can only sweep surplus tokens that were sent to the contract
-              by accident — never custodied vesting principal.
-            </Callout>
-          </Section>
-
           {/* FEES */}
           <Section id="fees" title="Fees & Cooldown" icon={Clock}>
             <KeyValue rows={[
@@ -329,9 +288,6 @@ export default function Docs() {
             <AddressRow label="LosersStaking"               address={STAKING_ADDRESS} />
             <AddressRow label="LosersTokenTimeLock (Locker)" address={LOCKER_ADDRESS} />
             <AddressRow label="Team wallet"                 address={TEAM_WALLET} />
-            <P className="mt-4 text-sm text-muted-foreground">
-              <b>LosersVesting</b> — address published here once the vesting contract is deployed on Monad mainnet.
-            </P>
             <P className="mt-6">
               All addresses are on Monad mainnet. Verify them on the explorer before approving any transaction. If a
               link or screenshot disagrees with the values listed here, trust this page.
@@ -399,13 +355,6 @@ export default function Docs() {
                 desc="Time-lock any token, pay the fee in $LOSERS, earn rewards."
                 href="/locker"
                 icon={Boxes}
-                internal
-              />
-              <ResourceCard
-                title="Vesting app"
-                desc="Irrevocably vest any token to a beneficiary, linearly with an optional cliff."
-                href="/vesting"
-                icon={CalendarClock}
                 internal
               />
               <ResourceCard

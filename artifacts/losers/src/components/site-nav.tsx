@@ -29,7 +29,6 @@ export function SiteNav() {
     { name: "Home", href: "/" },
     { name: "Stake", href: "/stake" },
     { name: "Locker", href: "/locker" },
-    { name: "Vesting", href: "/vesting" },
     { name: "Directory", href: "/locks" },
     { name: "Leaderboard", href: "/leaderboard" },
     { name: "Tokenomics", href: "/#tokenomics" },

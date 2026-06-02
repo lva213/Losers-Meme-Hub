@@ -27,8 +27,6 @@ _Replace the heading above with the project's name, and this line with one sente
 - Staking leaderboard backend: `artifacts/api-server/src/indexer.ts` (event indexer) + `routes/leaderboard.ts` (serving) + `lib/chain.ts` (viem client, staking address/ABI, deploy block)
 - Leaderboard frontend: `artifacts/losers/src/pages/leaderboard.tsx` (route `/leaderboard`)
 - On-chain config (token/staking addresses, chains): `artifacts/losers/src/lib/contracts.ts`, `lib/wagmi.ts`
-- Vesting contract: `contracts/contracts/LosersVesting.sol` (+ `test/LosersVesting.test.ts`, `scripts/deploy-vesting.ts`); irrevocable linear vesting with optional cliff, 6% $LOSERS fee split 50/50 rewards/team, no reward accrual, no clawback
-- Vesting frontend: `artifacts/losers/src/pages/vesting.tsx` (route `/vesting`) + `components/vesting-app.tsx` + `hooks/use-vesting.ts`; reads live from chain (no indexer), gated on `VITE_VESTING_ADDRESS` (shows "launching soon" until set)
 
 ## Architecture decisions
 

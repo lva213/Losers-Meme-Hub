@@ -14,7 +14,6 @@ import Leaderboard from "@/pages/leaderboard";
 import Lore from "@/pages/lore";
 import Locker from "@/pages/locker";
 import Locks from "@/pages/locks";
-import Vesting from "@/pages/vesting";
 
 const queryClient = new QueryClient();
 
@@ -25,7 +24,6 @@ function Router() {
       <Route path="/stake" component={Stake} />
       <Route path="/locker" component={Locker} />
       <Route path="/locks" component={Locks} />
-      <Route path="/vesting" component={Vesting} />
       <Route path="/leaderboard" component={Leaderboard} />
       <Route path="/docs" component={Docs} />
       <Route path="/lore" component={Lore} />
