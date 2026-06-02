@@ -59,18 +59,19 @@ doc.rect(0, 0, doc.page.width, doc.page.height).fill("#fafafa");
 doc.fillColor(FG).font("Helvetica-Bold").fontSize(56).text("$LOSERS", 72, 180, { align: "left" });
 doc.fillColor(PURPLE).font("Helvetica-Bold").fontSize(22).text("Stake. Lose Less.", { align: "left" });
 doc.moveDown(2);
-doc.fillColor(MUTED).font("Helvetica").fontSize(11).text("Whitepaper · v1.0", { align: "left" });
+doc.fillColor(MUTED).font("Helvetica").fontSize(11).text("Whitepaper · v1.1", { align: "left" });
 doc.text("Monad Mainnet · 2026", { align: "left" });
 doc.moveDown(4);
 doc.fillColor(FG).font("Helvetica").fontSize(11).text(
-  "An honest memecoin and self-funding staking primitive on Monad. " +
-  "No roadmap to the moon, no fake utility, no DAO. Just a contract that takes 2% on " +
-  "entries, 3% on exits, and pipes everything back to the people who stuck around.",
+  "An honest memecoin on Monad with two on-chain primitives: a self-funding staking pool and a token locker. " +
+  "No roadmap to the moon, no fake utility, no DAO. Just contracts that recycle fees back to the people who " +
+  "stuck around — and a locker that pays projects to prove their tokens are locked.",
   { align: "left", width: 420, lineGap: 3 }
 );
 doc.moveDown(3);
-doc.fillColor(MUTED).font("Courier").fontSize(8.5).text("Token: 0x68f80416af610aa46d92b31f71B61671548a7777");
+doc.fillColor(MUTED).font("Courier").fontSize(8.5).text("Token:   0x68f80416af610aa46d92b31f71B61671548a7777");
 doc.text("Staking: 0x47b0Eaa85f13a985098260907dbe4688218d9d2B");
+doc.text("Locker:  0x44B59e2010d5a8ba435Fac21996dDF014a554Fb7");
 doc.text("X: @whataloser__");
 doc.addPage();
 
@@ -84,8 +85,13 @@ P(
 );
 P(
   "There is no inflation, no off-chain treasury, and no governance. The staking contract is a thin wrapper around " +
-  "a Synthetix-style reward distributor with two recycling fees and a 5-day cooldown. Every fee paid by a user is paid " +
-  "out, line-for-line, to the rest of the stakers."
+  "a Synthetix-style reward distributor with two recycling fees and a 5-day cooldown. Nearly every fee paid by a user " +
+  "is paid out, line-for-line, to the rest of the stakers; only a small team fee covers infrastructure."
+);
+P(
+  "Alongside staking, the $LOSERS Locker lets any project time-lock any ERC-20 and earn a $LOSERS reward for doing " +
+  "so. Every lock is listed in a public directory, turning \u201cliquidity is locked\u201d from a claim into something " +
+  "anyone can verify on-chain."
 );
 
 // --- 2. Why Monad ---------------------------------------------------------
@@ -106,8 +112,8 @@ Bullet([
 H2("3. Token");
 P(
   "$LOSERS is a standard ERC-20 with no transfer fees, no rebasing, and no minting authority. Total supply is " +
-  "1,000,000,000 tokens, minted in full at deployment. Of that, 774M circulates publicly and 226M was acquired by " +
-  "the team at launch to seed liquidity and fund the protocol. That 226M project bucket is what powers the rest of " +
+  "1,000,000,000 tokens, minted in full at deployment. Of that, 675M circulates publicly and 325M was acquired by " +
+  "the team at launch to seed liquidity and fund the protocol. That 325M project bucket is what powers the rest of " +
   "this document."
 );
 Mono([
@@ -115,23 +121,24 @@ Mono([
   "Symbol               : LOSERS",
   "Decimals             : 18",
   "Total Supply         : 1,000,000,000",
-  "Public Circulating   : 774,000,000  (77.4%)",
-  "Project Bucket (LP)  : 226,000,000  (22.6%)",
+  "Public Circulating   : 675,000,000  (67.5%)",
+  "Project Bucket (LP)  : 325,000,000  (32.5%)",
   "Mint Authority       : renounced",
   "Transfer Tax         : 0%",
 ].join("\n"));
 
 doc.moveDown(0.6);
-doc.fillColor(FG).font("Helvetica-Bold").fontSize(11).text("Project bucket allocation (226M)").moveDown(0.2);
+doc.fillColor(FG).font("Helvetica-Bold").fontSize(11).text("Project bucket allocation (325M)").moveDown(0.2);
 P(
-  "Percentages below are relative to the 226M project bucket, not the 1B total supply."
+  "Percentages below are relative to the 325M project bucket, not the 1B total supply. An earlier dev allocation has " +
+  "been removed; the bucket now funds staking rewards, locked liquidity, the burn, and the team only."
 );
 Mono([
-  "Staking Rewards : 80,000,000   (35.4%)  — 40M now + 40M streamed later",
-  "Burn            : 81,000,000   (35.8%)  — removed from circulation, forever",
-  "Dev Wallet      : 50,000,000   (22.1%)  — development, infrastructure, operations",
-  "Team Wallet     : 15,000,000   (6.6%)   — long-term aligned, public address",
-  "Total           : 226,000,000  (100%)",
+  "Staking Rewards : 100,000,000  (30.8%)  — self-funding staking pool",
+  "Liquidity Lock  : 100,000,000  (30.8%)  — project LP, locked on-chain",
+  "Burn            : 104,000,000  (32.0%)  — removed from circulation, forever",
+  "Team Wallet     : 21,000,000   (6.5%)   — long-term aligned, public address",
+  "Total           : 325,000,000  (100%)",
 ].join("\n"));
 
 // --- 4. Staking -----------------------------------------------------------
@@ -150,7 +157,7 @@ Mono([
   "Team fee        : 0.5%   → team wallet (on withdrawal)",
   "Cooldown        : 5 days",
   "Min stake       : 1 $LOSERS",
-  "Max per wallet  : 5,000,000 $LOSERS (active + cooldown)",
+  "Max per wallet  : 1,000,000 $LOSERS (active + cooldown) — temporary anti-whale cap, raises to 5M on 2026-06-11",
 ].join("\n"));
 
 P(
@@ -175,35 +182,68 @@ P(
   "drive-by farmers."
 );
 
-// --- 5. Security ----------------------------------------------------------
-H2("5. Security Model");
+// --- 5. Locker ------------------------------------------------------------
+H2("5. The $LOSERS Locker");
+P(
+  "The LosersTokenTimeLock contract lets anyone lock any ERC-20 for a fixed term and receive a $LOSERS reward in " +
+  "exchange. It is a second, independent primitive: it never touches the staking contract's balances, and locked " +
+  "principal is always returned in full at unlock — the only cost of locking is an up-front fee."
+);
+
+doc.fillColor(FG).font("Helvetica-Bold").fontSize(11).text("How a lock works").moveDown(0.2);
+Bullet([
+  "Pick a token, an amount, and a term (30 / 90 / 180 / 365 days).",
+  "Pay a flat 6% fee, charged in $LOSERS on the USD value of the locked tokens.",
+  "The locked tokens are held by the contract until unlockTime — there is no early exit.",
+  "At unlock, withdraw 100% of the locked tokens plus the $LOSERS reward earned.",
+]);
+
+doc.fillColor(FG).font("Helvetica-Bold").fontSize(11).text("Fee & reward").moveDown(0.2);
+Mono([
+  "Lock fee         : 6.0% of value  (paid in $LOSERS)",
+  "Fee split        : 3.0% → reward reserve · 3.0% → team wallet",
+  "Reward           : fee paid × the term multiplier, paid in $LOSERS",
+  "Term multipliers : 30d 0.25×  ·  90d 0.75×  ·  180d 1.5×  ·  365d 3×",
+].join("\n"));
+
+P(
+  "Rewards are paid from a finite $LOSERS reward reserve — topped up by the 3% reward-reserve half of every lock fee — " +
+  "so longer terms earn a higher multiplier on the same fee. If the reserve ever runs short the reward portion is " +
+  "capped at what's available, but locked tokens are always returned in full. Every lock is published in a public " +
+  "Directory, and the wallet that owns a lock can attach signature-gated metadata — a name, a description, and a logo " +
+  "image — so projects can prove their locked supply at a glance."
+);
+
+// --- 6. Security ----------------------------------------------------------
+H2("6. Security Model");
 Bullet([
   "OpenZeppelin v5 base contracts (Ownable, ReentrancyGuard, SafeERC20).",
   "Fee-on-transfer safe: stake() measures actually-received tokens, not the input amount.",
-  "Per-wallet cap (5M $LOSERS) is enforced on the sum of active + cooldown balances, " +
-    "so the cooldown bucket cannot be used as a bypass.",
+  "Per-wallet cap (currently 1M $LOSERS, a temporary anti-whale measure that raises to 5M on 2026-06-11) is " +
+    "enforced on the sum of active + cooldown balances, so the cooldown bucket cannot be used as a bypass.",
   "All admin setters (fees, cooldown, team wallet, max stake) are hard-capped: fees ≤10%, " +
     "team wallet cannot be the zero address, max stake cannot be zero.",
   "recoverERC20 cannot touch the staking token's reserved balance (principal + reward pool).",
   "Contract is verified on Sourcify.",
 ]);
 
-// --- 6. Roadmap -----------------------------------------------------------
-H2("6. Roadmap");
+// --- 7. Roadmap -----------------------------------------------------------
+H2("7. Roadmap");
 P(
-  "The roadmap is intentionally minimal. The product is a token and a staking contract, both of which already exist " +
-  "on mainnet. Anything past that is community-driven."
+  "The roadmap is intentionally minimal. The product is a token, a staking contract, and a locker — all of which " +
+  "already exist on mainnet. Anything past that is community-driven."
 );
 Bullet([
-  "Phase 0 — Launch on Monad. Mint 1B supply, seed 226M project bucket, burn 81M, renounce mint authority. (Done)",
+  "Phase 0 — Launch on Monad. Mint 1B supply, seed 325M project bucket, burn 104M, renounce mint authority. (Done)",
   "Phase 1 — Staking goes live. Self-funding reward pool, 5-day cooldown, per-wallet cap. (Done)",
-  "Phase 2 — Liquidity & exchange listings. Aggregator integrations, basic analytics dashboard.",
-  "Phase 3 — Community treasury for marketing and partnerships, funded by the 0.5% team fee.",
-  "Phase 4 — Whatever you want, because we have renounced control and the contract speaks for itself.",
+  "Phase 2 — The $LOSERS Locker. Time-lock any token for a flat 6% fee, earn rewards back, listed in a public directory. (Done)",
+  "Phase 3 — Liquidity & exchange listings. Aggregator integrations, basic analytics dashboard. (In progress)",
+  "Phase 4 — Community treasury for marketing and partnerships, funded by the 0.5% team fee.",
+  "Phase 5 — Whatever you want, because we have renounced control and the contracts speak for themselves.",
 ]);
 
-// --- 7. Risks -------------------------------------------------------------
-H2("7. Risks & Disclosures");
+// --- 8. Risks -------------------------------------------------------------
+H2("8. Risks & Disclosures");
 Bullet([
   "$LOSERS is a memecoin. It has no intrinsic value, no cash flows, and no obligation to anyone.",
   "Smart contracts may contain bugs even when verified. Audit work is community-funded.",
@@ -227,7 +267,7 @@ for (let i = 0; i < range.count; i++) {
   const w = doc.page.width;
   const h = doc.page.height;
   doc.fillColor(MUTED).font("Helvetica").fontSize(8)
-    .text(`$LOSERS Whitepaper v1.0`, 72, h - 50, { lineBreak: false })
+    .text(`$LOSERS Whitepaper v1.1`, 72, h - 50, { lineBreak: false })
     .text(`${i + 1} / ${range.count}`, w - 100, h - 50, { width: 50, align: "right", lineBreak: false });
 }
 

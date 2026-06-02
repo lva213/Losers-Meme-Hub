@@ -3,3 +3,4 @@
 - [Monad token USD pricing](monad-token-pricing.md) — $LOSERS is nad.fun V2 (V3 Lens + DexScreener fail); only price source is nad.fun api.nadapp.net /order/* lists (market_info.price_usd/native_price).
 - [Lock metadata auth & upload hardening](lock-metadata-auth.md) — gasless owner edits via signed message (client/server message must be byte-identical); monotonic issuedAt anti-replay; uploads image-only + size-capped + nosniff.
 - [Leaderboard indexer lag](leaderboard-indexer-lag.md) — too-few stakers = cursor behind head (detect: displayed sum < on-chain totalStaked); fixed with background catch-up loop.
+- [Tokenomics figures live in many places](tokenomics-sources.md) — supply/allocation/fee numbers are hardcoded copy across home/docs/lore/stake + the whitepaper PDF generator; edit all + regenerate PDF, and reward-funding.html is an orphaned stale doc.

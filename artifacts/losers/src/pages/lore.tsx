@@ -80,7 +80,7 @@ export default function Lore() {
 
           <p>
             They burned{" "}
-            <span className="text-foreground font-bold">100 million tokens</span> in
+            <span className="text-foreground font-bold">104 million tokens</span> in
             a public ritual called{" "}
             <span className="text-foreground font-bold">The Great Purge</span>.
           </p>
@@ -121,8 +121,8 @@ export default function Lore() {
               </li>
             </ul>
             <div className="px-5 py-4 border-t border-border text-sm text-muted-foreground">
-              Every single sat of those fees is forced back into the reward pool to
-              feed the ones who stay.
+              Nearly every sat of those fees is forced back into the reward pool to
+              feed the ones who stay — only the 0.5% keeps the lights on.
             </div>
           </div>
 
@@ -138,8 +138,8 @@ export default function Lore() {
           </p>
           <p>
             They capped each wallet at{" "}
-            <span className="text-foreground font-bold">5 million</span> so no whale
-            can hog the whole game.
+            <span className="text-foreground font-bold">1 million</span> (rising to 5
+            million) so no whale can hog the whole game.
           </p>
 
           <p>

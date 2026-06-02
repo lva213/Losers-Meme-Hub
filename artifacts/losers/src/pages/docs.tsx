@@ -124,24 +124,26 @@ export default function Docs() {
               ["Symbol",               "LOSERS"],
               ["Decimals",             "18"],
               ["Total supply",         "1,000,000,000"],
-              ["Public circulating",   "734,000,000 (73.4%)"],
-              ["Project bucket (LP)",  "266,000,000 (26.6%)"],
+              ["Public circulating",   "675,000,000 (67.5%)"],
+              ["Project bucket (LP)",  "325,000,000 (32.5%)"],
               ["Mint authority",       "Renounced"],
               ["Transfer tax",         "0%"],
               ["Chain",                "Monad mainnet"],
             ]} />
 
-            <H3>Project bucket allocation (266M)</H3>
+            <H3>Project bucket allocation (325M)</H3>
             <P>
-              The team acquired 266,000,000 $LOSERS to seed liquidity and fund the protocol.
-              That 266M is split as follows — percentages are relative to the 266M bucket, not the 1B total supply.
+              The team acquired 325,000,000 $LOSERS to seed liquidity and fund the protocol.
+              That 325M is split as follows — percentages are relative to the 325M bucket, not the 1B total supply.
+              An earlier dev allocation has been removed; the bucket now funds staking rewards, locked liquidity,
+              the burn, and the team only.
             </P>
             <KeyValue rows={[
-              ["Staking Rewards", "101,000,000 (38.0%) — 40M now + 61M streamed later"],
-              ["Burn",            "100,000,000 (37.6%) — removed from circulation"],
-              ["Dev Wallet",      "50,000,000 (18.8%) — development & infrastructure"],
-              ["Team Wallet",     "15,000,000 (5.6%) — long-term aligned"],
-              ["Total",           "266,000,000 (100%)"],
+              ["Staking Rewards", "100,000,000 (30.8%) — self-funding staking pool"],
+              ["Liquidity Lock",  "100,000,000 (30.8%) — project LP, locked on-chain"],
+              ["Burn",            "104,000,000 (32.0%) — removed from circulation"],
+              ["Team Wallet",     "21,000,000 (6.5%) — long-term aligned"],
+              ["Total",           "325,000,000 (100%)"],
             ]} />
             <P>
               The token is a stock OpenZeppelin ERC-20. There is no transfer fee, no rebasing, and no admin function

@@ -469,7 +469,7 @@ export default function Stake() {
                     )}
                     <p className="font-mono text-sm text-foreground/90 leading-relaxed">
                       {beforeLaunch ? (
-                        <>New stakes open at <b>{LAUNCH_LABEL}</b>, right after the 100M $LOSERS burn.</>
+                        <>New stakes open at <b>{LAUNCH_LABEL}</b>, right after the 104M $LOSERS burn.</>
                       ) : (
                         <>The burn is done and staking is opening now — give it a moment to confirm on-chain.</>
                       )}{" "}
