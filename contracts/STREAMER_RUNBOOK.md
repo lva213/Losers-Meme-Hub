@@ -235,5 +235,12 @@ streamed amount and the locker streamer holds 0 $LOSERS.
 | Locker (owned target)        | `0x44B59e2010d5a8ba435Fac21996dDF014a554Fb7`                                   |
 | Stream id                    | _not set yet — create the Sablier stream, then `set-locker-stream-id:mainnet`_ |
 | Locker-ownership transfer tx | `0x90ed37229f9bce3be485fcdef56b03818107f24a57456f89f248fb55d8119eeb`           |
+| rewardsWallet → streamer tx  | `0xbff8021dad43c3e3ff0b4acc47cf080c3127367ba61d01fd0b075b9217208f2d`           |
 | Min top-up                   | `100` $LOSERS                                                                  |
 | Admin/owner                  | `0xE9366730Ea892D15034d0791fc8B041f8dA6eDA1` (deployer)                        |
+
+> **Locker fee routing (live):** the locker's `rewardsWallet` is now the locker
+> streamer, so the fee's 3% reward cut accrues in the streamer and is swept into
+> the locker reward reserve on each `poke()`. The 3% team cut still goes to the
+> team wallet (`feeRewardShareBps = 5000`). Re-point anytime via
+> `set-locker-rewards-wallet:mainnet` (uses `execOnLocker`).

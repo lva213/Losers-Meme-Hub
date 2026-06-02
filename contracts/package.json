@@ -27,6 +27,8 @@
     "set-locker-stream-id:mainnet": "hardhat run scripts/set-locker-stream-id.ts --network monadMainnet",
     "transfer-locker-ownership:testnet": "hardhat run scripts/transfer-locker-ownership.ts --network monadTestnet",
     "transfer-locker-ownership:mainnet": "hardhat run scripts/transfer-locker-ownership.ts --network monadMainnet",
+    "set-locker-rewards-wallet:testnet": "hardhat run scripts/set-locker-rewards-wallet.ts --network monadTestnet",
+    "set-locker-rewards-wallet:mainnet": "hardhat run scripts/set-locker-rewards-wallet.ts --network monadMainnet",
     "verify-streamer:testnet": "hardhat run scripts/verify-streamer-testnet.ts --network monadTestnet",
     "verify:testnet": "hardhat verify --network monadTestnet",
     "verify:mainnet": "hardhat verify --network monadMainnet"
