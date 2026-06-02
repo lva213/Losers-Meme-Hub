@@ -131,8 +131,9 @@ export default function Docs() {
               staking contract is a Synthetix-style reward distributor wrapped
               around two recycling fees, a 5-day cooldown, and a per-wallet cap.
               The Locker holds principal and a separate $LOSERS reward reserve,
-              returning 100% of locked tokens at unlock. That is the entire
-              product.
+              returning 100% of locked tokens at unlock — or, if you choose to
+              exit before the term ends, your principal minus a 20% early-unlock
+              penalty (with the reward forfeited). That is the entire product.
             </P>
             <Callout>
               The token contract is immutable. The staking contract is now owned
@@ -374,6 +375,12 @@ export default function Docs() {
                 <b>withdraw</b> — after <Mono>unlockTime</Mono>, you receive
                 100% of your locked tokens plus any $LOSERS reward earned.
               </li>
+              <li>
+                <b>earlyUnlock</b> (optional) — exit before{" "}
+                <Mono>unlockTime</Mono> and receive 80% of your locked tokens
+                back; a 20% penalty is taken in the locked token and the $LOSERS
+                reward is forfeited.
+              </li>
             </ol>
 
             <H3>Fee & rewards</H3>
@@ -383,11 +390,15 @@ export default function Docs() {
                 ["Fee split", "3% → reward reserve · 3% → team wallet"],
                 [
                   "Locked tokens",
-                  "100% returned at unlock — never touched by fees",
+                  "100% returned at unlock — never touched by the lock fee",
                 ],
                 [
                   "Reward",
                   "fee paid × duration multiplier, paid in $LOSERS from the reward reserve",
+                ],
+                [
+                  "Early unlock",
+                  "exit before term for a 20% penalty on principal (10% rewards · 10% team), reward forfeited",
                 ],
               ]}
             />
@@ -407,7 +418,37 @@ export default function Docs() {
               principal. Rewards are paid from a finite $LOSERS reward reserve —
               if the reserve ever runs short, the reward portion is capped at
               what's available, but your locked tokens are always returned in
-              full.
+              full at unlock.
+            </P>
+
+            <H3>Early unlock</H3>
+            <P>
+              Locks are designed to be held to term, but you are not trapped.{" "}
+              <Mono>earlyUnlock(lockId)</Mono> lets the owner exit a lock before{" "}
+              <Mono>unlockTime</Mono> in exchange for a penalty:
+            </P>
+            <KeyValue
+              rows={[
+                ["Penalty", "20% of the locked principal"],
+                ["Penalty split", "10% → rewards wallet · 10% → team wallet"],
+                ["Paid in", "the locked token itself (not $LOSERS)"],
+                [
+                  "You receive",
+                  "the remaining 80% of your principal, instantly",
+                ],
+                ["Reward", "forfeited — accrued $LOSERS reward is not paid"],
+              ]}
+            />
+            <P>
+              The penalty is taken from the principal in the locked token, so
+              the reward reserve is never spent on an early exit. The reward
+              split of the penalty flows to <Mono>rewardsWallet</Mono> (for
+              $LOSERS locks, the locker streamer, where it compounds back into
+              the reserve); the team split flows to the team wallet. Holding to
+              maturity always costs zero penalty and pays the full reward —
+              early unlock is purely an opt-in escape hatch. Penalty and split
+              are on-chain parameters the owner can adjust but cannot raise
+              without bound.
             </P>
 
             <H3>Public directory & owner-editable metadata</H3>
@@ -424,8 +465,10 @@ export default function Docs() {
             </P>
             <Callout>
               The Locker keeps locked principal and the $LOSERS reward reserve
-              strictly separate. Locked tokens are returned in full at unlock;
-              the only cost of locking is the up-front 6% fee.
+              strictly separate. Held to term, locked tokens are returned in
+              full and the only cost of locking is the up-front 6% fee. Exit
+              early and you keep 80% of your principal — the 20% penalty and
+              forfeited reward are the price of leaving before the term ends.
             </Callout>
           </Section>
 
@@ -626,14 +669,17 @@ export default function Docs() {
                 .
               </li>
               <li>
-                • Locker: the 6% fee is charged up front and is non-refundable;
-                locked tokens are time-locked and cannot be withdrawn before{" "}
-                <Mono>unlockTime</Mono> under any circumstance.
+                • Locker: the 6% fee is charged up front and is non-refundable.
+                Locked tokens cannot be touched by the team, but you may exit
+                before <Mono>unlockTime</Mono> yourself via{" "}
+                <Mono>earlyUnlock</Mono> — doing so costs a 20% penalty on the
+                principal and forfeits the accrued $LOSERS reward.
               </li>
               <li>
                 • Locker rewards are paid from a finite reserve — if it's
-                depleted, you still get 100% of your locked tokens back but may
-                receive a reduced or zero $LOSERS reward.
+                depleted, at unlock you still get 100% of your locked tokens
+                back but may receive a reduced or zero $LOSERS reward. (An early
+                unlock returns 80% of principal regardless of the reserve.)
               </li>
               <li>
                 • Locking does not vet the token itself. A lock proves tokens

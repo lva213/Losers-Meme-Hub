@@ -307,7 +307,8 @@ H2("5. The $LOSERS Locker");
 P(
   "The LosersTokenTimeLock contract lets anyone lock any ERC-20 for a fixed term and receive a $LOSERS reward in " +
     "exchange. It is a second, independent primitive: it never touches the staking contract's balances, and locked " +
-    "principal is always returned in full at unlock — the only cost of locking is an up-front fee.",
+    "principal is returned in full at unlock — the only cost of locking to term is an up-front fee. Holders who need " +
+    "out before the term ends can exit early for a penalty (see below); the team can never move locked principal.",
 );
 
 doc
@@ -319,8 +320,9 @@ doc
 Bullet([
   "Pick a token, an amount, and a term (30 / 90 / 180 / 365 days).",
   "Pay a flat 6% fee, charged in $LOSERS on the USD value of the locked tokens.",
-  "The locked tokens are held by the contract until unlockTime — there is no early exit.",
+  "The locked tokens are held by the contract until unlockTime.",
   "At unlock, withdraw 100% of the locked tokens plus the $LOSERS reward earned.",
+  "Or exit early via earlyUnlock: receive 80% of your tokens back, pay a 20% penalty in the locked token (10% to the rewards wallet, 10% to the team), and forfeit the $LOSERS reward.",
 ]);
 
 doc
@@ -335,13 +337,14 @@ Mono(
     "Fee split        : 3.0% → reward reserve · 3.0% → team wallet",
     "Reward           : fee paid × the term multiplier, paid in $LOSERS",
     "Term multipliers : 30d 0.25×  ·  90d 0.75×  ·  180d 1.5×  ·  365d 3×",
+    "Early unlock     : -20% of principal (10% rewards · 10% team), reward forfeited",
   ].join("\n"),
 );
 
 P(
   "Rewards are paid from a finite $LOSERS reward reserve — topped up by the 3% reward-reserve half of every lock fee — " +
     "so longer terms earn a higher multiplier on the same fee. If the reserve ever runs short the reward portion is " +
-    "capped at what's available, but locked tokens are always returned in full. Every lock is published in a public " +
+    "capped at what's available, but locked tokens are always returned in full at unlock (or principal minus the early-unlock penalty if you exit before maturity). Every lock is published in a public " +
     "Directory, and the wallet that owns a lock can attach signature-gated metadata — a name, a description, and a logo " +
     "image — so projects can prove their locked supply at a glance.",
 );

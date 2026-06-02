@@ -21,6 +21,9 @@ import {
   LOCK_FEE_BPS,
   LOCK_FEE_REWARDS_BPS,
   LOCK_FEE_TEAM_BPS,
+  EARLY_UNLOCK_PENALTY_BPS,
+  EARLY_UNLOCK_PENALTY_REWARDS_BPS,
+  EARLY_UNLOCK_PENALTY_TEAM_BPS,
 } from "@/lib/contracts";
 
 const isLive = !!LOCKER_ADDRESS;
@@ -35,6 +38,10 @@ function compact(n: number) {
 const feePct = LOCK_FEE_BPS / 100;
 const rewardsPct = LOCK_FEE_REWARDS_BPS / 100;
 const teamPct = LOCK_FEE_TEAM_BPS / 100;
+const earlyPenaltyPct = EARLY_UNLOCK_PENALTY_BPS / 100;
+const earlyRewardsPct = EARLY_UNLOCK_PENALTY_REWARDS_BPS / 100;
+const earlyTeamPct = EARLY_UNLOCK_PENALTY_TEAM_BPS / 100;
+const earlyReturnedPct = 100 - earlyPenaltyPct;
 
 const steps = [
   {
@@ -335,6 +342,85 @@ export default function Locker() {
             Multipliers are set on-chain and may be adjusted. Reward payouts
             depend on the available $LOSERS reward reserve.
           </p>
+        </div>
+      </section>
+
+      {/* Early unlock */}
+      <section className="px-4 md:px-8 py-14 border-t border-border/50 bg-muted/10">
+        <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
+          <div>
+            <div className="flex items-center gap-2 text-xs uppercase tracking-widest text-primary mb-4">
+              <Sparkles className="w-4 h-4" /> Need out early?
+            </div>
+            <h2 className="text-2xl md:text-3xl font-black uppercase tracking-tight mb-3">
+              Exit any time — for a price
+            </h2>
+            <p className="text-muted-foreground mb-4 leading-relaxed">
+              Locks are meant to be held to term, but you're never trapped. You
+              can unlock before the timer ends by paying a{" "}
+              <span className="text-foreground font-bold">
+                {earlyPenaltyPct}% penalty
+              </span>{" "}
+              on your locked principal. You get the other{" "}
+              <span className="text-foreground font-bold">
+                {earlyReturnedPct}%
+              </span>{" "}
+              back instantly, and the penalty is paid in the locked token
+              itself.
+            </p>
+            <p className="text-muted-foreground leading-relaxed">
+              Exiting early also{" "}
+              <span className="text-foreground font-bold">
+                forfeits the $LOSERS reward
+              </span>{" "}
+              you'd have earned at full term — the reward is only paid to locks
+              that go the distance. Wait for the timer to hit zero and you pay
+              no penalty and keep 100% of your tokens plus the full reward.
+            </p>
+          </div>
+
+          {/* Penalty split visual */}
+          <div className="bg-card border border-border rounded-2xl p-6">
+            <div className="text-xs uppercase tracking-widest text-muted-foreground mb-3">
+              Early-unlock penalty
+            </div>
+            <div className="text-4xl font-black text-foreground mb-4">
+              {earlyPenaltyPct}%
+            </div>
+            <div className="flex h-3 rounded-full overflow-hidden mb-2">
+              <div className="bg-secondary w-1/2" />
+              <div className="bg-primary w-1/2" />
+            </div>
+            <div className="flex justify-between text-xs text-muted-foreground mb-6">
+              <span className="text-secondary font-semibold">
+                {earlyRewardsPct}% rewards
+              </span>
+              <span className="text-primary font-semibold">
+                {earlyTeamPct}% team
+              </span>
+            </div>
+
+            <div className="border-t border-border/60 pt-4">
+              <div className="text-xs uppercase tracking-widest text-muted-foreground mb-2">
+                Example
+              </div>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                Unlock{" "}
+                <span className="text-foreground font-semibold">10,000</span>{" "}
+                tokens early → keep{" "}
+                <span className="text-foreground font-semibold">
+                  {((10_000 * earlyReturnedPct) / 100).toLocaleString("en-US")}
+                </span>
+                , penalty{" "}
+                <span className="text-foreground font-semibold">
+                  {((10_000 * earlyPenaltyPct) / 100).toLocaleString("en-US")}
+                </span>{" "}
+                (<span className="text-secondary">{earlyRewardsPct}%</span> +{" "}
+                <span className="text-primary">{earlyTeamPct}%</span>), reward
+                forfeited.
+              </p>
+            </div>
+          </div>
         </div>
       </section>
 
