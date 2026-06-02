@@ -35,24 +35,24 @@ stays 0. Set `SABLIER_FLOW_ADDRESS` to reuse a live Flow instead.
 
 ## On-chain evidence
 
-| Item | Value |
-| --- | --- |
-| Network | Monad testnet (chainId 10143) |
-| Deployer / sender | `0x137068Ef43370AcE59dB28acFdf1F6130Ef74396` |
-| Test token (tLOSE) | `0x5BdC5a585cDE36E3aD6BB072d4AF1436786BEbC3` |
-| LosersStaking | `0x26921Ac3EC29268F546Ad98E2f64953fA16481b7` |
-| FlowNFTDescriptor | `0xcAadf473aC389585cFa8c955c496D00AF93E5e65` |
-| SablierFlow (genuine v1.1.0) | `0x8A3De8a3B60509dA32C44feaa2f52905c2d08fF5` |
-| Flow deploy tx | `0x5a62e5847e0eedc7a9b45bccc57e3ba3ed32872fe4188810c3c06a941ee70b3d` |
-| LosersRewardStreamer | `0xb7Be4D8c0ec89F83a517fdDD173Aa9ca887262f2` |
-| Create+deposit stream tx | `0xfb426fab4779f8d7825c2f9bc515386a1a57f248843525b60e1099cd004eb4af` |
-| Stream id | `1` |
-| setStreamId tx | `0xf7bcf6a6811b75ea7d41e93feb9229d7ee405a0edc34861b6a90b99d988e3be8` |
-| transferOwnership tx | `0xdc7f81b32e5b8dedbb3a2ad007162a294ef176258614feffc3ecad29cdbb6df3` |
-| poke() tx | `0xa39b2e0420ded78d2a6e9f1ab6e007c5efc19176be11aa0afb385b2a1ead1955` |
-| Withdraw min fee (v1.1.0) | `0` wei |
-| rewardPoolBalance before → after | `200.0` → `1100.0` tLOSE |
-| Forwarded by poke() (simulated) | `800.0` tLOSE |
+| Item                             | Value                                                                |
+| -------------------------------- | -------------------------------------------------------------------- |
+| Network                          | Monad testnet (chainId 10143)                                        |
+| Deployer / sender                | `0x137068Ef43370AcE59dB28acFdf1F6130Ef74396`                         |
+| Test token (tLOSE)               | `0x5BdC5a585cDE36E3aD6BB072d4AF1436786BEbC3`                         |
+| LosersStaking                    | `0x26921Ac3EC29268F546Ad98E2f64953fA16481b7`                         |
+| FlowNFTDescriptor                | `0xcAadf473aC389585cFa8c955c496D00AF93E5e65`                         |
+| SablierFlow (genuine v1.1.0)     | `0x8A3De8a3B60509dA32C44feaa2f52905c2d08fF5`                         |
+| Flow deploy tx                   | `0x5a62e5847e0eedc7a9b45bccc57e3ba3ed32872fe4188810c3c06a941ee70b3d` |
+| LosersRewardStreamer             | `0xb7Be4D8c0ec89F83a517fdDD173Aa9ca887262f2`                         |
+| Create+deposit stream tx         | `0xfb426fab4779f8d7825c2f9bc515386a1a57f248843525b60e1099cd004eb4af` |
+| Stream id                        | `1`                                                                  |
+| setStreamId tx                   | `0xf7bcf6a6811b75ea7d41e93feb9229d7ee405a0edc34861b6a90b99d988e3be8` |
+| transferOwnership tx             | `0xdc7f81b32e5b8dedbb3a2ad007162a294ef176258614feffc3ecad29cdbb6df3` |
+| poke() tx                        | `0xa39b2e0420ded78d2a6e9f1ab6e007c5efc19176be11aa0afb385b2a1ead1955` |
+| Withdraw min fee (v1.1.0)        | `0` wei                                                              |
+| rewardPoolBalance before → after | `200.0` → `1100.0` tLOSE                                             |
+| Forwarded by poke() (simulated)  | `800.0` tLOSE                                                        |
 
 Block explorer: https://testnet.monadexplorer.com/tx/<hash>
 

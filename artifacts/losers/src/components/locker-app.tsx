@@ -56,7 +56,11 @@ function fmt(n: number, max = 4) {
 function usd(n: number) {
   if (!Number.isFinite(n)) return "$0";
   if (n > 0 && n < 0.01) return `$${n.toFixed(4)}`;
-  return n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 });
+  return n.toLocaleString("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 2,
+  });
 }
 
 function numToWei(value: number, decimals: number): bigint | null {
@@ -90,7 +94,9 @@ function CreateLockForm({ onConfirmed }: { onConfirmed: () => void }) {
   // typed (via the Confirm button or Enter), not live on every keystroke.
   const [confirmedAddress, setConfirmedAddress] = useState("");
   const [amount, setAmount] = useState("");
-  const [durationDays, setDurationDays] = useState<number>(LOCK_DURATIONS[1].days);
+  const [durationDays, setDurationDays] = useState<number>(
+    LOCK_DURATIONS[1].days,
+  );
 
   const tokenInfo = useLockTokenInfo(confirmedAddress);
   const tokenPrice = useTokenPrice(confirmedAddress);
@@ -101,8 +107,10 @@ function CreateLockForm({ onConfirmed }: { onConfirmed: () => void }) {
   const normalized = tokenAddress.trim();
   const validInput = ADDR_RE.test(normalized);
   const validAddr = ADDR_RE.test(confirmedAddress);
-  const isConfirmed = validAddr && normalized.toLowerCase() === confirmedAddress.toLowerCase();
-  const isLosersToken = validAddr && confirmedAddress.toLowerCase() === LOSERS_LOWER;
+  const isConfirmed =
+    validAddr && normalized.toLowerCase() === confirmedAddress.toLowerCase();
+  const isLosersToken =
+    validAddr && confirmedAddress.toLowerCase() === LOSERS_LOWER;
 
   const confirmAddress = () => {
     if (validInput) setConfirmedAddress(normalized);
@@ -110,12 +118,16 @@ function CreateLockForm({ onConfirmed }: { onConfirmed: () => void }) {
   const onAddressChange = (value: string) => {
     setTokenAddress(value);
     // Editing the address invalidates a prior confirmation; require re-confirm.
-    if (confirmedAddress && value.trim().toLowerCase() !== confirmedAddress.toLowerCase()) {
+    if (
+      confirmedAddress &&
+      value.trim().toLowerCase() !== confirmedAddress.toLowerCase()
+    ) {
       setConfirmedAddress("");
     }
   };
 
-  const tier = LOCK_DURATIONS.find((d) => d.days === durationDays) ?? LOCK_DURATIONS[1];
+  const tier =
+    LOCK_DURATIONS.find((d) => d.days === durationDays) ?? LOCK_DURATIONS[1];
 
   const amountNum = Number(amount);
   const amountWei = parseAmountWei(amount, tokenInfo.decimals);
@@ -140,7 +152,10 @@ function CreateLockForm({ onConfirmed }: { onConfirmed: () => void }) {
 
   const insufficientTokenBalance = (() => {
     if (!amountWei) return false;
-    if (isLosersToken) return feeWei ? tokenInfo.balanceWei < amountWei + feeWei : tokenInfo.balanceWei < amountWei;
+    if (isLosersToken)
+      return feeWei
+        ? tokenInfo.balanceWei < amountWei + feeWei
+        : tokenInfo.balanceWei < amountWei;
     return tokenInfo.balanceWei < amountWei;
   })();
   const insufficientLosersBalance =
@@ -167,13 +182,18 @@ function CreateLockForm({ onConfirmed }: { onConfirmed: () => void }) {
       : "createLock";
 
   const blockedReason = (() => {
-    if (!validAddr) return validInput ? "Confirm the token address" : "Enter a valid token address";
-    if (tokenInfo.isLoading || tokenPrice.isLoading || losersPrice.isLoading) return null;
+    if (!validAddr)
+      return validInput
+        ? "Confirm the token address"
+        : "Enter a valid token address";
+    if (tokenInfo.isLoading || tokenPrice.isLoading || losersPrice.isLoading)
+      return null;
     if (tokenPrice.unpriceable) return "unpriceable";
     if (!pricesReady) return "Fetching price…";
     if (!amountWei) return "Enter an amount";
     if (!feeWei) return "Amount too small to price";
-    if (insufficientTokenBalance) return `Not enough ${tokenInfo.symbol ?? "tokens"}`;
+    if (insufficientTokenBalance)
+      return `Not enough ${tokenInfo.symbol ?? "tokens"}`;
     if (insufficientLosersBalance) return "Not enough $LOSERS for the fee";
     return null;
   })();
@@ -195,12 +215,16 @@ function CreateLockForm({ onConfirmed }: { onConfirmed: () => void }) {
 
   const primaryLabel = (() => {
     if (actions.isBusy) {
-      if (actions.pending === "approveToken" || actions.pending === "approveLosers")
+      if (
+        actions.pending === "approveToken" ||
+        actions.pending === "approveLosers"
+      )
         return "Approving…";
       if (actions.pending === "createLock") return "Locking…";
       return "Working…";
     }
-    if (step === "approveToken") return `Approve ${tokenInfo.symbol ?? "token"}`;
+    if (step === "approveToken")
+      return `Approve ${tokenInfo.symbol ?? "token"}`;
     if (step === "approveLosers") return "Approve $LOSERS fee";
     return "Create lock";
   })();
@@ -238,30 +262,35 @@ function CreateLockForm({ onConfirmed }: { onConfirmed: () => void }) {
           {isConfirmed ? "Confirmed" : "Confirm"}
         </button>
       </div>
-      {validAddr && (tokenInfo.symbol || tokenPrice.symbol) && !tokenPrice.unpriceable && (
-        <div className="text-xs text-muted-foreground mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="text-foreground font-semibold">
-            {tokenInfo.symbol ?? tokenPrice.symbol}
-          </span>
-          {tokenPrice.priceUsd && (
-            <span>
-              {usd(tokenPrice.priceUsd)} <span className="text-muted-foreground/60">/ token</span>
+      {validAddr &&
+        (tokenInfo.symbol || tokenPrice.symbol) &&
+        !tokenPrice.unpriceable && (
+          <div className="text-xs text-muted-foreground mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="text-foreground font-semibold">
+              {tokenInfo.symbol ?? tokenPrice.symbol}
             </span>
-          )}
-          {tokenPrice.source && (
-            <span className="text-muted-foreground/60">via {tokenPrice.source}</span>
-          )}
-        </div>
-      )}
+            {tokenPrice.priceUsd && (
+              <span>
+                {usd(tokenPrice.priceUsd)}{" "}
+                <span className="text-muted-foreground/60">/ token</span>
+              </span>
+            )}
+            {tokenPrice.source && (
+              <span className="text-muted-foreground/60">
+                via {tokenPrice.source}
+              </span>
+            )}
+          </div>
+        )}
 
       {/* Unpriceable disclaimer */}
       {tokenPrice.unpriceable && (
         <div className="mb-3 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-xs text-destructive flex items-start gap-2">
           <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
           <span>
-            We can't find a market price for this token on DexScreener or nad.fun, so
-            we can't calculate the $LOSERS fee. Only tokens with a live market price
-            can be locked.
+            We can't find a market price for this token on DexScreener or
+            nad.fun, so we can't calculate the $LOSERS fee. Only tokens with a
+            live market price can be locked.
           </span>
         </div>
       )}
@@ -290,7 +319,9 @@ function CreateLockForm({ onConfirmed }: { onConfirmed: () => void }) {
       {isConnected && tokenInfo.valid && (
         <div className="text-xs text-muted-foreground mb-3">
           Balance: {fmt(tokenInfo.balance)} {tokenInfo.symbol ?? ""}
-          {usdValue > 0 && <span className="text-muted-foreground/60"> · {usd(usdValue)}</span>}
+          {usdValue > 0 && (
+            <span className="text-muted-foreground/60"> · {usd(usdValue)}</span>
+          )}
         </div>
       )}
 
@@ -311,7 +342,9 @@ function CreateLockForm({ onConfirmed }: { onConfirmed: () => void }) {
             }`}
           >
             <div className="text-sm font-bold">{d.days}d</div>
-            <div className="text-[10px] text-secondary font-semibold">{d.rewardLabel}</div>
+            <div className="text-[10px] text-secondary font-semibold">
+              {d.rewardLabel}
+            </div>
           </button>
         ))}
       </div>
@@ -320,18 +353,25 @@ function CreateLockForm({ onConfirmed }: { onConfirmed: () => void }) {
       <div className="rounded-xl border border-border bg-background/60 p-4 mb-4 space-y-2 text-sm">
         <div className="flex justify-between">
           <span className="text-muted-foreground">Locked value</span>
-          <span className="text-foreground font-semibold tabular-nums">{usd(usdValue)}</span>
+          <span className="text-foreground font-semibold tabular-nums">
+            {usd(usdValue)}
+          </span>
         </div>
         <div className="flex justify-between">
-          <span className="text-muted-foreground">Fee ({LOCK_FEE_BPS / 100}%)</span>
+          <span className="text-muted-foreground">
+            Fee ({LOCK_FEE_BPS / 100}%)
+          </span>
           <span className="text-foreground font-semibold tabular-nums">
             {feeLosers > 0 ? `${fmt(feeLosers)} $LOSERS` : "—"}
-            {feeUsd > 0 && <span className="text-muted-foreground/60"> ({usd(feeUsd)})</span>}
+            {feeUsd > 0 && (
+              <span className="text-muted-foreground/60"> ({usd(feeUsd)})</span>
+            )}
           </span>
         </div>
         <div className="flex justify-between">
           <span className="text-muted-foreground flex items-center gap-1.5">
-            <Gift className="w-3.5 h-3.5 text-secondary" /> Est. reward ({tier.rewardLabel})
+            <Gift className="w-3.5 h-3.5 text-secondary" /> Est. reward (
+            {tier.rewardLabel})
           </span>
           <span className="text-secondary font-semibold tabular-nums">
             {rewardLosers > 0 ? `${fmt(rewardLosers)} $LOSERS` : "—"}
@@ -372,8 +412,8 @@ function CreateLockForm({ onConfirmed }: { onConfirmed: () => void }) {
       )}
 
       <p className="text-[11px] text-muted-foreground/60 mt-3 leading-relaxed">
-        Prices are estimates from public market data and may move between now and
-        confirmation. Rewards are paid in $LOSERS at unlock, subject to the
+        Prices are estimates from public market data and may move between now
+        and confirmation. Rewards are paid in $LOSERS at unlock, subject to the
         available reward reserve.
       </p>
     </div>
@@ -387,7 +427,8 @@ function CreateLockForm({ onConfirmed }: { onConfirmed: () => void }) {
 function Countdown({ unlockTime }: { unlockTime: number }) {
   const now = Math.floor(Date.now() / 1000);
   const left = unlockTime - now;
-  if (left <= 0) return <span className="text-secondary font-semibold">Unlockable</span>;
+  if (left <= 0)
+    return <span className="text-secondary font-semibold">Unlockable</span>;
   const days = Math.floor(left / 86_400);
   const hours = Math.floor((left % 86_400) / 3_600);
   return (
@@ -429,11 +470,13 @@ function LockRow({
           <ExternalLink className="w-3 h-3 opacity-60" />
         </a>
       </td>
-      <td className="px-4 py-3 text-right tabular-nums text-foreground">{fmt(amount)}</td>
-      <td className="px-4 py-3 text-right tabular-nums text-secondary">{fmt(reward)}</td>
-      <td className="px-4 py-3 text-right">
-        {lock.durationDays}d
+      <td className="px-4 py-3 text-right tabular-nums text-foreground">
+        {fmt(amount)}
       </td>
+      <td className="px-4 py-3 text-right tabular-nums text-secondary">
+        {fmt(reward)}
+      </td>
+      <td className="px-4 py-3 text-right">{lock.durationDays}d</td>
       <td className="px-4 py-3 text-right">
         {lock.withdrawn ? (
           <span className="inline-flex items-center gap-1 text-muted-foreground">
@@ -509,7 +552,11 @@ function EditLockForm({
   const onFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0] ?? null;
     if (f && f.size > 5 * 1024 * 1024) {
-      toast({ title: "Image too large", description: "Max 5 MB.", variant: "destructive" });
+      toast({
+        title: "Image too large",
+        description: "Max 5 MB.",
+        variant: "destructive",
+      });
       return;
     }
     setFile(f);
@@ -549,11 +596,18 @@ function EditLockForm({
       });
 
       await queryClient.invalidateQueries({ queryKey: getGetLocksQueryKey() });
-      toast({ title: "Lock details saved", description: "Your lock is updated in the public directory." });
+      toast({
+        title: "Lock details saved",
+        description: "Your lock is updated in the public directory.",
+      });
       onClose();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Please try again.";
-      toast({ title: "Couldn't save details", description: msg.slice(0, 160), variant: "destructive" });
+      toast({
+        title: "Couldn't save details",
+        description: msg.slice(0, 160),
+        variant: "destructive",
+      });
     } finally {
       setSubmitting(false);
     }
@@ -565,15 +619,19 @@ function EditLockForm({
         <div className="text-xs uppercase tracking-widest text-primary flex items-center gap-2">
           <Pencil className="w-3.5 h-3.5" /> Lock #{lockId} — public details
         </div>
-        <button onClick={onClose} className="text-muted-foreground hover:text-foreground">
+        <button
+          onClick={onClose}
+          className="text-muted-foreground hover:text-foreground"
+        >
           <X className="w-4 h-4" />
         </button>
       </div>
 
       <p className="text-xs text-muted-foreground mb-4">
         These appear on the public{" "}
-        <span className="text-foreground font-semibold">Directory</span> so holders can
-        see what's locked. Saving requires a wallet signature (free, no gas).
+        <span className="text-foreground font-semibold">Directory</span> so
+        holders can see what's locked. Saving requires a wallet signature (free,
+        no gas).
       </p>
 
       <div className="grid grid-cols-1 sm:grid-cols-[120px_1fr] gap-4">
@@ -584,11 +642,17 @@ function EditLockForm({
           </label>
           <label className="group relative flex aspect-square w-full cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-dashed border-border bg-background hover:border-primary/40 transition-colors">
             {previewUrl ? (
-              <img src={previewUrl} alt="Lock preview" className="h-full w-full object-cover" />
+              <img
+                src={previewUrl}
+                alt="Lock preview"
+                className="h-full w-full object-cover"
+              />
             ) : (
               <div className="flex flex-col items-center gap-1 text-muted-foreground/60">
                 <ImagePlus className="w-6 h-6" />
-                <span className="text-[10px] uppercase tracking-widest">Upload</span>
+                <span className="text-[10px] uppercase tracking-widest">
+                  Upload
+                </span>
               </div>
             )}
             <input
@@ -647,8 +711,16 @@ function EditLockForm({
           disabled={busy}
           className="inline-flex items-center gap-1.5 text-xs font-bold px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
-          {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-          {isUploading ? "Uploading…" : submitting || updateMutation.isPending ? "Saving…" : "Save details"}
+          {busy ? (
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+          ) : (
+            <Save className="w-3.5 h-3.5" />
+          )}
+          {isUploading
+            ? "Uploading…"
+            : submitting || updateMutation.isPending
+              ? "Saving…"
+              : "Save details"}
         </button>
       </div>
     </div>
@@ -680,14 +752,25 @@ function YourLocks() {
 
   // Fetch decimals + symbol for each distinct locked token.
   const uniqueTokens = useMemo(
-    () => Array.from(new Set(locks.map((l) => l.token.toLowerCase()))) as string[],
+    () =>
+      Array.from(new Set(locks.map((l) => l.token.toLowerCase()))) as string[],
     [locks],
   );
   const metaReads = useReadContracts({
     allowFailure: true,
     contracts: uniqueTokens.flatMap((t) => [
-      { address: t as `0x${string}`, abi: erc20Abi, chainId: MAINNET_CHAIN_ID, functionName: "symbol" } as const,
-      { address: t as `0x${string}`, abi: erc20Abi, chainId: MAINNET_CHAIN_ID, functionName: "decimals" } as const,
+      {
+        address: t as `0x${string}`,
+        abi: erc20Abi,
+        chainId: MAINNET_CHAIN_ID,
+        functionName: "symbol",
+      } as const,
+      {
+        address: t as `0x${string}`,
+        abi: erc20Abi,
+        chainId: MAINNET_CHAIN_ID,
+        functionName: "decimals",
+      } as const,
     ]),
     query: { enabled: uniqueTokens.length > 0 },
   });
@@ -695,8 +778,10 @@ function YourLocks() {
   const metaByToken = useMemo(() => {
     const m = new Map<string, { symbol: string; decimals: number }>();
     uniqueTokens.forEach((t, i) => {
-      const symbol = (metaReads.data?.[i * 2]?.result as string | undefined) ?? "";
-      const decimals = (metaReads.data?.[i * 2 + 1]?.result as number | undefined) ?? 18;
+      const symbol =
+        (metaReads.data?.[i * 2]?.result as string | undefined) ?? "";
+      const decimals =
+        (metaReads.data?.[i * 2 + 1]?.result as number | undefined) ?? 18;
       m.set(t, { symbol, decimals });
     });
     return m;
@@ -732,17 +817,29 @@ function YourLocks() {
             </thead>
             <tbody>
               {locks.map((lock) => {
-                const metadata =
-                  metadataById.get(lock.id) ?? { name: "", description: "", imageUrl: null };
+                const metadata = metadataById.get(lock.id) ?? {
+                  name: "",
+                  description: "",
+                  imageUrl: null,
+                };
                 const hasDetails =
-                  !!metadata.name || !!metadata.description || !!metadata.imageUrl;
+                  !!metadata.name ||
+                  !!metadata.description ||
+                  !!metadata.imageUrl;
                 return (
                   <React.Fragment key={lock.id}>
                     <LockRow
                       lock={lock}
-                      meta={metaByToken.get(lock.token.toLowerCase()) ?? { symbol: "", decimals: 18 }}
+                      meta={
+                        metaByToken.get(lock.token.toLowerCase()) ?? {
+                          symbol: "",
+                          decimals: 18,
+                        }
+                      }
                       onUnlock={(id) => void actions.unlock(id)}
-                      onEdit={() => setEditingId(editingId === lock.id ? null : lock.id)}
+                      onEdit={() =>
+                        setEditingId(editingId === lock.id ? null : lock.id)
+                      }
                       editing={editingId === lock.id}
                       hasDetails={hasDetails}
                       busy={actions.isBusy}

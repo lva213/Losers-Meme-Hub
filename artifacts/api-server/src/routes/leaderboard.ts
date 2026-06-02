@@ -61,9 +61,15 @@ async function buildLeaderboard(): Promise<Leaderboard> {
   const staking = { address: STAKING_ADDRESS, abi: stakingReadAbi } as const;
 
   const [totalStaked, rewardRate, periodFinish] = await Promise.all([
-    withRpcLimit(() => publicClient.readContract({ ...staking, functionName: "totalStaked" })),
-    withRpcLimit(() => publicClient.readContract({ ...staking, functionName: "rewardRate" })),
-    withRpcLimit(() => publicClient.readContract({ ...staking, functionName: "periodFinish" })),
+    withRpcLimit(() =>
+      publicClient.readContract({ ...staking, functionName: "totalStaked" }),
+    ),
+    withRpcLimit(() =>
+      publicClient.readContract({ ...staking, functionName: "rewardRate" }),
+    ),
+    withRpcLimit(() =>
+      publicClient.readContract({ ...staking, functionName: "periodFinish" }),
+    ),
   ]);
 
   const balances = await readBalances(stakers.map((s) => s.address));
@@ -74,7 +80,9 @@ async function buildLeaderboard(): Promise<Leaderboard> {
   const ranked = stakers
     .map((s, i) => ({ address: s.address, balance: balances[i] ?? 0n }))
     .filter((s) => s.balance > 0n)
-    .sort((a, b) => (a.balance < b.balance ? 1 : a.balance > b.balance ? -1 : 0))
+    .sort((a, b) =>
+      a.balance < b.balance ? 1 : a.balance > b.balance ? -1 : 0,
+    )
     .slice(0, MAX_ENTRIES)
     .map((s, i) => {
       const dailyYieldWei = rewardsActive

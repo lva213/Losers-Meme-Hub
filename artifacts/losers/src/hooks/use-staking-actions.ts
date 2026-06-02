@@ -17,14 +17,19 @@ import {
 } from "@/lib/contracts";
 import { useToast } from "@/hooks/use-toast";
 
-type ActionKind = "approve" | "stake" | "startCooldown" | "withdraw" | "getReward";
+type ActionKind =
+  | "approve"
+  | "stake"
+  | "startCooldown"
+  | "withdraw"
+  | "getReward";
 
 const ACTION_LABEL: Record<ActionKind, { pending: string; ok: string }> = {
-  approve:       { pending: "Approval submitted",   ok: "Approval confirmed" },
-  stake:         { pending: "Stake submitted",      ok: "Stake confirmed" },
-  startCooldown: { pending: "Cooldown submitted",   ok: "Cooldown started" },
-  withdraw:      { pending: "Withdraw submitted",   ok: "Withdraw confirmed" },
-  getReward:     { pending: "Claim submitted",      ok: "Rewards claimed" },
+  approve: { pending: "Approval submitted", ok: "Approval confirmed" },
+  stake: { pending: "Stake submitted", ok: "Stake confirmed" },
+  startCooldown: { pending: "Cooldown submitted", ok: "Cooldown started" },
+  withdraw: { pending: "Withdraw submitted", ok: "Withdraw confirmed" },
+  getReward: { pending: "Claim submitted", ok: "Rewards claimed" },
 };
 
 // Monad mainnet
@@ -46,8 +51,12 @@ export function useStakingActions(onConfirmed?: () => void) {
   const lastSeenHash = useRef<`0x${string}` | undefined>(undefined);
 
   const { writeContractAsync, data: hash, reset } = useWriteContract();
-  const { isLoading: isConfirming, isSuccess, isError, error: receiptError } =
-    useWaitForTransactionReceipt({ hash });
+  const {
+    isLoading: isConfirming,
+    isSuccess,
+    isError,
+    error: receiptError,
+  } = useWaitForTransactionReceipt({ hash });
 
   // Surface settlement (success or revert) once per tx hash.
   useEffect(() => {
@@ -61,13 +70,23 @@ export function useStakingActions(onConfirmed?: () => void) {
     } else if (isError) {
       toast({
         title: "Transaction failed",
-        description: receiptError?.message?.slice(0, 160) ?? "Reverted on-chain.",
+        description:
+          receiptError?.message?.slice(0, 160) ?? "Reverted on-chain.",
         variant: "destructive",
       });
     }
     setPending(null);
     reset();
-  }, [hash, isSuccess, isError, receiptError, pending, toast, onConfirmed, reset]);
+  }, [
+    hash,
+    isSuccess,
+    isError,
+    receiptError,
+    pending,
+    toast,
+    onConfirmed,
+    reset,
+  ]);
 
   const ensureChain = useCallback(async () => {
     if (chainId === REQUIRED_CHAIN_ID) return true;
@@ -94,17 +113,29 @@ export function useStakingActions(onConfirmed?: () => void) {
       try {
         const s = String(amountTokens).trim();
         if (!s || !/^[0-9]*\.?[0-9]+$/.test(s)) {
-          toast({ title: "Invalid amount", description: "Enter a positive number.", variant: "destructive" });
+          toast({
+            title: "Invalid amount",
+            description: "Enter a positive number.",
+            variant: "destructive",
+          });
           return null;
         }
         const wei = parseUnits(s, TOKEN_DECIMALS);
         if (wei <= 0n) {
-          toast({ title: "Invalid amount", description: "Amount must be greater than zero.", variant: "destructive" });
+          toast({
+            title: "Invalid amount",
+            description: "Amount must be greater than zero.",
+            variant: "destructive",
+          });
           return null;
         }
         return wei;
       } catch {
-        toast({ title: "Invalid amount", description: "Too many decimals or unsupported format.", variant: "destructive" });
+        toast({
+          title: "Invalid amount",
+          description: "Too many decimals or unsupported format.",
+          variant: "destructive",
+        });
         return null;
       }
     },
@@ -129,7 +160,8 @@ export function useStakingActions(onConfirmed?: () => void) {
       if (pending !== null || isConfirming) {
         toast({
           title: "Transaction in progress",
-          description: "Wait for the current transaction to confirm before starting another.",
+          description:
+            "Wait for the current transaction to confirm before starting another.",
           variant: "destructive",
         });
         return;
@@ -140,10 +172,14 @@ export function useStakingActions(onConfirmed?: () => void) {
       setPending(kind);
       try {
         await writeContractAsync(writeArgs);
-        toast({ title: ACTION_LABEL[kind].pending, description: "Waiting for confirmation…" });
+        toast({
+          title: ACTION_LABEL[kind].pending,
+          description: "Waiting for confirmation…",
+        });
       } catch (err: unknown) {
         setPending(null);
-        const msg = err instanceof Error ? err.message : "Wallet rejected the request.";
+        const msg =
+          err instanceof Error ? err.message : "Wallet rejected the request.";
         toast({
           title: "Transaction not sent",
           description: msg.slice(0, 160),
@@ -237,8 +273,8 @@ export function useStakingActions(onConfirmed?: () => void) {
     withdraw,
     claim,
     switchToMonad,
-    pending,            // which kind of action is in flight, or null
-    isConfirming,       // wagmi's receipt-wait state
+    pending, // which kind of action is in flight, or null
+    isConfirming, // wagmi's receipt-wait state
     isBusy: pending !== null || isConfirming,
     onCorrectChain: chainId === REQUIRED_CHAIN_ID,
   };

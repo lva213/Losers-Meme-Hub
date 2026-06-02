@@ -26,10 +26,14 @@ describe("LosersRewardStreamer", () => {
     token = (await Token.deploy("Losers", "LOSE")) as unknown as MockERC20;
 
     const Staking = await ethers.getContractFactory("LosersStaking");
-    staking = (await Staking.deploy(await token.getAddress())) as unknown as LosersStaking;
+    staking = (await Staking.deploy(
+      await token.getAddress(),
+    )) as unknown as LosersStaking;
 
     const Flow = await ethers.getContractFactory("MockSablierFlow");
-    flow = (await Flow.deploy(await token.getAddress())) as unknown as MockSablierFlow;
+    flow = (await Flow.deploy(
+      await token.getAddress(),
+    )) as unknown as MockSablierFlow;
 
     const Streamer = await ethers.getContractFactory("LosersRewardStreamer");
     streamer = (await Streamer.deploy(
@@ -46,9 +50,13 @@ describe("LosersRewardStreamer", () => {
 
     // Seed the mock Flow with tokens it can stream out, and give a staker.
     await token.mint(team.address, PARSE("10000000"));
-    await token.connect(team).approve(await flow.getAddress(), ethers.MaxUint256);
+    await token
+      .connect(team)
+      .approve(await flow.getAddress(), ethers.MaxUint256);
     await token.connect(team).transfer(alice.address, PARSE("100000"));
-    await token.connect(alice).approve(await staking.getAddress(), ethers.MaxUint256);
+    await token
+      .connect(alice)
+      .approve(await staking.getAddress(), ethers.MaxUint256);
     await staking.connect(alice).stake(PARSE("10000"));
   });
 
@@ -85,7 +93,9 @@ describe("LosersRewardStreamer", () => {
       // Pool unchanged; the dust stays parked on the streamer for a later top-up.
       expect(await staking.rewardPoolBalance()).to.equal(poolBefore);
       expect(await staking.periodFinish()).to.equal(finishBefore);
-      expect(await token.balanceOf(await streamer.getAddress())).to.equal(PARSE("50"));
+      expect(await token.balanceOf(await streamer.getAddress())).to.equal(
+        PARSE("50"),
+      );
     });
 
     it("tolerates an empty stream without reverting", async () => {
@@ -97,23 +107,31 @@ describe("LosersRewardStreamer", () => {
 
     it("tolerates a reverting (paused) stream and still forwards parked balance", async () => {
       // Park some tokens directly on the streamer (e.g. a manual transfer).
-      await token.connect(team).transfer(await streamer.getAddress(), PARSE("300"));
+      await token
+        .connect(team)
+        .transfer(await streamer.getAddress(), PARSE("300"));
       await flow.setRevertOnWithdraw(true);
       await loadStream(PARSE("5000"));
 
       const poolBefore = await staking.rewardPoolBalance();
       await expect(streamer.connect(keeper).poke()).to.not.be.reverted;
       // Stream withdraw failed, but the parked 300 was still forwarded.
-      expect((await staking.rewardPoolBalance()) - poolBefore).to.equal(PARSE("300"));
+      expect((await staking.rewardPoolBalance()) - poolBefore).to.equal(
+        PARSE("300"),
+      );
     });
 
     it("forwards a manual deposit when no stream is configured", async () => {
       await streamer.connect(admin).setStreamId(0);
-      await token.connect(team).transfer(await streamer.getAddress(), PARSE("1000"));
+      await token
+        .connect(team)
+        .transfer(await streamer.getAddress(), PARSE("1000"));
 
       const poolBefore = await staking.rewardPoolBalance();
       await streamer.connect(keeper).poke();
-      expect((await staking.rewardPoolBalance()) - poolBefore).to.equal(PARSE("1000"));
+      expect((await staking.rewardPoolBalance()) - poolBefore).to.equal(
+        PARSE("1000"),
+      );
     });
 
     it("pays the Sablier withdraw fee from msg.value", async () => {
@@ -127,7 +145,9 @@ describe("LosersRewardStreamer", () => {
       // With value covering the fee, the pull + forward succeeds.
       const poolBefore = await staking.rewardPoolBalance();
       await streamer.connect(keeper).poke({ value: PARSE("0.01") });
-      expect((await staking.rewardPoolBalance()) - poolBefore).to.equal(PARSE("5000"));
+      expect((await staking.rewardPoolBalance()) - poolBefore).to.equal(
+        PARSE("5000"),
+      );
     });
   });
 
@@ -140,9 +160,9 @@ describe("LosersRewardStreamer", () => {
 
     it("bubbles up staking revert reasons through execOnStaking", async () => {
       const data = staking.interface.encodeFunctionData("setStakeFee", [1001]);
-      await expect(streamer.connect(admin).execOnStaking(data)).to.be.revertedWith(
-        "Max 10% fee",
-      );
+      await expect(
+        streamer.connect(admin).execOnStaking(data),
+      ).to.be.revertedWith("Max 10% fee");
     });
 
     it("hands staking ownership back to a normal wallet (escape hatch)", async () => {
@@ -166,40 +186,44 @@ describe("LosersRewardStreamer", () => {
         streamer.connect(outsider).transferStakingOwnership(outsider.address),
       ).to.be.reverted;
       const data = staking.interface.encodeFunctionData("setStakeFee", [0]);
-      await expect(streamer.connect(outsider).execOnStaking(data)).to.be.reverted;
+      await expect(streamer.connect(outsider).execOnStaking(data)).to.be
+        .reverted;
     });
 
     it("lets the admin rescue stray (non-reward) ERC-20 tokens", async () => {
       const Stray = await ethers.getContractFactory("MockERC20");
-      const stray = (await Stray.deploy("Stray", "STRY")) as unknown as MockERC20;
+      const stray = (await Stray.deploy(
+        "Stray",
+        "STRY",
+      )) as unknown as MockERC20;
       await stray.mint(await streamer.getAddress(), PARSE("10"));
 
-      await streamer.connect(admin).rescueERC20(
-        await stray.getAddress(),
-        team.address,
-        PARSE("10"),
-      );
+      await streamer
+        .connect(admin)
+        .rescueERC20(await stray.getAddress(), team.address, PARSE("10"));
       expect(await stray.balanceOf(team.address)).to.equal(PARSE("10"));
     });
 
     it("forbids rescuing the reward token, so funds can't be diverted", async () => {
       // Park reward tokens on the streamer (as a stream withdrawal or manual send would).
-      await token.connect(team).transfer(await streamer.getAddress(), PARSE("500"));
+      await token
+        .connect(team)
+        .transfer(await streamer.getAddress(), PARSE("500"));
 
       // Admin cannot pull the reward token out — it can only leave via poke().
       await expect(
-        streamer.connect(admin).rescueERC20(
-          await token.getAddress(),
-          admin.address,
-          PARSE("500"),
-        ),
+        streamer
+          .connect(admin)
+          .rescueERC20(await token.getAddress(), admin.address, PARSE("500")),
       ).to.be.revertedWith("Cannot rescue reward token");
 
       // The parked balance can still only flow into the staking reward pool.
       await streamer.connect(admin).setStreamId(0); // isolate the parked balance
       const poolBefore = await staking.rewardPoolBalance();
       await streamer.connect(keeper).poke();
-      expect((await staking.rewardPoolBalance()) - poolBefore).to.equal(PARSE("500"));
+      expect((await staking.rewardPoolBalance()) - poolBefore).to.equal(
+        PARSE("500"),
+      );
     });
   });
 });

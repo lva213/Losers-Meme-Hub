@@ -10,7 +10,10 @@ import { ethers, network } from "hardhat";
  *   STAKING_ADDRESS  - address of the deployed LosersStaking contract
  */
 async function main() {
-  const stakingAddress = resolveAddress("STAKING_ADDRESS", DEFAULT_STAKING_ADDRESS);
+  const stakingAddress = resolveAddress(
+    "STAKING_ADDRESS",
+    DEFAULT_STAKING_ADDRESS,
+  );
   const rawWei = process.env.MAX_STAKE_WEI?.trim();
   const raw = process.env.MAX_STAKE?.trim();
   let newCap: bigint;
@@ -19,18 +22,27 @@ async function main() {
   } else if (raw) {
     newCap = ethers.parseUnits(raw, 18);
   } else {
-    throw new Error("Set MAX_STAKE (human units, e.g. '1000000') or MAX_STAKE_WEI (raw wei, e.g. '1' to effectively disable).");
+    throw new Error(
+      "Set MAX_STAKE (human units, e.g. '1000000') or MAX_STAKE_WEI (raw wei, e.g. '1' to effectively disable).",
+    );
   }
   if (newCap <= 0n) throw new Error("Cap must be > 0 (contract rejects zero).");
 
   const [signer] = await ethers.getSigners();
-  if (!signer) throw new Error("No signer — set DEPLOYER_PRIVATE_KEY for this network.");
+  if (!signer)
+    throw new Error("No signer — set DEPLOYER_PRIVATE_KEY for this network.");
 
-  const staking = await ethers.getContractAt("LosersStaking", stakingAddress, signer);
+  const staking = await ethers.getContractAt(
+    "LosersStaking",
+    stakingAddress,
+    signer,
+  );
 
   const owner = await staking.owner();
   if (owner.toLowerCase() !== signer.address.toLowerCase()) {
-    throw new Error(`Signer ${signer.address} is NOT the staking owner (${owner}).`);
+    throw new Error(
+      `Signer ${signer.address} is NOT the staking owner (${owner}).`,
+    );
   }
 
   const currentCap = await staking.maxStakePerWallet();
@@ -50,7 +62,9 @@ async function main() {
   const tx = await staking.setMaxStakePerWallet(newCap);
   console.log(`  tx: ${tx.hash}`);
   const receipt = await tx.wait();
-  console.log(`  mined in block ${receipt?.blockNumber}, gas used: ${receipt?.gasUsed?.toString()}`);
+  console.log(
+    `  mined in block ${receipt?.blockNumber}, gas used: ${receipt?.gasUsed?.toString()}`,
+  );
 
   const after = await staking.maxStakePerWallet();
   console.log("=".repeat(64));

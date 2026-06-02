@@ -27,7 +27,10 @@ const isLive = !!LOCKER_ADDRESS;
 
 function compact(n: number) {
   if (!Number.isFinite(n)) return "0";
-  return n.toLocaleString("en-US", { notation: "compact", maximumFractionDigits: 1 });
+  return n.toLocaleString("en-US", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  });
 }
 const feePct = LOCK_FEE_BPS / 100;
 const rewardsPct = LOCK_FEE_REWARDS_BPS / 100;
@@ -59,8 +62,16 @@ const steps = [
 export default function Locker() {
   const stats = useLockerLiveStats();
   const liveStats = [
-    { label: "Total Locks", value: isLive ? compact(stats.locksCount) : "Soon", icon: Lock },
-    { label: "Active Locks", value: isLive ? compact(stats.activeLocks) : "Soon", icon: Clock },
+    {
+      label: "Total Locks",
+      value: isLive ? compact(stats.locksCount) : "Soon",
+      icon: Lock,
+    },
+    {
+      label: "Active Locks",
+      value: isLive ? compact(stats.activeLocks) : "Soon",
+      icon: Clock,
+    },
     {
       label: "$LOSERS Rewards Paid",
       value: isLive ? compact(stats.totalRewardsPaid) : "Soon",
@@ -81,10 +92,10 @@ export default function Locker() {
             Lock it. Prove it.
           </h1>
           <p className="text-muted-foreground text-base md:text-lg max-w-2xl">
-            The cheapest way for meme projects on Monad to time-lock their tokens
-            and prove they're not going anywhere. Lock any token for a fixed term,
-            pay a flat {feePct}% fee in $LOSERS, and earn $LOSERS rewards for the
-            whole lock.
+            The cheapest way for meme projects on Monad to time-lock their
+            tokens and prove they're not going anywhere. Lock any token for a
+            fixed term, pay a flat {feePct}% fee in $LOSERS, and earn $LOSERS
+            rewards for the whole lock.
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -92,10 +103,13 @@ export default function Locker() {
               href={isLive ? "#create" : undefined}
               aria-disabled={!isLive}
               className={`inline-flex items-center gap-2 bg-primary text-primary-foreground font-bold px-5 py-2.5 rounded-lg transition-colors ${
-                isLive ? "hover:bg-primary/90" : "opacity-50 cursor-not-allowed pointer-events-none"
+                isLive
+                  ? "hover:bg-primary/90"
+                  : "opacity-50 cursor-not-allowed pointer-events-none"
               }`}
             >
-              <Lock className="w-4 h-4" /> {isLive ? "Create a lock" : "Launching soon"}
+              <Lock className="w-4 h-4" />{" "}
+              {isLive ? "Create a lock" : "Launching soon"}
             </a>
             <Link
               href="/docs"
@@ -108,8 +122,8 @@ export default function Locker() {
           {!isLive && (
             <p className="mt-4 text-xs text-muted-foreground/80 flex items-center gap-2">
               <Sparkles className="w-3.5 h-3.5 text-secondary" />
-              The locking contract is being finalized — this page shows exactly how
-              it will work.
+              The locking contract is being finalized — this page shows exactly
+              how it will work.
             </p>
           )}
         </div>
@@ -119,11 +133,16 @@ export default function Locker() {
       <section className="px-4 md:px-8 py-6 border-b border-border/50">
         <div className="max-w-5xl mx-auto grid grid-cols-1 sm:grid-cols-3 gap-4">
           {liveStats.map((s) => (
-            <div key={s.label} className="bg-card border border-border rounded-lg px-5 py-4">
+            <div
+              key={s.label}
+              className="bg-card border border-border rounded-lg px-5 py-4"
+            >
               <div className="text-xs uppercase tracking-widest text-muted-foreground mb-1 flex items-center gap-2">
                 <s.icon className="w-3.5 h-3.5" /> {s.label}
               </div>
-              <div className="text-2xl font-black text-foreground">{s.value}</div>
+              <div className="text-2xl font-black text-foreground">
+                {s.value}
+              </div>
             </div>
           ))}
         </div>
@@ -137,8 +156,8 @@ export default function Locker() {
               Lock your tokens
             </h2>
             <p className="text-muted-foreground mb-8 max-w-2xl">
-              Pick a token, an amount, and a duration. We price it live and show your
-              exact $LOSERS fee before you confirm.
+              Pick a token, an amount, and a duration. We price it live and show
+              your exact $LOSERS fee before you confirm.
             </p>
             <LockerWidget />
           </div>
@@ -164,8 +183,12 @@ export default function Locker() {
                   {i + 1}
                 </div>
                 <step.icon className="w-7 h-7 text-primary mb-3" />
-                <h3 className="font-bold text-foreground mb-1.5">{step.title}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">{step.body}</p>
+                <h3 className="font-bold text-foreground mb-1.5">
+                  {step.title}
+                </h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  {step.body}
+                </p>
               </div>
             ))}
           </div>
@@ -180,9 +203,10 @@ export default function Locker() {
               One flat fee. Split fairly.
             </h2>
             <p className="text-muted-foreground mb-6 leading-relaxed">
-              You pay <span className="text-foreground font-bold">{feePct}%</span> of the
-              USD value you're locking — and you pay it in $LOSERS. That fee is split
-              straight down the middle to keep the ecosystem turning.
+              You pay{" "}
+              <span className="text-foreground font-bold">{feePct}%</span> of
+              the USD value you're locking — and you pay it in $LOSERS. That fee
+              is split straight down the middle to keep the ecosystem turning.
             </p>
             <ul className="space-y-3">
               <li className="flex items-start gap-3">
@@ -190,7 +214,9 @@ export default function Locker() {
                   <Gift className="w-4 h-4 text-secondary" />
                 </span>
                 <div>
-                  <div className="font-bold text-foreground">{rewardsPct}% → Rewards</div>
+                  <div className="font-bold text-foreground">
+                    {rewardsPct}% → Rewards
+                  </div>
                   <div className="text-sm text-muted-foreground">
                     Recycled to reward $LOSERS holders and lockers.
                   </div>
@@ -201,7 +227,9 @@ export default function Locker() {
                   <Users className="w-4 h-4 text-primary" />
                 </span>
                 <div>
-                  <div className="font-bold text-foreground">{teamPct}% → Team</div>
+                  <div className="font-bold text-foreground">
+                    {teamPct}% → Team
+                  </div>
                   <div className="text-sm text-muted-foreground">
                     Funds development and keeps the lights on.
                   </div>
@@ -215,14 +243,20 @@ export default function Locker() {
             <div className="text-xs uppercase tracking-widest text-muted-foreground mb-3">
               Fee on locked value
             </div>
-            <div className="text-4xl font-black text-foreground mb-4">{feePct}%</div>
+            <div className="text-4xl font-black text-foreground mb-4">
+              {feePct}%
+            </div>
             <div className="flex h-3 rounded-full overflow-hidden mb-2">
               <div className="bg-secondary w-1/2" />
               <div className="bg-primary w-1/2" />
             </div>
             <div className="flex justify-between text-xs text-muted-foreground mb-6">
-              <span className="text-secondary font-semibold">{rewardsPct}% rewards</span>
-              <span className="text-primary font-semibold">{teamPct}% team</span>
+              <span className="text-secondary font-semibold">
+                {rewardsPct}% rewards
+              </span>
+              <span className="text-primary font-semibold">
+                {teamPct}% team
+              </span>
             </div>
 
             <div className="border-t border-border/60 pt-4">
@@ -230,11 +264,12 @@ export default function Locker() {
                 Example
               </div>
               <p className="text-sm text-muted-foreground leading-relaxed">
-                Lock <span className="text-foreground font-semibold">$10,000</span> of
-                a token →{" "}
-                <span className="text-foreground font-semibold">$600</span> fee, paid in
-                $LOSERS (<span className="text-secondary">$300</span> rewards +{" "}
-                <span className="text-primary">$300</span> team).
+                Lock{" "}
+                <span className="text-foreground font-semibold">$10,000</span>{" "}
+                of a token →{" "}
+                <span className="text-foreground font-semibold">$600</span> fee,
+                paid in $LOSERS (<span className="text-secondary">$300</span>{" "}
+                rewards + <span className="text-primary">$300</span> team).
               </p>
             </div>
           </div>
@@ -256,8 +291,12 @@ export default function Locker() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-muted/30 text-muted-foreground uppercase text-xs tracking-widest">
-                  <th className="text-left font-semibold px-4 py-3">Lock duration</th>
-                  <th className="text-right font-semibold px-4 py-3">Reward multiplier</th>
+                  <th className="text-left font-semibold px-4 py-3">
+                    Lock duration
+                  </th>
+                  <th className="text-right font-semibold px-4 py-3">
+                    Reward multiplier
+                  </th>
                   <th className="text-right font-semibold px-4 py-3">
                     Reward on a $600 fee
                   </th>
@@ -278,9 +317,12 @@ export default function Locker() {
                     <td className="px-4 py-3 text-right tabular-nums text-secondary font-semibold">
                       <span className="inline-flex items-center gap-1 justify-end">
                         <TrendingUp className="w-3.5 h-3.5" />
-                        {(600 * (tier.rewardBps / 10_000)).toLocaleString("en-US", {
-                          maximumFractionDigits: 0,
-                        })}{" "}
+                        {(600 * (tier.rewardBps / 10_000)).toLocaleString(
+                          "en-US",
+                          {
+                            maximumFractionDigits: 0,
+                          },
+                        )}{" "}
                         $LOSERS
                       </span>
                     </td>
@@ -290,8 +332,8 @@ export default function Locker() {
             </table>
           </div>
           <p className="text-xs text-muted-foreground/70 mt-3">
-            Multipliers are set on-chain and may be adjusted. Reward payouts depend on
-            the available $LOSERS reward reserve.
+            Multipliers are set on-chain and may be adjusted. Reward payouts
+            depend on the available $LOSERS reward reserve.
           </p>
         </div>
       </section>
@@ -312,10 +354,13 @@ export default function Locker() {
               href={isLive ? "#create" : undefined}
               aria-disabled={!isLive}
               className={`inline-flex items-center gap-2 bg-primary text-primary-foreground font-bold px-6 py-3 rounded-lg transition-colors ${
-                isLive ? "hover:bg-primary/90" : "opacity-50 cursor-not-allowed pointer-events-none"
+                isLive
+                  ? "hover:bg-primary/90"
+                  : "opacity-50 cursor-not-allowed pointer-events-none"
               }`}
             >
-              <Lock className="w-4 h-4" /> {isLive ? "Create a lock" : "Launching soon"}
+              <Lock className="w-4 h-4" />{" "}
+              {isLive ? "Create a lock" : "Launching soon"}
             </a>
             <a
               href="https://t.me/+b7t2-IGR8oxjMjFh"

@@ -10,7 +10,11 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { useStakingStats } from "@/hooks/use-staking-stats";
 import { useStakingActions } from "@/hooks/use-staking-actions";
-import { TOKEN_DECIMALS, STREAMER_ADDRESS, sablierStreamUrlFor } from "@/lib/contracts";
+import {
+  TOKEN_DECIMALS,
+  STREAMER_ADDRESS,
+  sablierStreamUrlFor,
+} from "@/lib/contracts";
 import { useStreamStatus } from "@/hooks/use-stream-status";
 import {
   Lock,
@@ -40,7 +44,8 @@ const PREVIEW_TEAM_FEE_BPS = 50;
 const PREVIEW_COOLDOWN_SECONDS = 5 * 24 * 60 * 60;
 const PREVIEW_TVL = 142_069_000;
 const PREVIEW_REWARD_RATE_PER_SEC = 1.85;
-const PREVIEW_APR = ((PREVIEW_REWARD_RATE_PER_SEC * 365 * 24 * 60 * 60) / PREVIEW_TVL) * 100;
+const PREVIEW_APR =
+  ((PREVIEW_REWARD_RATE_PER_SEC * 365 * 24 * 60 * 60) / PREVIEW_TVL) * 100;
 const PREVIEW_STAKERS = 1337;
 
 // Scheduled staking launch: 12:00am Pacific on Fri May 29 2026 (07:00 UTC).
@@ -54,7 +59,10 @@ const LAUNCH_LABEL = "Tonight · 12:00am PT";
 type Tab = "stake" | "unstake";
 
 const fmt = (n: number, d = 2) =>
-  n.toLocaleString(undefined, { maximumFractionDigits: d, minimumFractionDigits: d > 4 ? 0 : 0 });
+  n.toLocaleString(undefined, {
+    maximumFractionDigits: d,
+    minimumFractionDigits: d > 4 ? 0 : 0,
+  });
 
 const fmtCountdown = (ms: number) => {
   if (ms <= 0) return "Ready";
@@ -71,7 +79,9 @@ const fmtCountdown = (ms: number) => {
 const fmtDays = (sec: number) => {
   if (sec <= 0) return "—";
   const days = sec / 86400;
-  return days >= 1 ? `${days % 1 === 0 ? days : days.toFixed(1)} days` : `${Math.round(sec / 3600)}h`;
+  return days >= 1
+    ? `${days % 1 === 0 ? days : days.toFixed(1)} days`
+    : `${Math.round(sec / 3600)}h`;
 };
 
 // HH:MM:SS (or Dd HH:MM:SS) countdown for the launch banner.
@@ -83,7 +93,9 @@ const fmtLaunchCountdown = (ms: number) => {
   const m = Math.floor((s % 3600) / 60);
   const sec = s % 60;
   const p = (n: number) => String(n).padStart(2, "0");
-  return d > 0 ? `${d}d ${p(h)}:${p(m)}:${p(sec)}` : `${p(h)}:${p(m)}:${p(sec)}`;
+  return d > 0
+    ? `${d}d ${p(h)}:${p(m)}:${p(sec)}`
+    : `${p(h)}:${p(m)}:${p(sec)}`;
 };
 
 export default function Stake() {
@@ -108,7 +120,9 @@ export default function Stake() {
       setInfiniteApprovalState(false);
       return;
     }
-    setInfiniteApprovalState(window.localStorage.getItem(approvalPrefKey) === "1");
+    setInfiniteApprovalState(
+      window.localStorage.getItem(approvalPrefKey) === "1",
+    );
   }, [approvalPrefKey]);
   const setInfiniteApproval = (v: boolean) => {
     setInfiniteApprovalState(v);
@@ -125,24 +139,32 @@ export default function Stake() {
   const [mockPendingRewards, setMockPendingRewards] = useState(0);
 
   // === Resolve effective values from chain (live) or mocks (preview) ===
-  const stakeFeeBps    = stats.isLive ? stats.stakeFeeBps      : PREVIEW_STAKE_FEE_BPS;
-  const withdrawFeeBps = stats.isLive ? stats.withdrawalFeeBps : PREVIEW_WITHDRAW_FEE_BPS;
-  const teamFeeBps     = stats.isLive ? stats.teamFeeBps       : PREVIEW_TEAM_FEE_BPS;
-  const cooldownSec    = stats.isLive ? stats.cooldownSeconds  : PREVIEW_COOLDOWN_SECONDS;
+  const stakeFeeBps = stats.isLive ? stats.stakeFeeBps : PREVIEW_STAKE_FEE_BPS;
+  const withdrawFeeBps = stats.isLive
+    ? stats.withdrawalFeeBps
+    : PREVIEW_WITHDRAW_FEE_BPS;
+  const teamFeeBps = stats.isLive ? stats.teamFeeBps : PREVIEW_TEAM_FEE_BPS;
+  const cooldownSec = stats.isLive
+    ? stats.cooldownSeconds
+    : PREVIEW_COOLDOWN_SECONDS;
 
-  const walletBalance  = stats.isLive ? stats.walletBalance : mockWalletBalance;
-  const stakedBalance  = stats.isLive ? stats.yourStake     : mockStakedBalance;
-  const cooldownAmount = stats.isLive ? stats.yourCooldown  : mockCooldownAmount;
-  const cooldownEndMs  = stats.isLive
-    ? (stats.cooldownEndSec > 0 ? stats.cooldownEndSec * 1000 : null)
+  const walletBalance = stats.isLive ? stats.walletBalance : mockWalletBalance;
+  const stakedBalance = stats.isLive ? stats.yourStake : mockStakedBalance;
+  const cooldownAmount = stats.isLive ? stats.yourCooldown : mockCooldownAmount;
+  const cooldownEndMs = stats.isLive
+    ? stats.cooldownEndSec > 0
+      ? stats.cooldownEndSec * 1000
+      : null
     : mockCooldownEnd;
   const pendingRewards = stats.isLive ? stats.earned : mockPendingRewards;
 
-  const displayTvl     = stats.isLive ? stats.tvl         : PREVIEW_TVL;
-  const displayApr     = stats.isLive ? stats.apr         : PREVIEW_APR;
+  const displayTvl = stats.isLive ? stats.tvl : PREVIEW_TVL;
+  const displayApr = stats.isLive ? stats.apr : PREVIEW_APR;
   const displayStakers = stats.isLive ? stats.stakerCount : PREVIEW_STAKERS;
   const effectiveRewardRate = stats.isLive
-    ? (displayTvl > 0 ? (displayTvl * displayApr) / 100 / (365 * 24 * 60 * 60) : 0)
+    ? displayTvl > 0
+      ? (displayTvl * displayApr) / 100 / (365 * 24 * 60 * 60)
+      : 0
     : PREVIEW_REWARD_RATE_PER_SEC;
 
   // Live tick — drives cooldown countdown + mock rewards accrual.
@@ -158,7 +180,8 @@ export default function Stake() {
   }, [mockStakedBalance, stats.isLive, effectiveRewardRate]);
 
   const cooldownRemainingMs = cooldownEndMs ? cooldownEndMs - now : 0;
-  const cooldownReady = cooldownEndMs !== null && cooldownRemainingMs <= 0 && cooldownAmount > 0;
+  const cooldownReady =
+    cooldownEndMs !== null && cooldownRemainingMs <= 0 && cooldownAmount > 0;
 
   const parsedAmount = parseFloat(amount) || 0;
 
@@ -178,17 +201,18 @@ export default function Stake() {
   // can silently overshoot by a few wei and revert.
   const PREVIEW_CAP_WEI = 1_000_000n * 10n ** BigInt(TOKEN_DECIMALS);
   const maxStakePerWallet = stats.isLive ? stats.maxStakePerWallet : 1_000_000;
-  const maxStakePerWalletWei = stats.isLive ? stats.maxStakePerWalletWei : PREVIEW_CAP_WEI;
-  const yourStakeWei    = stats.isLive ? stats.yourStakeWei    : 0n;
+  const maxStakePerWalletWei = stats.isLive
+    ? stats.maxStakePerWalletWei
+    : PREVIEW_CAP_WEI;
+  const yourStakeWei = stats.isLive ? stats.yourStakeWei : 0n;
   const yourCooldownWei = stats.isLive ? stats.yourCooldownWei : 0n;
   const walletBalanceWei = stats.isLive
     ? stats.walletBalanceWei
     : parseUnits(String(mockWalletBalance), TOKEN_DECIMALS);
   const stakeFeeBpsBn = BigInt(stakeFeeBps);
   const usedCapWei = yourStakeWei + yourCooldownWei;
-  const remainingCapWei = maxStakePerWalletWei > usedCapWei
-    ? maxStakePerWalletWei - usedCapWei
-    : 0n;
+  const remainingCapWei =
+    maxStakePerWalletWei > usedCapWei ? maxStakePerWalletWei - usedCapWei : 0n;
   // Owner can "pause" new stakes by setting the on-chain cap below MIN_STAKE
   // (1 $LOSERS). When that happens, all stake() calls revert at the contract
   // level — surface that here so users see a clear paused banner instead of
@@ -201,12 +225,16 @@ export default function Stake() {
   // Net the contract would credit after stake fee, in wei. Matches Solidity:
   //   fee = (amount * feeBps) / 10000  (floor)
   //   net = amount - fee
-  const projectedNetWei = parsedAmountWei - (parsedAmountWei * stakeFeeBpsBn) / 10_000n;
+  const projectedNetWei =
+    parsedAmountWei - (parsedAmountWei * stakeFeeBpsBn) / 10_000n;
   const exceedsCap = tab === "stake" && projectedNetWei > remainingCapWei;
   // Human-readable remaining cap for display only.
   const remainingCap = Number(remainingCapWei) / 10 ** TOKEN_DECIMALS;
   const needsApproval =
-    stats.isLive && tab === "stake" && parsedAmountWei > 0n && stats.allowance < parsedAmountWei;
+    stats.isLive &&
+    tab === "stake" &&
+    parsedAmountWei > 0n &&
+    stats.allowance < parsedAmountWei;
 
   // Fee previews
   const stakePreview = useMemo(() => {
@@ -232,7 +260,10 @@ export default function Stake() {
     if (parsedAmount <= 0) return;
     if (tab === "stake") {
       if (parsedAmount > walletBalance) {
-        toast({ title: "Insufficient $LOSERS balance", variant: "destructive" });
+        toast({
+          title: "Insufficient $LOSERS balance",
+          variant: "destructive",
+        });
         return;
       }
       if (exceedsCap) {
@@ -262,7 +293,10 @@ export default function Stake() {
       }
     } else {
       if (parsedAmount > stakedBalance) {
-        toast({ title: "Cannot unstake more than you've staked", variant: "destructive" });
+        toast({
+          title: "Cannot unstake more than you've staked",
+          variant: "destructive",
+        });
         return;
       }
       if (stats.isLive) {
@@ -289,7 +323,10 @@ export default function Stake() {
       setMockWalletBalance((b) => b + withdrawPreview.net);
       setMockCooldownAmount(0);
       setMockCooldownEnd(null);
-      toast({ title: "Paper hands (preview)", description: `Received ${fmt(withdrawPreview.net)} $LOSERS.` });
+      toast({
+        title: "Paper hands (preview)",
+        description: `Received ${fmt(withdrawPreview.net)} $LOSERS.`,
+      });
     }
   };
 
@@ -300,7 +337,10 @@ export default function Stake() {
     } else {
       setMockWalletBalance((b) => b + pendingRewards);
       setMockPendingRewards(0);
-      toast({ title: "Cope claimed (preview)", description: `${fmt(pendingRewards, 4)} $LOSERS.` });
+      toast({
+        title: "Cope claimed (preview)",
+        description: `${fmt(pendingRewards, 4)} $LOSERS.`,
+      });
     }
   };
 
@@ -308,19 +348,23 @@ export default function Stake() {
     if (tab === "stake") {
       // Integer/wei math only — matches on-chain rounding so MAX lands exactly
       // at the cap without risking a revert from off-by-one wei drift.
-      if (remainingCapWei === 0n) { setAmount("0"); return; }
+      if (remainingCapWei === 0n) {
+        setAmount("0");
+        return;
+      }
       const denom = 10_000n - stakeFeeBpsBn;
-      let safeGrossWei = denom > 0n
-        ? (remainingCapWei * 10_000n) / denom
-        : remainingCapWei;
+      let safeGrossWei =
+        denom > 0n ? (remainingCapWei * 10_000n) / denom : remainingCapWei;
       // Ceil-style adjust: ensure floor(gross * fee / 10000) leaves net <= cap.
       while (
         safeGrossWei > 0n &&
-        safeGrossWei - (safeGrossWei * stakeFeeBpsBn) / 10_000n > remainingCapWei
+        safeGrossWei - (safeGrossWei * stakeFeeBpsBn) / 10_000n >
+          remainingCapWei
       ) {
         safeGrossWei -= 1n;
       }
-      const grossWei = safeGrossWei < walletBalanceWei ? safeGrossWei : walletBalanceWei;
+      const grossWei =
+        safeGrossWei < walletBalanceWei ? safeGrossWei : walletBalanceWei;
       setAmount(grossWei > 0n ? formatUnits(grossWei, TOKEN_DECIMALS) : "0");
     } else {
       setAmount(String(stakedBalance));
@@ -347,7 +391,10 @@ export default function Stake() {
       primaryLabel = "Staking paused";
     } else if (needsApproval) {
       const verb = primaryActiveBusy ? "Approving…" : "Approve $LOSERS";
-      primaryLabel = infiniteApproval && !primaryActiveBusy ? "Approve $LOSERS (once)" : verb;
+      primaryLabel =
+        infiniteApproval && !primaryActiveBusy
+          ? "Approve $LOSERS (once)"
+          : verb;
     } else primaryLabel = primaryActiveBusy ? "Staking…" : "Stake $LOSERS";
   } else {
     primaryLabel = primaryActiveBusy ? "Starting cooldown…" : "Start Cooldown";
@@ -375,7 +422,8 @@ export default function Stake() {
               </span>
             </h1>
             <p className="font-mono text-muted-foreground text-sm md:text-base">
-              Lock your bags. Earn yield from every other loser's deposits and exits.
+              Lock your bags. Earn yield from every other loser's deposits and
+              exits.
             </p>
           </div>
 
@@ -385,14 +433,21 @@ export default function Stake() {
               {
                 icon: Lock,
                 label: "TVL",
-                value: displayTvl >= 1_000_000 ? `${fmt(displayTvl / 1_000_000, 2)}M` : fmt(displayTvl, 0),
+                value:
+                  displayTvl >= 1_000_000
+                    ? `${fmt(displayTvl / 1_000_000, 2)}M`
+                    : fmt(displayTvl, 0),
                 sub: stats.isLive ? "$LOSERS · on-chain" : "$LOSERS · preview",
               },
               {
                 icon: TrendingUp,
                 label: "APR",
                 value: `${displayApr.toFixed(2)}%`,
-                sub: stats.isLive ? (displayApr > 0 ? "live rate" : "no active rewards") : "preview",
+                sub: stats.isLive
+                  ? displayApr > 0
+                    ? "live rate"
+                    : "no active rewards"
+                  : "preview",
                 accent: "secondary",
               },
               {
@@ -407,25 +462,42 @@ export default function Stake() {
                 // Total committed = active stake + funds in cooldown. The
                 // contract tracks them separately but from a user's POV their
                 // bag in the protocol is the sum of both.
-                value: fmt(stakedBalance + cooldownAmount, stakedBalance + cooldownAmount < 1 && stakedBalance + cooldownAmount > 0 ? 4 : 0),
+                value: fmt(
+                  stakedBalance + cooldownAmount,
+                  stakedBalance + cooldownAmount < 1 &&
+                    stakedBalance + cooldownAmount > 0
+                    ? 4
+                    : 0,
+                ),
                 sub: !connected
                   ? "connect wallet"
                   : cooldownAmount > 0
                     ? `${fmt(stakedBalance, 2)} active · ${fmt(cooldownAmount, 2)} cooling`
-                    : stats.isLive ? "$LOSERS · live" : "$LOSERS",
+                    : stats.isLive
+                      ? "$LOSERS · live"
+                      : "$LOSERS",
                 accent: "primary",
               },
             ].map((s) => (
-              <Card key={s.label} className="bg-card/60 border-border backdrop-blur">
+              <Card
+                key={s.label}
+                className="bg-card/60 border-border backdrop-blur"
+              >
                 <CardContent className="p-4 md:p-5">
                   <div className="flex items-center gap-2 text-muted-foreground mb-2">
                     <s.icon className="w-4 h-4" />
-                    <span className="font-mono text-xs uppercase tracking-wider">{s.label}</span>
+                    <span className="font-mono text-xs uppercase tracking-wider">
+                      {s.label}
+                    </span>
                   </div>
-                  <div className={`text-xl md:text-2xl font-bold ${s.accent === "secondary" ? "text-secondary" : s.accent === "primary" ? "text-primary" : ""}`}>
+                  <div
+                    className={`text-xl md:text-2xl font-bold ${s.accent === "secondary" ? "text-secondary" : s.accent === "primary" ? "text-primary" : ""}`}
+                  >
                     {s.value}
                   </div>
-                  <div className="font-mono text-xs text-muted-foreground/70 mt-0.5">{s.sub}</div>
+                  <div className="font-mono text-xs text-muted-foreground/70 mt-0.5">
+                    {s.sub}
+                  </div>
                 </CardContent>
               </Card>
             ))}
@@ -440,10 +512,18 @@ export default function Stake() {
             <div className="hidden lg:flex col-span-2 justify-center pt-12 sticky top-32">
               <motion.div
                 animate={{ y: [0, -10, 0], rotate: [-2, 2, -2] }}
-                transition={{ repeat: Infinity, duration: 5, ease: "easeInOut" }}
+                transition={{
+                  repeat: Infinity,
+                  duration: 5,
+                  ease: "easeInOut",
+                }}
                 className="relative"
               >
-                <img src={mascotGuy} alt="loser guy" className="w-full max-w-[180px] drop-shadow-[0_10px_30px_rgba(139,92,246,0.25)]" />
+                <img
+                  src={mascotGuy}
+                  alt="loser guy"
+                  className="w-full max-w-[180px] drop-shadow-[0_10px_30px_rgba(139,92,246,0.25)]"
+                />
                 <div className="absolute -top-1 -right-1 bg-primary text-primary-foreground rounded-full px-2 py-1 text-[10px] font-bold uppercase rotate-[-8deg] shadow-lg">
                   hodl
                 </div>
@@ -457,7 +537,9 @@ export default function Stake() {
                   <Flame className="w-6 h-6 text-secondary flex-shrink-0 mt-0.5" />
                   <div className="space-y-2 w-full">
                     <div className="font-black uppercase tracking-wide text-secondary text-sm">
-                      {beforeLaunch ? "Staking goes live soon" : "Launching — finalizing on-chain"}
+                      {beforeLaunch
+                        ? "Staking goes live soon"
+                        : "Launching — finalizing on-chain"}
                     </div>
                     {beforeLaunch && (
                       <div className="flex items-baseline gap-3 flex-wrap">
@@ -471,14 +553,23 @@ export default function Stake() {
                     )}
                     <p className="font-mono text-sm text-foreground/90 leading-relaxed">
                       {beforeLaunch ? (
-                        <>New stakes open at <b>{LAUNCH_LABEL}</b>, right after the 104M $LOSERS burn.</>
+                        <>
+                          New stakes open at <b>{LAUNCH_LABEL}</b>, right after
+                          the 104M $LOSERS burn.
+                        </>
                       ) : (
-                        <>The burn is done and staking is opening now — give it a moment to confirm on-chain.</>
+                        <>
+                          The burn is done and staking is opening now — give it
+                          a moment to confirm on-chain.
+                        </>
                       )}{" "}
-                      Existing stakers are unaffected — you can still <b>unstake</b>, <b>claim rewards</b>, and <b>withdraw</b> normally.
+                      Existing stakers are unaffected — you can still{" "}
+                      <b>unstake</b>, <b>claim rewards</b>, and <b>withdraw</b>{" "}
+                      normally.
                     </p>
                     <p className="font-mono text-[11px] text-muted-foreground/80 uppercase tracking-wider">
-                      Rewards keep streaming to current stakers while staking is paused.
+                      Rewards keep streaming to current stakers while staking is
+                      paused.
                     </p>
                   </div>
                 </div>
@@ -486,10 +577,22 @@ export default function Stake() {
               <Card className="bg-card border-border shadow-xl overflow-hidden">
                 <CardHeader className="border-b border-border/50 pb-0 px-6">
                   <div className="flex gap-6">
-                    <TabButton active={tab === "stake"} onClick={() => { setTab("stake"); setAmount(""); }}>
+                    <TabButton
+                      active={tab === "stake"}
+                      onClick={() => {
+                        setTab("stake");
+                        setAmount("");
+                      }}
+                    >
                       Stake
                     </TabButton>
-                    <TabButton active={tab === "unstake"} onClick={() => { setTab("unstake"); setAmount(""); }}>
+                    <TabButton
+                      active={tab === "unstake"}
+                      onClick={() => {
+                        setTab("unstake");
+                        setAmount("");
+                      }}
+                    >
                       Unstake
                     </TabButton>
                   </div>
@@ -501,7 +604,10 @@ export default function Stake() {
                       <span>
                         {tab === "stake" ? "Wallet:" : "Available to unstake:"}{" "}
                         <span className="text-foreground">
-                          {fmt(tab === "stake" ? walletBalance : stakedBalance, 2)}
+                          {fmt(
+                            tab === "stake" ? walletBalance : stakedBalance,
+                            2,
+                          )}
                         </span>{" "}
                         $LOSERS
                       </span>
@@ -509,7 +615,11 @@ export default function Stake() {
                     {tab === "unstake" && cooldownAmount > 0 && (
                       <div className="flex justify-end font-mono text-[10px] text-muted-foreground/80 uppercase tracking-wider">
                         <span>
-                          + <span className="text-foreground">{fmt(cooldownAmount, 2)}</span> already cooling down
+                          +{" "}
+                          <span className="text-foreground">
+                            {fmt(cooldownAmount, 2)}
+                          </span>{" "}
+                          already cooling down
                         </span>
                       </div>
                     )}
@@ -518,7 +628,13 @@ export default function Stake() {
                         <span>Max per wallet: {fmt(maxStakePerWallet, 0)}</span>
                         <span className={exceedsCap ? "text-destructive" : ""}>
                           Remaining cap:{" "}
-                          <span className={exceedsCap ? "text-destructive font-bold" : "text-foreground"}>
+                          <span
+                            className={
+                              exceedsCap
+                                ? "text-destructive font-bold"
+                                : "text-foreground"
+                            }
+                          >
                             {fmt(remainingCap, 2)}
                           </span>{" "}
                           $LOSERS
@@ -552,7 +668,11 @@ export default function Stake() {
                           hint="recycled to rewards"
                         />
                         <Divider />
-                        <FeeRow label="You will stake" value={`${fmt(stakePreview.net, 2)} $LOSERS`} highlight />
+                        <FeeRow
+                          label="You will stake"
+                          value={`${fmt(stakePreview.net, 2)} $LOSERS`}
+                          highlight
+                        />
                         <FeeRow
                           label="Est. daily yield"
                           value={`${fmt((stakePreview.net * displayApr) / 100 / 365, 2)} $LOSERS`}
@@ -561,14 +681,22 @@ export default function Stake() {
                       </>
                     ) : (
                       <>
-                        <FeeRow label="Cooldown period" value={fmtDays(cooldownSec)} hint="time-locked before withdraw" />
+                        <FeeRow
+                          label="Cooldown period"
+                          value={fmtDays(cooldownSec)}
+                          hint="time-locked before withdraw"
+                        />
                         <FeeRow
                           label="Withdraw fee"
                           value={`${((withdrawFeeBps + teamFeeBps) / 100).toFixed(2)}% total`}
                           hint={`${(withdrawFeeBps / 100).toFixed(2)}% → rewards · ${(teamFeeBps / 100).toFixed(2)}% → team`}
                         />
                         <Divider />
-                        <FeeRow label="You will receive (after cooldown)" value={`${fmt(unstakePreviewNet, 2)} $LOSERS`} highlight />
+                        <FeeRow
+                          label="You will receive (after cooldown)"
+                          value={`${fmt(unstakePreviewNet, 2)} $LOSERS`}
+                          highlight
+                        />
                       </>
                     )}
                   </div>
@@ -600,7 +728,9 @@ export default function Stake() {
                           <input
                             type="checkbox"
                             checked={infiniteApproval}
-                            onChange={(e) => setInfiniteApproval(e.target.checked)}
+                            onChange={(e) =>
+                              setInfiniteApproval(e.target.checked)
+                            }
                             className="mt-0.5 w-4 h-4 rounded border-border bg-background accent-primary cursor-pointer shrink-0"
                           />
                           <div className="min-w-0">
@@ -620,9 +750,13 @@ export default function Stake() {
                         disabled={primaryDisabled}
                         className="w-full h-14 bg-primary text-primary-foreground font-bold text-lg rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2 shadow-[0_0_15px_rgba(139,92,246,0.25)] hover:shadow-[0_0_25px_rgba(139,92,246,0.45)]"
                       >
-                        {primaryActiveBusy ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
+                        {primaryActiveBusy ? (
+                          <Loader2 className="w-5 h-5 animate-spin" />
+                        ) : null}
                         {primaryLabel}
-                        {!primaryActiveBusy && <ArrowRight className="w-5 h-5" />}
+                        {!primaryActiveBusy && (
+                          <ArrowRight className="w-5 h-5" />
+                        )}
                       </button>
                     </>
                   )}
@@ -639,19 +773,32 @@ export default function Stake() {
                   >
                     <Card className="bg-card border-2 border-primary/40 shadow-[0_0_25px_rgba(139,92,246,0.15)]">
                       <CardContent className="p-6 flex flex-col md:flex-row items-start md:items-center gap-5">
-                        <div className={`p-3 rounded-xl ${cooldownReady ? "bg-secondary/20 text-secondary" : "bg-primary/20 text-primary"}`}>
-                          {cooldownReady ? <Sparkles className="w-7 h-7" /> : <Hourglass className="w-7 h-7" />}
+                        <div
+                          className={`p-3 rounded-xl ${cooldownReady ? "bg-secondary/20 text-secondary" : "bg-primary/20 text-primary"}`}
+                        >
+                          {cooldownReady ? (
+                            <Sparkles className="w-7 h-7" />
+                          ) : (
+                            <Hourglass className="w-7 h-7" />
+                          )}
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="font-mono text-xs uppercase text-muted-foreground tracking-wider mb-1">
-                            {cooldownReady ? "Cooldown complete" : "Cooldown in progress"}
+                            {cooldownReady
+                              ? "Cooldown complete"
+                              : "Cooldown in progress"}
                           </div>
                           <div className="text-xl md:text-2xl font-bold truncate">
-                            {fmt(cooldownAmount, 2)} <span className="text-muted-foreground text-base">$LOSERS</span>
+                            {fmt(cooldownAmount, 2)}{" "}
+                            <span className="text-muted-foreground text-base">
+                              $LOSERS
+                            </span>
                           </div>
                           <div className="font-mono text-sm text-muted-foreground mt-1 flex items-center gap-1.5">
                             <Clock className="w-3.5 h-3.5" />
-                            {cooldownReady ? "Ready to withdraw" : `Unlocks in ${fmtCountdown(cooldownRemainingMs)}`}
+                            {cooldownReady
+                              ? "Ready to withdraw"
+                              : `Unlocks in ${fmtCountdown(cooldownRemainingMs)}`}
                           </div>
                         </div>
                         <button
@@ -659,12 +806,14 @@ export default function Stake() {
                           disabled={!cooldownReady || sideActionsDisabled}
                           className="w-full md:w-auto h-12 px-6 bg-secondary text-secondary-foreground font-bold rounded-lg hover:bg-secondary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors whitespace-nowrap flex items-center justify-center gap-2"
                         >
-                          {withdrawActiveBusy && <Loader2 className="w-4 h-4 animate-spin" />}
+                          {withdrawActiveBusy && (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          )}
                           {withdrawActiveBusy
                             ? "Withdrawing…"
                             : cooldownReady
-                            ? `Withdraw ${fmt(withdrawPreview.net, 0)}`
-                            : "Locked"}
+                              ? `Withdraw ${fmt(withdrawPreview.net, 0)}`
+                              : "Locked"}
                         </button>
                       </CardContent>
                     </Card>
@@ -678,10 +827,19 @@ export default function Stake() {
               <div className="hidden lg:flex justify-center pt-12">
                 <motion.div
                   animate={{ y: [0, -10, 0], rotate: [2, -2, 2] }}
-                  transition={{ repeat: Infinity, duration: 5.5, ease: "easeInOut", delay: 0.5 }}
+                  transition={{
+                    repeat: Infinity,
+                    duration: 5.5,
+                    ease: "easeInOut",
+                    delay: 0.5,
+                  }}
                   className="relative"
                 >
-                  <img src={mascotGirl} alt="loser girl" className="w-full max-w-[180px] drop-shadow-[0_10px_30px_rgba(139,92,246,0.25)]" />
+                  <img
+                    src={mascotGirl}
+                    alt="loser girl"
+                    className="w-full max-w-[180px] drop-shadow-[0_10px_30px_rgba(139,92,246,0.25)]"
+                  />
                   <div className="absolute -top-1 -left-1 bg-secondary text-secondary-foreground rounded-full px-2 py-1 text-[10px] font-bold uppercase rotate-[8deg] shadow-lg">
                     cope
                   </div>
@@ -701,9 +859,20 @@ export default function Stake() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-5">
-                <PositionRow label="Wallet balance" value={fmt(walletBalance, 2)} />
-                <PositionRow label="Active stake" value={fmt(stakedBalance, 2)} accent="primary" />
-                <PositionRow label="In cooldown" value={fmt(cooldownAmount, 2)} muted={cooldownAmount === 0} />
+                <PositionRow
+                  label="Wallet balance"
+                  value={fmt(walletBalance, 2)}
+                />
+                <PositionRow
+                  label="Active stake"
+                  value={fmt(stakedBalance, 2)}
+                  accent="primary"
+                />
+                <PositionRow
+                  label="In cooldown"
+                  value={fmt(cooldownAmount, 2)}
+                  muted={cooldownAmount === 0}
+                />
               </CardContent>
             </Card>
 
@@ -736,7 +905,9 @@ export default function Stake() {
                   disabled={pendingRewards <= 0 || sideActionsDisabled}
                   className="w-full h-12 bg-secondary text-secondary-foreground font-bold rounded-lg hover:bg-secondary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
                 >
-                  {claimActiveBusy && <Loader2 className="w-4 h-4 animate-spin" />}
+                  {claimActiveBusy && (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  )}
                   {claimActiveBusy ? "Claiming…" : "Claim Rewards"}
                 </button>
               </CardContent>
@@ -748,11 +919,26 @@ export default function Stake() {
             <Info className="w-5 h-5 text-primary shrink-0 mt-0.5" />
             <div className="space-y-1.5">
               <p>
-                <span className="text-foreground font-semibold">{(stakeFeeBps / 100).toFixed(2)}% stake fee</span> and{" "}
-                <span className="text-foreground font-semibold">{(withdrawFeeBps / 100).toFixed(2)}% withdraw fee</span> recycle directly into the reward pool — every loser who enters or exits feeds the rest of the room.
+                <span className="text-foreground font-semibold">
+                  {(stakeFeeBps / 100).toFixed(2)}% stake fee
+                </span>{" "}
+                and{" "}
+                <span className="text-foreground font-semibold">
+                  {(withdrawFeeBps / 100).toFixed(2)}% withdraw fee
+                </span>{" "}
+                recycle directly into the reward pool — every loser who enters
+                or exits feeds the rest of the room.
               </p>
               <p>
-                A <span className="text-foreground font-semibold">{fmtDays(cooldownSec)} cooldown</span> separates "I want out" from "I'm out". A <span className="text-foreground font-semibold">{(teamFeeBps / 100).toFixed(2)}% team fee</span> on withdrawals keeps the lights on.
+                A{" "}
+                <span className="text-foreground font-semibold">
+                  {fmtDays(cooldownSec)} cooldown
+                </span>{" "}
+                separates "I want out" from "I'm out". A{" "}
+                <span className="text-foreground font-semibold">
+                  {(teamFeeBps / 100).toFixed(2)}% team fee
+                </span>{" "}
+                on withdrawals keeps the lights on.
               </p>
             </div>
           </div>
@@ -772,11 +958,18 @@ export default function Stake() {
 
 // --- Small presentational helpers ---
 
-function RewardPoolStrip({ stats }: { stats: ReturnType<typeof useStakingStats> }) {
+function RewardPoolStrip({
+  stats,
+}: {
+  stats: ReturnType<typeof useStakingStats>;
+}) {
   // Re-render every second so the countdown ticks.
   const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
   useEffect(() => {
-    const id = window.setInterval(() => setNow(Math.floor(Date.now() / 1000)), 1000);
+    const id = window.setInterval(
+      () => setNow(Math.floor(Date.now() / 1000)),
+      1000,
+    );
     return () => window.clearInterval(id);
   }, []);
 
@@ -784,7 +977,7 @@ function RewardPoolStrip({ stats }: { stats: ReturnType<typeof useStakingStats> 
   const secondsLeft = Math.max(0, stats.periodFinishSec - now);
   const daysLeft = Math.floor(secondsLeft / 86400);
   const hoursLeft = Math.floor((secondsLeft % 86400) / 3600);
-  const minsLeft  = Math.floor((secondsLeft % 3600) / 60);
+  const minsLeft = Math.floor((secondsLeft % 3600) / 60);
   const countdown = stats.rewardsActive
     ? daysLeft > 0
       ? `${daysLeft}d ${hoursLeft}h ${minsLeft}m`
@@ -800,8 +993,12 @@ function RewardPoolStrip({ stats }: { stats: ReturnType<typeof useStakingStats> 
               <Flame className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Reward pool</div>
-              <div className="font-bold text-foreground text-sm">Funding the APR</div>
+              <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                Reward pool
+              </div>
+              <div className="font-bold text-foreground text-sm">
+                Funding the APR
+              </div>
             </div>
           </div>
 
@@ -811,7 +1008,11 @@ function RewardPoolStrip({ stats }: { stats: ReturnType<typeof useStakingStats> 
           />
           <PoolStat
             label="Streaming"
-            value={stats.rewardsActive ? `${fmt(perDay, perDay < 1 ? 4 : 2)} /day` : "0 /day"}
+            value={
+              stats.rewardsActive
+                ? `${fmt(perDay, perDay < 1 ? 4 : 2)} /day`
+                : "0 /day"
+            }
           />
           <PoolStat
             label={stats.rewardsActive ? "Period ends in" : "Period status"}
@@ -846,28 +1047,36 @@ function SablierStreamRow() {
     <div className="mt-4 pt-4 border-t border-border/60 flex flex-col sm:flex-row sm:items-start gap-3">
       <div className="flex items-start gap-2 min-w-0 flex-1">
         <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest text-secondary shrink-0 mt-0.5">
-          <CircleDot className={`w-2.5 h-2.5 ${stream.paused ? "" : "animate-pulse"}`} />
+          <CircleDot
+            className={`w-2.5 h-2.5 ${stream.paused ? "" : "animate-pulse"}`}
+          />
           Auto-funded
         </span>
         <div className="min-w-0">
           <p className="text-xs text-muted-foreground">
             Rewards are topped up trustlessly from a public{" "}
-            <span className="text-foreground font-semibold">Sablier</span> stream — anyone can trigger it, no team wallet required.
+            <span className="text-foreground font-semibold">Sablier</span>{" "}
+            stream — anyone can trigger it, no team wallet required.
           </p>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px]">
-            <span className={stream.paused ? "text-destructive" : "text-foreground"}>
+            <span
+              className={stream.paused ? "text-destructive" : "text-foreground"}
+            >
               {statusLabel}
             </span>
             {stream.hasStream && (
               <span className="text-muted-foreground">
                 Queued:{" "}
                 <span className="text-foreground tabular-nums">
-                  {fmt(stream.withdrawable, stream.withdrawable < 1 ? 4 : 0)} $LOSERS
+                  {fmt(stream.withdrawable, stream.withdrawable < 1 ? 4 : 0)}{" "}
+                  $LOSERS
                 </span>
               </span>
             )}
             {stream.streamId && (
-              <span className="text-muted-foreground">Stream #{stream.streamId}</span>
+              <span className="text-muted-foreground">
+                Stream #{stream.streamId}
+              </span>
             )}
           </div>
         </div>
@@ -887,14 +1096,26 @@ function SablierStreamRow() {
   );
 }
 
-function PoolStat({ label, value, accent }: { label: string; value: string; accent?: "active" | "muted" }) {
+function PoolStat({
+  label,
+  value,
+  accent,
+}: {
+  label: string;
+  value: string;
+  accent?: "active" | "muted";
+}) {
   return (
     <div>
       <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest text-muted-foreground mb-1">
-        {accent === "active" && <CircleDot className="w-2.5 h-2.5 text-secondary animate-pulse" />}
+        {accent === "active" && (
+          <CircleDot className="w-2.5 h-2.5 text-secondary animate-pulse" />
+        )}
         {label}
       </div>
-      <div className={`font-mono font-bold text-base md:text-lg tabular-nums ${accent === "muted" ? "text-muted-foreground" : "text-foreground"}`}>
+      <div
+        className={`font-mono font-bold text-base md:text-lg tabular-nums ${accent === "muted" ? "text-muted-foreground" : "text-foreground"}`}
+      >
         {value}
       </div>
     </div>
@@ -939,13 +1160,21 @@ function FeeRow({
 }) {
   return (
     <div className="flex justify-between items-baseline gap-3">
-      <div className={`${muted ? "text-muted-foreground/70" : "text-muted-foreground"}`}>
+      <div
+        className={`${muted ? "text-muted-foreground/70" : "text-muted-foreground"}`}
+      >
         {label}
-        {hint && <span className="text-muted-foreground/60 ml-2">· {hint}</span>}
+        {hint && (
+          <span className="text-muted-foreground/60 ml-2">· {hint}</span>
+        )}
       </div>
       <div
         className={`whitespace-nowrap ${
-          highlight ? "text-foreground font-bold" : muted ? "text-muted-foreground/70" : "text-foreground"
+          highlight
+            ? "text-foreground font-bold"
+            : muted
+              ? "text-muted-foreground/70"
+              : "text-foreground"
         }`}
       >
         {value}
@@ -971,10 +1200,18 @@ function PositionRow({
 }) {
   return (
     <div className="flex justify-between items-baseline pb-3 border-b border-border/30 last:border-0 last:pb-0">
-      <div className="font-mono text-xs uppercase tracking-wider text-muted-foreground">{label}</div>
+      <div className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+        {label}
+      </div>
       <div
         className={`text-xl font-bold font-mono tabular-nums ${
-          accent === "primary" ? "text-primary" : accent === "secondary" ? "text-secondary" : muted ? "text-muted-foreground/50" : ""
+          accent === "primary"
+            ? "text-primary"
+            : accent === "secondary"
+              ? "text-secondary"
+              : muted
+                ? "text-muted-foreground/50"
+                : ""
         }`}
       >
         {value}

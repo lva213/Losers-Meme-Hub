@@ -1,0 +1,26 @@
+# Dependencies
+node_modules
+
+# Build outputs
+dist
+build
+out-tsc
+*.tsbuildinfo
+
+# Lockfiles
+pnpm-lock.yaml
+
+# Hardhat build outputs & generated typings
+contracts/artifacts
+contracts/cache
+contracts/typechain-types
+
+# Generated API client/schemas (regenerated from the OpenAPI spec)
+lib/api-client-react/src/generated
+lib/api-zod/src/generated
+
+# Tooling & agent internals
+.config
+.local
+.agents
+.cache

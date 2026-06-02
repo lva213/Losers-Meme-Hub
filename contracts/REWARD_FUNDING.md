@@ -24,13 +24,13 @@ team — `recoverERC20` cannot touch them.
 
 ## Funding cadence — Tranche 1 (40M)
 
-| Phase         | Weeks     | Weekly deposit | Phase total | Days/wk | Notes |
-|---------------|-----------|---------------:|------------:|--------:|-------|
-| **Bootstrap** | 1–4       |       3,000,000 |  12,000,000 |       7 | Front-load while TVL is forming. APR will look high — that's the point. |
-| **Steady**    | 5–16      |       1,500,000 |  18,000,000 |       7 | TVL has formed; halve the rate. APR should settle to a defensible range. |
-| **Sustain**   | 17–32     |         600,000 |   9,600,000 |       7 | Long tail. Fee recycling (2% stake + 3% withdraw) compounds on top. |
-| **Buffer**    | reserve   |              — |     400,000 |       — | Discretionary — campaigns, surges, listing weeks. |
-| **Total**     |           |                | **40,000,000** |      |       |
+| Phase         | Weeks   | Weekly deposit |    Phase total | Days/wk | Notes                                                                    |
+| ------------- | ------- | -------------: | -------------: | ------: | ------------------------------------------------------------------------ |
+| **Bootstrap** | 1–4     |      3,000,000 |     12,000,000 |       7 | Front-load while TVL is forming. APR will look high — that's the point.  |
+| **Steady**    | 5–16    |      1,500,000 |     18,000,000 |       7 | TVL has formed; halve the rate. APR should settle to a defensible range. |
+| **Sustain**   | 17–32   |        600,000 |      9,600,000 |       7 | Long tail. Fee recycling (2% stake + 3% withdraw) compounds on top.      |
+| **Buffer**    | reserve |              — |        400,000 |       — | Discretionary — campaigns, surges, listing weeks.                        |
+| **Total**     |         |                | **40,000,000** |         |                                                                          |
 
 **Week 1 special case:** the very first call should be a smaller **2,000,000** (not 3M)
 to give us 48–72h of TVL data before committing to the Bootstrap rate. Make up the
@@ -54,11 +54,11 @@ So weekly refills **never waste prior deposits** — leftovers roll forward auto
 
 Assuming the per-wallet cap (5M) doesn't bind and ignoring fee recycling:
 
-| Phase     | Weekly | Annualized | APR @ 1M TVL | @ 5M | @ 20M | @ 50M |
-|-----------|-------:|-----------:|-------------:|-----:|------:|------:|
-| Bootstrap | 3.0M   | 156M       | very high    | ~3,120% | ~780% | ~310% |
-| Steady    | 1.5M   |  78M       | very high    | ~1,560% | ~390% | ~155% |
-| Sustain   | 0.6M   |  31M       | very high    |   ~620% | ~155% |  ~62% |
+| Phase     | Weekly | Annualized | APR @ 1M TVL |    @ 5M | @ 20M | @ 50M |
+| --------- | -----: | ---------: | -----------: | ------: | ----: | ----: |
+| Bootstrap |   3.0M |       156M |    very high | ~3,120% | ~780% | ~310% |
+| Steady    |   1.5M |        78M |    very high | ~1,560% | ~390% | ~155% |
+| Sustain   |   0.6M |        31M |    very high |   ~620% | ~155% |  ~62% |
 
 > APR is a function of TVL we don't control. These ranges tell us **what level of
 > staked supply is required for APR to look reasonable** — and where to dial emissions
@@ -78,6 +78,7 @@ cd contracts && REWARD_AMOUNT=3000000 pnpm run notify-reward:mainnet
 > just export `LOSERS_TOKEN_ADDRESS` and/or `STAKING_ADDRESS` before the call.
 
 The script will:
+
 - check you're the contract owner
 - approve only if allowance is insufficient
 - print pool balance + period status **before and after**
@@ -148,10 +149,10 @@ Tranche 2 should be governed by **the same playbook**, not dumped in one shot.
 
 Track every real-money funding event here.
 
-| Date (UTC)            | Amount ($LOSERS) | Tx hash | Phase | Notes |
-|-----------------------|-----------------:|---------|-------|-------|
-| 2026-05-28 07:46 UTC  |        3,000,000 | `0xb79202c2a284b48d8d57c3da0bbfe4e6dc7b7c15f28a9f086bfb3a30fd70b48c` | Bootstrap W1 | First live funding. Period ends 2026-06-04 07:46 UTC. Emission ≈ 428,571 $LOSERS/day. |
-| 2026-05-28 08:27 UTC  |              250 | `0x83cc6fb722da7aad10f3164622735150b105c9e3811de8bbf69872db5a240e6d` | Bootstrap W1 top-up | Small top-up to round pool back to ~3M after first ~40min of streaming. Period reset to 7 days from this block (ends 2026-06-04 08:27 UTC). Rate ≈ 428,593 $LOSERS/day. |
+| Date (UTC)           | Amount ($LOSERS) | Tx hash                                                              | Phase               | Notes                                                                                                                                                                   |
+| -------------------- | ---------------: | -------------------------------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-05-28 07:46 UTC |        3,000,000 | `0xb79202c2a284b48d8d57c3da0bbfe4e6dc7b7c15f28a9f086bfb3a30fd70b48c` | Bootstrap W1        | First live funding. Period ends 2026-06-04 07:46 UTC. Emission ≈ 428,571 $LOSERS/day.                                                                                   |
+| 2026-05-28 08:27 UTC |              250 | `0x83cc6fb722da7aad10f3164622735150b105c9e3811de8bbf69872db5a240e6d` | Bootstrap W1 top-up | Small top-up to round pool back to ~3M after first ~40min of streaming. Period reset to 7 days from this block (ends 2026-06-04 08:27 UTC). Rate ≈ 428,593 $LOSERS/day. |
 
 ---
 
@@ -159,10 +160,10 @@ Track every real-money funding event here.
 
 Non-funding owner calls (cap changes, fee changes, etc).
 
-| Date (UTC)            | Action | Tx hash | Notes |
-|-----------------------|--------|---------|-------|
-| 2026-05-28            | `setMaxStakePerWallet(1,000,000)` | `0xa246537d17c0a1d7e956bb424f3c23bd1b575b57d40dfc3c4d5dc0d80ca2e204` | Temporary anti-whale cap (was 5,000,000). **REVERT to 5,000,000 on 2026-06-11** by running: `MAX_STAKE=5000000 pnpm run set-max-stake:mainnet` |
-| 2026-05-28            | `setMaxStakePerWallet(1 wei)` — staking PAUSED | `0xc7da0a968c8df37051bc1131e5da71db4c6572227b03ecf3980ea756075d13d5` | Effectively disables new stakes (1 wei < MIN_STAKE of 1 LOSERS). Existing stakers unaffected — they can still unstake/claim/withdraw. Site auto-shows a launch-countdown banner while cap < 1 LOSERS. **GO-LIVE: see scheduled launch below.** |
+| Date (UTC) | Action                                         | Tx hash                                                              | Notes                                                                                                                                                                                                                                          |
+| ---------- | ---------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-05-28 | `setMaxStakePerWallet(1,000,000)`              | `0xa246537d17c0a1d7e956bb424f3c23bd1b575b57d40dfc3c4d5dc0d80ca2e204` | Temporary anti-whale cap (was 5,000,000). **REVERT to 5,000,000 on 2026-06-11** by running: `MAX_STAKE=5000000 pnpm run set-max-stake:mainnet`                                                                                                 |
+| 2026-05-28 | `setMaxStakePerWallet(1 wei)` — staking PAUSED | `0xc7da0a968c8df37051bc1131e5da71db4c6572227b03ecf3980ea756075d13d5` | Effectively disables new stakes (1 wei < MIN_STAKE of 1 LOSERS). Existing stakers unaffected — they can still unstake/claim/withdraw. Site auto-shows a launch-countdown banner while cap < 1 LOSERS. **GO-LIVE: see scheduled launch below.** |
 
 ### Scheduled staking go-live
 

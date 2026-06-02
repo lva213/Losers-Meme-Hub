@@ -18,26 +18,41 @@ import { ethers, network, run } from "hardhat";
  * Usage:
  *   STREAM_ID=0 pnpm --filter @workspace/contracts run deploy-streamer:mainnet
  */
-const DEFAULT_TOKEN_ADDRESS   = "0x68f80416af610aa46d92b31f71B61671548a7777";
+const DEFAULT_TOKEN_ADDRESS = "0x68f80416af610aa46d92b31f71B61671548a7777";
 const DEFAULT_STAKING_ADDRESS = "0x47b0Eaa85f13a985098260907dbe4688218d9d2B";
 // Sablier Flow v3.0 on Monad mainnet (release flow-v3.0).
-const DEFAULT_FLOW_ADDRESS    = "0x95004df5abe86a246664d8f5fb2683f24df768d1";
+const DEFAULT_FLOW_ADDRESS = "0x95004df5abe86a246664d8f5fb2683f24df768d1";
 
 async function main() {
-  const tokenAddress   = resolveAddress("LOSERS_TOKEN_ADDRESS", DEFAULT_TOKEN_ADDRESS);
-  const stakingAddress = resolveAddress("STAKING_ADDRESS",      DEFAULT_STAKING_ADDRESS);
-  const flowAddress    = resolveAddress("SABLIER_FLOW_ADDRESS", DEFAULT_FLOW_ADDRESS);
+  const tokenAddress = resolveAddress(
+    "LOSERS_TOKEN_ADDRESS",
+    DEFAULT_TOKEN_ADDRESS,
+  );
+  const stakingAddress = resolveAddress(
+    "STAKING_ADDRESS",
+    DEFAULT_STAKING_ADDRESS,
+  );
+  const flowAddress = resolveAddress(
+    "SABLIER_FLOW_ADDRESS",
+    DEFAULT_FLOW_ADDRESS,
+  );
 
   const streamIdRaw = process.env.STREAM_ID?.trim();
   if (streamIdRaw === undefined) {
-    throw new Error('Set STREAM_ID to the Sablier stream id (use "0" if the stream is not created yet).');
+    throw new Error(
+      'Set STREAM_ID to the Sablier stream id (use "0" if the stream is not created yet).',
+    );
   }
   const streamId = BigInt(streamIdRaw);
 
-  const minTopUp = ethers.parseUnits(process.env.MIN_TOPUP?.trim() || "100", 18);
+  const minTopUp = ethers.parseUnits(
+    process.env.MIN_TOPUP?.trim() || "100",
+    18,
+  );
 
   const [deployer] = await ethers.getSigners();
-  if (!deployer) throw new Error("No signer — set DEPLOYER_PRIVATE_KEY for this network.");
+  if (!deployer)
+    throw new Error("No signer — set DEPLOYER_PRIVATE_KEY for this network.");
 
   const admin = resolveAddress("STREAMER_ADMIN", deployer.address);
   const balance = await ethers.provider.getBalance(deployer.address);
@@ -45,27 +60,42 @@ async function main() {
   console.log("=".repeat(64));
   console.log(`Network:        ${network.name}`);
   console.log(`Deployer:       ${deployer.address}`);
-  console.log(`Balance:        ${ethers.formatEther(balance)} ${network.name.includes("monad") ? "MON" : "ETH"}`);
+  console.log(
+    `Balance:        ${ethers.formatEther(balance)} ${network.name.includes("monad") ? "MON" : "ETH"}`,
+  );
   console.log(`Token:          ${tokenAddress}`);
   console.log(`Staking:        ${stakingAddress}`);
   console.log(`Sablier Flow:   ${flowAddress}`);
-  console.log(`Stream id:      ${streamId.toString()}${streamId === 0n ? "  (unset — set later)" : ""}`);
+  console.log(
+    `Stream id:      ${streamId.toString()}${streamId === 0n ? "  (unset — set later)" : ""}`,
+  );
   console.log(`Min top-up:     ${ethers.formatUnits(minTopUp, 18)} LOSERS`);
   console.log(`Admin/owner:    ${admin}`);
   console.log("=".repeat(64));
 
-  if (balance === 0n) throw new Error("Deployer has 0 balance — fund the wallet first.");
+  if (balance === 0n)
+    throw new Error("Deployer has 0 balance — fund the wallet first.");
 
   console.log("\nDeploying LosersRewardStreamer...");
   const Factory = await ethers.getContractFactory("LosersRewardStreamer");
-  const ctorArgs = [tokenAddress, stakingAddress, flowAddress, streamId, minTopUp, admin] as const;
+  const ctorArgs = [
+    tokenAddress,
+    stakingAddress,
+    flowAddress,
+    streamId,
+    minTopUp,
+    admin,
+  ] as const;
 
   // Monad reserves gasLimit * maxFeePerGas up front; if we let ethers fall back to
   // the block gas limit (200M) the reservation balloons past the wallet balance and
   // the node rejects with "Signer had insufficient balance". Pin an explicit,
   // estimate-based gas limit and fee so the reservation is realistic.
   const deployTx = await Factory.getDeployTransaction(...ctorArgs);
-  const estimated = await ethers.provider.estimateGas({ ...deployTx, from: deployer.address });
+  const estimated = await ethers.provider.estimateGas({
+    ...deployTx,
+    from: deployer.address,
+  });
   const gasLimit = process.env.GAS_LIMIT?.trim()
     ? BigInt(process.env.GAS_LIMIT.trim())
     : (estimated * 130n) / 100n; // +30% headroom
@@ -85,11 +115,14 @@ async function main() {
   let effectiveCap: bigint;
   if (overrideMaxFee !== undefined || feeData.maxFeePerGas != null) {
     const maxFeePerGas =
-      overrideMaxFee ?? feeData.maxFeePerGas ?? ethers.parseUnits("250", "gwei");
+      overrideMaxFee ??
+      feeData.maxFeePerGas ??
+      ethers.parseUnits("250", "gwei");
     // Priority fee can never exceed the max fee, even with a low MAX_FEE_GWEI.
     let maxPriorityFeePerGas =
       feeData.maxPriorityFeePerGas ?? ethers.parseUnits("2", "gwei");
-    if (maxPriorityFeePerGas > maxFeePerGas) maxPriorityFeePerGas = maxFeePerGas;
+    if (maxPriorityFeePerGas > maxFeePerGas)
+      maxPriorityFeePerGas = maxFeePerGas;
     feeOverrides = { maxFeePerGas, maxPriorityFeePerGas };
     effectiveCap = maxFeePerGas;
   } else {
@@ -100,16 +133,19 @@ async function main() {
   const reserve = gasLimit * effectiveCap;
   console.log(
     `  gasLimit: ${gasLimit} (est ${estimated}), maxFee/gasPrice: ${ethers.formatUnits(effectiveCap, "gwei")} gwei, ` +
-    `reserves ~${ethers.formatEther(reserve)} MON`,
+      `reserves ~${ethers.formatEther(reserve)} MON`,
   );
   if (reserve > balance) {
     throw new Error(
       `Gas reservation (${ethers.formatEther(reserve)} MON) exceeds balance ` +
-      `(${ethers.formatEther(balance)} MON). Fund the deployer or lower MAX_FEE_GWEI.`,
+        `(${ethers.formatEther(balance)} MON). Fund the deployer or lower MAX_FEE_GWEI.`,
     );
   }
 
-  const streamer = await Factory.deploy(...ctorArgs, { gasLimit, ...feeOverrides });
+  const streamer = await Factory.deploy(...ctorArgs, {
+    gasLimit,
+    ...feeOverrides,
+  });
   console.log(`  tx hash: ${streamer.deploymentTransaction()?.hash}`);
   await streamer.waitForDeployment();
   const address = await streamer.getAddress();
@@ -124,15 +160,23 @@ async function main() {
   console.log(`       sender    = your team wallet`);
   console.log(`       recipient = ${address}   (this contract)`);
   console.log(`       token     = ${tokenAddress}`);
-  console.log(`       choose a per-second rate (your reward budget / duration)`);
+  console.log(
+    `       choose a per-second rate (your reward budget / duration)`,
+  );
   console.log(`     Then set the id here:`);
-  console.log(`       STREAM_ID=<id> STREAMER_ADDRESS=${address} pnpm --filter @workspace/contracts run set-stream-id:${network.name === "monadMainnet" ? "mainnet" : "testnet"}`);
+  console.log(
+    `       STREAM_ID=<id> STREAMER_ADDRESS=${address} pnpm --filter @workspace/contracts run set-stream-id:${network.name === "monadMainnet" ? "mainnet" : "testnet"}`,
+  );
   console.log(`  2. Hand staking ownership to this forwarder:`);
-  console.log(`       STREAMER_ADDRESS=${address} pnpm --filter @workspace/contracts run transfer-staking-ownership:${network.name === "monadMainnet" ? "mainnet" : "testnet"}`);
+  console.log(
+    `       STREAMER_ADDRESS=${address} pnpm --filter @workspace/contracts run transfer-staking-ownership:${network.name === "monadMainnet" ? "mainnet" : "testnet"}`,
+  );
   console.log(`  3. Add to the frontend env:`);
   console.log(`       VITE_STREAMER_ADDRESS=${address}`);
   console.log(`       VITE_SABLIER_STREAM_ID=<id>`);
-  console.log(`  4. Run the keeper (api-server) with STREAMER_ADDRESS + STREAMER_KEEPER_PRIVATE_KEY set.`);
+  console.log(
+    `  4. Run the keeper (api-server) with STREAMER_ADDRESS + STREAMER_KEEPER_PRIVATE_KEY set.`,
+  );
   console.log("=".repeat(64));
 
   if (network.name !== "hardhat" && network.name !== "localhost") {
@@ -140,7 +184,14 @@ async function main() {
     try {
       await run("verify:verify", {
         address,
-        constructorArguments: [tokenAddress, stakingAddress, flowAddress, streamId, minTopUp, admin],
+        constructorArguments: [
+          tokenAddress,
+          stakingAddress,
+          flowAddress,
+          streamId,
+          minTopUp,
+          admin,
+        ],
       });
       console.log("Verified.");
     } catch (e) {

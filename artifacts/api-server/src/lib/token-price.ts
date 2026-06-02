@@ -79,8 +79,9 @@ async function fromDexScreener(address: string): Promise<TokenPrice | null> {
     .filter((p) => String(p.chainId ?? "").toLowerCase() === "monad")
     .filter(
       (p) =>
-        String((p.baseToken as Record<string, unknown>)?.address ?? "").toLowerCase() ===
-        target,
+        String(
+          (p.baseToken as Record<string, unknown>)?.address ?? "",
+        ).toLowerCase() === target,
     )
     .filter((p) => toPositiveNumberString(p.priceUsd) !== null);
   if (candidates.length === 0) return null;
@@ -188,8 +189,7 @@ export async function getTokenPriceUsd(
     .then((value) => {
       cache.set(key, {
         value,
-        expiresAt:
-          Date.now() + (value ? POSITIVE_TTL_MS : NEGATIVE_TTL_MS),
+        expiresAt: Date.now() + (value ? POSITIVE_TTL_MS : NEGATIVE_TTL_MS),
       });
       return value;
     })

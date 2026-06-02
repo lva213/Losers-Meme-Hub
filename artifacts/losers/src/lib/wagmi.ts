@@ -9,7 +9,10 @@ export const monadTestnet = defineChain({
     default: { http: ["https://testnet-rpc.monad.xyz"] },
   },
   blockExplorers: {
-    default: { name: "MonadExplorer", url: "https://testnet.monadexplorer.com" },
+    default: {
+      name: "MonadExplorer",
+      url: "https://testnet.monadexplorer.com",
+    },
   },
   testnet: true,
 });

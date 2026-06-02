@@ -9,9 +9,13 @@ import { z } from "zod/v4";
 export const stakersTable = pgTable("stakers", {
   address: text("address").primaryKey(),
   firstSeenBlock: bigint("first_seen_block", { mode: "number" }).notNull(),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
 });
 
-export const insertStakerSchema = createInsertSchema(stakersTable).omit({ createdAt: true });
+export const insertStakerSchema = createInsertSchema(stakersTable).omit({
+  createdAt: true,
+});
 export type InsertStaker = z.infer<typeof insertStakerSchema>;
 export type Staker = typeof stakersTable.$inferSelect;

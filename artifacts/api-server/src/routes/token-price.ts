@@ -19,9 +19,7 @@ router.get("/token-price/:address", async (req, res): Promise<void> => {
 
   const price = await getTokenPriceUsd(address);
   if (!price) {
-    res
-      .status(404)
-      .json({ error: "No market price available for this token" });
+    res.status(404).json({ error: "No market price available for this token" });
     return;
   }
 

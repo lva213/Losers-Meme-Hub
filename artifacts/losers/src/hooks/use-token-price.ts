@@ -1,4 +1,7 @@
-import { useGetTokenPrice, getGetTokenPriceQueryKey } from "@workspace/api-client-react";
+import {
+  useGetTokenPrice,
+  getGetTokenPriceQueryKey,
+} from "@workspace/api-client-react";
 
 const ADDR_RE = /^0x[0-9a-fA-F]{40}$/;
 
@@ -40,7 +43,8 @@ export function useTokenPrice(address?: string): TokenPriceState {
 
   return {
     isLoading: enabled && q.isLoading,
-    priceUsd: priceNum && Number.isFinite(priceNum) && priceNum > 0 ? priceNum : null,
+    priceUsd:
+      priceNum && Number.isFinite(priceNum) && priceNum > 0 ? priceNum : null,
     source: q.data?.source ?? null,
     symbol: q.data?.symbol ?? null,
     unpriceable,

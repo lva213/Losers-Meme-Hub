@@ -42,7 +42,12 @@ export function useStreamStatus(): StreamStatus {
     allowFailure: true,
     contracts: STREAMER_ADDRESS
       ? [
-          { address: STREAMER_ADDRESS, abi: streamerAbi, functionName: "streamId", chainId: MAINNET_CHAIN_ID },
+          {
+            address: STREAMER_ADDRESS,
+            abi: streamerAbi,
+            functionName: "streamId",
+            chainId: MAINNET_CHAIN_ID,
+          },
         ]
       : [],
     query: { enabled, refetchInterval: 30_000 },
@@ -70,9 +75,27 @@ export function useStreamStatus(): StreamStatus {
     contracts:
       enabled && hasStreamId
         ? [
-            { address: SABLIER_FLOW_ADDRESS, abi: sablierFlowAbi, functionName: "withdrawableAmountOf", args: [resolvedId!], chainId: MAINNET_CHAIN_ID },
-            { address: SABLIER_FLOW_ADDRESS, abi: sablierFlowAbi, functionName: "getRatePerSecond", args: [resolvedId!], chainId: MAINNET_CHAIN_ID },
-            { address: SABLIER_FLOW_ADDRESS, abi: sablierFlowAbi, functionName: "isPaused", args: [resolvedId!], chainId: MAINNET_CHAIN_ID },
+            {
+              address: SABLIER_FLOW_ADDRESS,
+              abi: sablierFlowAbi,
+              functionName: "withdrawableAmountOf",
+              args: [resolvedId!],
+              chainId: MAINNET_CHAIN_ID,
+            },
+            {
+              address: SABLIER_FLOW_ADDRESS,
+              abi: sablierFlowAbi,
+              functionName: "getRatePerSecond",
+              args: [resolvedId!],
+              chainId: MAINNET_CHAIN_ID,
+            },
+            {
+              address: SABLIER_FLOW_ADDRESS,
+              abi: sablierFlowAbi,
+              functionName: "isPaused",
+              args: [resolvedId!],
+              chainId: MAINNET_CHAIN_ID,
+            },
           ]
         : [],
     query: { enabled: enabled && hasStreamId, refetchInterval: 30_000 },
@@ -81,8 +104,13 @@ export function useStreamStatus(): StreamStatus {
   return useMemo<StreamStatus>(() => {
     if (!enabled) {
       return {
-        configured: false, isLoading: false, hasStream: false,
-        streamId: undefined, withdrawable: 0, ratePerSec: 0, paused: false,
+        configured: false,
+        isLoading: false,
+        hasStream: false,
+        streamId: undefined,
+        withdrawable: 0,
+        ratePerSec: 0,
+        paused: false,
       };
     }
     const d = flowReads.data;
@@ -94,10 +122,20 @@ export function useStreamStatus(): StreamStatus {
       configured: true,
       isLoading: streamerReads.isLoading || flowReads.isLoading,
       hasStream: hasStreamId,
-      streamId: hasStreamId && resolvedId !== undefined ? resolvedId.toString() : undefined,
+      streamId:
+        hasStreamId && resolvedId !== undefined
+          ? resolvedId.toString()
+          : undefined,
       withdrawable,
       ratePerSec,
       paused,
     };
-  }, [enabled, hasStreamId, resolvedId, streamerReads.isLoading, flowReads.data, flowReads.isLoading]);
+  }, [
+    enabled,
+    hasStreamId,
+    resolvedId,
+    streamerReads.isLoading,
+    flowReads.data,
+    flowReads.isLoading,
+  ]);
 }

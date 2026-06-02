@@ -77,8 +77,16 @@ export function useLockerData() {
 
   // Pin reads to mainnet (where the locker lives) so disconnected visitors or
   // wallets on another chain don't read an empty address and show zeros.
-  const lck = { address: locker!, abi: lockerAbi, chainId: MAINNET_CHAIN_ID } as const;
-  const tok = { address: TOKEN_ADDRESS, abi: erc20Abi, chainId: MAINNET_CHAIN_ID } as const;
+  const lck = {
+    address: locker!,
+    abi: lockerAbi,
+    chainId: MAINNET_CHAIN_ID,
+  } as const;
+  const tok = {
+    address: TOKEN_ADDRESS,
+    abi: erc20Abi,
+    chainId: MAINNET_CHAIN_ID,
+  } as const;
 
   const globals = useReadContracts({
     allowFailure: true,
@@ -90,7 +98,11 @@ export function useLockerData() {
           { ...lck, functionName: "totalRewardsPaid" },
           { ...lck, functionName: "rewardReserve" },
           { ...tok, functionName: "balanceOf", args: [userAddr] },
-          { ...tok, functionName: "allowance", args: [userAddr, locker ?? ZERO_ADDR] },
+          {
+            ...tok,
+            functionName: "allowance",
+            args: [userAddr, locker ?? ZERO_ADDR],
+          },
         ]
       : [],
     query: { enabled, refetchInterval: 15_000 },
@@ -106,7 +118,10 @@ export function useLockerData() {
   });
 
   const ids = useMemo<bigint[]>(
-    () => (Array.isArray(lockIdsRead.data) ? [...(lockIdsRead.data as bigint[])] : []),
+    () =>
+      Array.isArray(lockIdsRead.data)
+        ? [...(lockIdsRead.data as bigint[])]
+        : [],
     [lockIdsRead.data],
   );
 
@@ -124,7 +139,7 @@ export function useLockerData() {
 
   const global = useMemo<LockerGlobal>(() => {
     const d = globals.data;
-    const bn = (i: number) => (d?.[i]?.result as bigint | undefined);
+    const bn = (i: number) => d?.[i]?.result as bigint | undefined;
     const refetch = () => {
       void globals.refetch();
       void lockIdsRead.refetch();
@@ -143,7 +158,14 @@ export function useLockerData() {
       losersAllowanceWei: bn(6) ?? 0n,
       refetch,
     };
-  }, [globals.data, globals.isLoading, globals.refetch, lockIdsRead.refetch, lockReads.refetch, enabled]);
+  }, [
+    globals.data,
+    globals.isLoading,
+    globals.refetch,
+    lockIdsRead.refetch,
+    lockReads.refetch,
+    enabled,
+  ]);
 
   const locks = useMemo<UserLock[]>(() => {
     const d = lockReads.data;
@@ -173,7 +195,11 @@ export function useLockerData() {
     });
   }, [lockReads.data, ids]);
 
-  return { global, locks, locksLoading: lockReads.isLoading || lockIdsRead.isLoading };
+  return {
+    global,
+    locks,
+    locksLoading: lockReads.isLoading || lockIdsRead.isLoading,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -194,10 +220,16 @@ export function useLockTokenInfo(tokenAddress?: string): TokenInfo {
   const { address } = useAccount();
   const normalized = (tokenAddress?.trim() ?? "") as string;
   const valid = ADDR_RE.test(normalized) && !!LOCKER_ADDRESS;
-  const token = (valid ? (normalized as `0x${string}`) : ZERO_ADDR) as `0x${string}`;
+  const token = (
+    valid ? (normalized as `0x${string}`) : ZERO_ADDR
+  ) as `0x${string}`;
   const userAddr = (address ?? ZERO_ADDR) as `0x${string}`;
 
-  const tok = { address: token, abi: erc20Abi, chainId: MAINNET_CHAIN_ID } as const;
+  const tok = {
+    address: token,
+    abi: erc20Abi,
+    chainId: MAINNET_CHAIN_ID,
+  } as const;
 
   const reads = useReadContracts({
     allowFailure: true,
@@ -206,7 +238,11 @@ export function useLockTokenInfo(tokenAddress?: string): TokenInfo {
           { ...tok, functionName: "decimals" },
           { ...tok, functionName: "symbol" },
           { ...tok, functionName: "balanceOf", args: [userAddr] },
-          { ...tok, functionName: "allowance", args: [userAddr, LOCKER_ADDRESS ?? ZERO_ADDR] },
+          {
+            ...tok,
+            functionName: "allowance",
+            args: [userAddr, LOCKER_ADDRESS ?? ZERO_ADDR],
+          },
         ]
       : [],
     query: { enabled: valid, refetchInterval: 15_000 },
@@ -254,8 +290,12 @@ export function useLockerActions(onConfirmed?: () => void) {
   const lastSeenHash = useRef<`0x${string}` | undefined>(undefined);
 
   const { writeContractAsync, data: hash, reset } = useWriteContract();
-  const { isLoading: isConfirming, isSuccess, isError, error: receiptError } =
-    useWaitForTransactionReceipt({ hash });
+  const {
+    isLoading: isConfirming,
+    isSuccess,
+    isError,
+    error: receiptError,
+  } = useWaitForTransactionReceipt({ hash });
 
   useEffect(() => {
     if (!hash || hash === lastSeenHash.current) return;
@@ -268,13 +308,23 @@ export function useLockerActions(onConfirmed?: () => void) {
     } else if (isError) {
       toast({
         title: "Transaction failed",
-        description: receiptError?.message?.slice(0, 160) ?? "Reverted on-chain.",
+        description:
+          receiptError?.message?.slice(0, 160) ?? "Reverted on-chain.",
         variant: "destructive",
       });
     }
     setPending(null);
     reset();
-  }, [hash, isSuccess, isError, receiptError, pending, toast, onConfirmed, reset]);
+  }, [
+    hash,
+    isSuccess,
+    isError,
+    receiptError,
+    pending,
+    toast,
+    onConfirmed,
+    reset,
+  ]);
 
   const ensureChain = useCallback(async () => {
     if (chainId === REQUIRED_CHAIN_ID) return true;
@@ -292,7 +342,10 @@ export function useLockerActions(onConfirmed?: () => void) {
   }, [chainId, switchChainAsync, toast]);
 
   const run = useCallback(
-    async (kind: ActionKind, writeArgs: Parameters<typeof writeContractAsync>[0]) => {
+    async (
+      kind: ActionKind,
+      writeArgs: Parameters<typeof writeContractAsync>[0],
+    ) => {
       if (!LOCKER_ADDRESS) {
         toast({ title: "Locker not configured", variant: "destructive" });
         return;
@@ -304,7 +357,8 @@ export function useLockerActions(onConfirmed?: () => void) {
       if (pending !== null || isConfirming) {
         toast({
           title: "Transaction in progress",
-          description: "Wait for the current transaction to confirm before starting another.",
+          description:
+            "Wait for the current transaction to confirm before starting another.",
           variant: "destructive",
         });
         return;
@@ -315,11 +369,19 @@ export function useLockerActions(onConfirmed?: () => void) {
       setPending(kind);
       try {
         await writeContractAsync(writeArgs);
-        toast({ title: ACTION_LABEL[kind].pending, description: "Waiting for confirmation…" });
+        toast({
+          title: ACTION_LABEL[kind].pending,
+          description: "Waiting for confirmation…",
+        });
       } catch (err: unknown) {
         setPending(null);
-        const msg = err instanceof Error ? err.message : "Wallet rejected the request.";
-        toast({ title: "Transaction not sent", description: msg.slice(0, 160), variant: "destructive" });
+        const msg =
+          err instanceof Error ? err.message : "Wallet rejected the request.";
+        toast({
+          title: "Transaction not sent",
+          description: msg.slice(0, 160),
+          variant: "destructive",
+        });
       }
     },
     [address, ensureChain, isConfirming, pending, toast, writeContractAsync],
@@ -348,7 +410,12 @@ export function useLockerActions(onConfirmed?: () => void) {
   );
 
   const createLock = useCallback(
-    (tokenAddress: `0x${string}`, amountWei: bigint, durationDays: number, feeWei: bigint) =>
+    (
+      tokenAddress: `0x${string}`,
+      amountWei: bigint,
+      durationDays: number,
+      feeWei: bigint,
+    ) =>
       run("createLock", {
         address: LOCKER_ADDRESS!,
         abi: lockerAbi,

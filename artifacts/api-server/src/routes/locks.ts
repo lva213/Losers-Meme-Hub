@@ -66,19 +66,30 @@ async function readAllLocks(count: number): Promise<OnChainLock[]> {
 async function readTokenMeta(
   tokens: string[],
 ): Promise<Map<string, { symbol: string | null; decimals: number | null }>> {
-  const meta = new Map<string, { symbol: string | null; decimals: number | null }>();
+  const meta = new Map<
+    string,
+    { symbol: string | null; decimals: number | null }
+  >();
   await Promise.all(
     tokens.map(async (token) => {
       const address = token as `0x${string}`;
       const [symbol, decimals] = await Promise.all([
         withRpcLimit(() =>
           publicClient
-            .readContract({ address, abi: erc20MetaAbi, functionName: "symbol" })
+            .readContract({
+              address,
+              abi: erc20MetaAbi,
+              functionName: "symbol",
+            })
             .catch(() => null),
         ),
         withRpcLimit(() =>
           publicClient
-            .readContract({ address, abi: erc20MetaAbi, functionName: "decimals" })
+            .readContract({
+              address,
+              abi: erc20MetaAbi,
+              functionName: "decimals",
+            })
             .catch(() => null),
         ),
       ]);
@@ -115,7 +126,9 @@ async function buildDirectory(): Promise<LockDirectory> {
 
   const locks = await readAllLocks(count);
 
-  const uniqueTokens = Array.from(new Set(locks.map((l) => l.token.toLowerCase())));
+  const uniqueTokens = Array.from(
+    new Set(locks.map((l) => l.token.toLowerCase())),
+  );
   const tokenMeta = await readTokenMeta(uniqueTokens);
 
   const metaRows = await db
@@ -132,7 +145,10 @@ async function buildDirectory(): Promise<LockDirectory> {
 
   const entries = locks
     .map((lock, lockId) => {
-      const tm = tokenMeta.get(lock.token.toLowerCase()) ?? { symbol: null, decimals: null };
+      const tm = tokenMeta.get(lock.token.toLowerCase()) ?? {
+        symbol: null,
+        decimals: null,
+      };
       const meta = metaById.get(lockId);
       const tokenDecimals = tm.decimals ?? 18;
       return {
@@ -237,7 +253,11 @@ router.put("/locks/:lockId/metadata", async (req, res) => {
     return;
   }
 
-  if (imagePath != null && imagePath !== "" && !/^\/objects\//.test(imagePath)) {
+  if (
+    imagePath != null &&
+    imagePath !== "" &&
+    !/^\/objects\//.test(imagePath)
+  ) {
     res.status(400).json({ error: "Invalid image path" });
     return;
   }
@@ -304,8 +324,13 @@ router.put("/locks/:lockId/metadata", async (req, res) => {
     .from(lockMetadataTable)
     .where(eq(lockMetadataTable.lockId, lockId))
     .limit(1);
-  if (existing[0]?.lastIssuedAt != null && issuedAt <= existing[0].lastIssuedAt) {
-    res.status(409).json({ error: "Stale update — please reload and try again" });
+  if (
+    existing[0]?.lastIssuedAt != null &&
+    issuedAt <= existing[0].lastIssuedAt
+  ) {
+    res
+      .status(409)
+      .json({ error: "Stale update — please reload and try again" });
     return;
   }
 

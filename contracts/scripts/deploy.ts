@@ -14,7 +14,9 @@ import { ethers, network, run } from "hardhat";
 async function main() {
   const tokenAddress = process.env.LOSERS_TOKEN_ADDRESS?.trim();
   if (!tokenAddress || !/^0x[0-9a-fA-F]{40}$/.test(tokenAddress)) {
-    throw new Error("Set LOSERS_TOKEN_ADDRESS to the deployed $LOSERS token address.");
+    throw new Error(
+      "Set LOSERS_TOKEN_ADDRESS to the deployed $LOSERS token address.",
+    );
   }
 
   const [deployer] = await ethers.getSigners();
@@ -26,7 +28,9 @@ async function main() {
   console.log("=".repeat(60));
   console.log(`Network:        ${network.name}`);
   console.log(`Deployer:       ${deployer.address}`);
-  console.log(`Balance:        ${ethers.formatEther(balance)} ${network.name.includes("monad") ? "MON" : "ETH"}`);
+  console.log(
+    `Balance:        ${ethers.formatEther(balance)} ${network.name.includes("monad") ? "MON" : "ETH"}`,
+  );
   console.log(`Token address:  ${tokenAddress}`);
   console.log("=".repeat(60));
 
@@ -53,14 +57,22 @@ async function main() {
   console.log(`  1. Add to your frontend env:`);
   console.log(`       VITE_STAKING_ADDRESS=${address}`);
   console.log(`  2. Verify on the explorer:`);
-  console.log(`       pnpm --filter @workspace/contracts exec hardhat verify --network ${network.name} ${address} ${tokenAddress}`);
-  console.log(`  3. Fund the reward pool: approve(staking, amount) on the token,`);
-  console.log(`       then call notifyRewardAmount(amount) on the staking contract.`);
+  console.log(
+    `       pnpm --filter @workspace/contracts exec hardhat verify --network ${network.name} ${address} ${tokenAddress}`,
+  );
+  console.log(
+    `  3. Fund the reward pool: approve(staking, amount) on the token,`,
+  );
+  console.log(
+    `       then call notifyRewardAmount(amount) on the staking contract.`,
+  );
   console.log("=".repeat(60));
 
   // Best-effort auto-verify; safe to ignore failures.
   if (network.name !== "hardhat" && network.name !== "localhost") {
-    console.log("\nAttempting auto-verify (this may fail silently if the explorer isn't indexed yet)...");
+    console.log(
+      "\nAttempting auto-verify (this may fail silently if the explorer isn't indexed yet)...",
+    );
     try {
       await run("verify:verify", {
         address,
@@ -69,7 +81,9 @@ async function main() {
       console.log("Verified.");
     } catch (e) {
       console.log("Auto-verify skipped:", (e as Error).message.split("\n")[0]);
-      console.log("Run the verify command above manually after the explorer indexes the contract.");
+      console.log(
+        "Run the verify command above manually after the explorer indexes the contract.",
+      );
     }
   }
 }

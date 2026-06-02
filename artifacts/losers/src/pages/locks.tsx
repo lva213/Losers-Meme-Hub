@@ -78,8 +78,8 @@ export default function Locks() {
           </h1>
           <p className="text-muted-foreground text-base md:text-lg max-w-2xl">
             Every token time-locked in the $LOSERS Locker, public for anyone to
-            verify. Lock owners can add a photo, name, and description so holders
-            know exactly what's locked and why.
+            verify. Lock owners can add a photo, name, and description so
+            holders know exactly what's locked and why.
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -93,7 +93,10 @@ export default function Locks() {
               onClick={() => refetch()}
               className="inline-flex items-center gap-2 bg-card border border-border text-foreground font-semibold px-5 py-2.5 rounded-lg hover:border-primary/40 transition-colors"
             >
-              <RefreshCw className={`w-4 h-4 ${isFetching ? "animate-spin" : ""}`} /> Refresh
+              <RefreshCw
+                className={`w-4 h-4 ${isFetching ? "animate-spin" : ""}`}
+              />{" "}
+              Refresh
             </button>
           </div>
         </div>
@@ -125,10 +128,14 @@ export default function Locks() {
       <main className="px-4 md:px-8 py-10">
         <div className="max-w-5xl mx-auto">
           {isLoading ? (
-            <div className="text-center py-20 text-muted-foreground">Loading the locks…</div>
+            <div className="text-center py-20 text-muted-foreground">
+              Loading the locks…
+            </div>
           ) : isError ? (
             <div className="text-center py-20">
-              <p className="text-destructive font-semibold mb-2">Couldn't load the directory.</p>
+              <p className="text-destructive font-semibold mb-2">
+                Couldn't load the directory.
+              </p>
               <button
                 onClick={() => refetch()}
                 className="inline-flex items-center gap-2 text-primary hover:underline"
@@ -138,7 +145,9 @@ export default function Locks() {
             </div>
           ) : entries.length === 0 ? (
             <div className="text-center py-20">
-              <p className="text-foreground font-bold text-lg mb-2">No locks yet.</p>
+              <p className="text-foreground font-bold text-lg mb-2">
+                No locks yet.
+              </p>
               <p className="text-muted-foreground mb-6">
                 Be the first project to lock and prove it.
               </p>
@@ -174,7 +183,9 @@ export default function Locks() {
                       ) : (
                         <div className="flex flex-col items-center gap-1.5 text-muted-foreground/50">
                           <ImageOff className="w-7 h-7" />
-                          <span className="text-[10px] uppercase tracking-widest">No image</span>
+                          <span className="text-[10px] uppercase tracking-widest">
+                            No image
+                          </span>
                         </div>
                       )}
                     </div>
@@ -211,7 +222,8 @@ export default function Locks() {
                         <div className="flex items-center justify-between">
                           <span className="text-muted-foreground">Term</span>
                           <span className="text-foreground inline-flex items-center gap-1">
-                            <Clock className="w-3.5 h-3.5 text-primary" /> {entry.durationDays}d
+                            <Clock className="w-3.5 h-3.5 text-primary" />{" "}
+                            {entry.durationDays}d
                           </span>
                         </div>
                         <div className="flex items-center justify-between">
@@ -248,7 +260,8 @@ export default function Locks() {
 
           {data?.generatedAt ? (
             <p className="text-center text-xs text-muted-foreground mt-8">
-              Snapshot: {new Date(data.generatedAt).toLocaleString()} · auto-refreshes every 30s
+              Snapshot: {new Date(data.generatedAt).toLocaleString()} ·
+              auto-refreshes every 30s
             </p>
           ) : null}
         </div>

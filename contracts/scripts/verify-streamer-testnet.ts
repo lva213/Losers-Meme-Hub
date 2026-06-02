@@ -47,7 +47,8 @@ function loadArtifact(name: string): { abi: any[]; bytecode: string } {
   const j = JSON.parse(
     readFileSync(join(SABLIER_ARTIFACT_DIR, `${name}.json`), "utf8"),
   );
-  const bytecode = typeof j.bytecode === "string" ? j.bytecode : j.bytecode?.object;
+  const bytecode =
+    typeof j.bytecode === "string" ? j.bytecode : j.bytecode?.object;
   if (!bytecode) throw new Error(`No bytecode in artifact ${name}.json`);
   return { abi: j.abi, bytecode };
 }
@@ -70,22 +71,33 @@ async function resolveFlow(
       console.log(`      using live Sablier Flow override: ${evidence.flow}`);
       return evidence.flow;
     }
-    console.log(`      override ${FLOW_OVERRIDE} has no code — deploying genuine v1.1.0 artifact instead`);
+    console.log(
+      `      override ${FLOW_OVERRIDE} has no code — deploying genuine v1.1.0 artifact instead`,
+    );
   }
 
   const desc = loadArtifact("FlowNFTDescriptor");
-  const descFactory = new ethers.ContractFactory(desc.abi, desc.bytecode, deployer);
+  const descFactory = new ethers.ContractFactory(
+    desc.abi,
+    desc.bytecode,
+    deployer,
+  );
   const descContract = await descFactory.deploy();
   await descContract.waitForDeployment();
   const descAddr = await descContract.getAddress();
   console.log(`      FlowNFTDescriptor: ${descAddr}`);
 
   const flowArt = loadArtifact("SablierFlow");
-  const flowFactory = new ethers.ContractFactory(flowArt.abi, flowArt.bytecode, deployer);
+  const flowFactory = new ethers.ContractFactory(
+    flowArt.abi,
+    flowArt.bytecode,
+    deployer,
+  );
   const flowContract = await flowFactory.deploy(deployer.address, descAddr);
   await flowContract.waitForDeployment();
   const flowAddr = await flowContract.getAddress();
-  evidence.flowSource = "self-deployed genuine Sablier Flow v1.1.0 (public testnet instance wiped by reset)";
+  evidence.flowSource =
+    "self-deployed genuine Sablier Flow v1.1.0 (public testnet instance wiped by reset)";
   evidence.flowNftDescriptor = descAddr;
   evidence.flowDeployTx = flowContract.deploymentTransaction()?.hash ?? "";
   evidence.flow = flowAddr;
@@ -98,7 +110,7 @@ async function main() {
   if (Number(net.chainId) !== 10143) {
     throw new Error(
       `Refusing to run: this is a TESTNET-only verification (need chainId 10143, got ${net.chainId}). ` +
-      `Use --network monadTestnet.`,
+        `Use --network monadTestnet.`,
     );
   }
 
@@ -138,11 +150,18 @@ async function main() {
 
   // 3. Resolve a real Sablier Flow (deploy the genuine v1.1.0 artifact unless a
   //    live override is supplied), then deploy the streamer pointed at it.
-  console.log("[3/7] Resolving real Sablier Flow + deploying LosersRewardStreamer...");
+  console.log(
+    "[3/7] Resolving real Sablier Flow + deploying LosersRewardStreamer...",
+  );
   const flowAddr = await resolveFlow(deployer, evidence);
   const Streamer = await ethers.getContractFactory("LosersRewardStreamer");
   const streamer = await Streamer.deploy(
-    tokenAddr, stakingAddr, flowAddr, 0n, PARSE("1"), deployer.address,
+    tokenAddr,
+    stakingAddr,
+    flowAddr,
+    0n,
+    PARSE("1"),
+    deployer.address,
   );
   await streamer.waitForDeployment();
   const streamerAddr = await streamer.getAddress();
@@ -163,8 +182,12 @@ async function main() {
   const ratePerSecond = PARSE("100"); // 100 tLOSE/sec (UD21x18 == uint128)
   const depositAmount = PARSE("1000000");
   const createTx = await flow.createAndDeposit(
-    deployer.address, streamerAddr, ratePerSecond,
-    tokenAddr, true, depositAmount,
+    deployer.address,
+    streamerAddr,
+    ratePerSecond,
+    tokenAddr,
+    true,
+    depositAmount,
   );
   await createTx.wait();
   evidence.createStreamTx = createTx.hash;
@@ -177,10 +200,13 @@ async function main() {
   for (let i = 0; i < 18; i++) {
     await sleep(5000);
     withdrawable = await flow.withdrawableAmountOf(streamId);
-    console.log(`      withdrawable: ${ethers.formatEther(withdrawable)} tLOSE`);
+    console.log(
+      `      withdrawable: ${ethers.formatEther(withdrawable)} tLOSE`,
+    );
     if (withdrawable >= PARSE("100")) break;
   }
-  if (withdrawable === 0n) throw new Error("Stream never accrued withdrawable balance — investigate.");
+  if (withdrawable === 0n)
+    throw new Error("Stream never accrued withdrawable balance — investigate.");
 
   // 6. Point streamer at the stream + hand it staking ownership (the two ops scripts).
   console.log("[6/7] setStreamId + transfer staking ownership...");
@@ -197,11 +223,16 @@ async function main() {
   // 7. Keeper action: poke() and confirm the reward pool actually increases.
   // Flow v1.1.0 has no native withdraw fee, so no msg.value is required; the
   // streamer resolves the fee internally (and tolerates the missing function).
-  console.log("[7/7] poke() — forwarding streamed tokens into the reward pool...");
+  console.log(
+    "[7/7] poke() — forwarding streamed tokens into the reward pool...",
+  );
   const fee = 0n;
   const poolBefore: bigint = await staking.rewardPoolBalance();
   const forwarded: bigint = await streamer.poke.staticCall({ value: fee });
-  if (forwarded === 0n) throw new Error(`poke() would forward 0 (fee=${fee}). Investigate before relying on it.`);
+  if (forwarded === 0n)
+    throw new Error(
+      `poke() would forward 0 (fee=${fee}). Investigate before relying on it.`,
+    );
   const pokeTx = await streamer.poke({ value: fee });
   await pokeTx.wait();
   const poolAfter: bigint = await staking.rewardPoolBalance();
@@ -214,13 +245,23 @@ async function main() {
   console.log("\n" + "=".repeat(70));
   console.log("VERIFICATION RESULT");
   console.log("=".repeat(70));
-  console.log(`reward pool: ${evidence.rewardPoolBefore} -> ${evidence.rewardPoolAfter} tLOSE`);
-  console.log(`forwarded by poke(): ${evidence.forwarded} tLOSE  (min fee ${fee} wei)`);
+  console.log(
+    `reward pool: ${evidence.rewardPoolBefore} -> ${evidence.rewardPoolAfter} tLOSE`,
+  );
+  console.log(
+    `forwarded by poke(): ${evidence.forwarded} tLOSE  (min fee ${fee} wei)`,
+  );
   const delta = poolAfter - poolBefore;
-  if (delta <= 0n) throw new Error("Reward pool did NOT increase — flow verification FAILED.");
-  console.log(`PASS: reward pool increased by ${ethers.formatEther(delta)} tLOSE.`);
+  if (delta <= 0n)
+    throw new Error("Reward pool did NOT increase — flow verification FAILED.");
+  console.log(
+    `PASS: reward pool increased by ${ethers.formatEther(delta)} tLOSE.`,
+  );
   console.log("\nEVIDENCE (copy into STREAMER_TESTNET_VERIFICATION.md):");
   console.log(JSON.stringify(evidence, null, 2));
 }
 
-main().catch((err) => { console.error(err); process.exit(1); });
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

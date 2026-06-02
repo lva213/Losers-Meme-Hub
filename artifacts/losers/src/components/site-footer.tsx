@@ -7,11 +7,15 @@ export function SiteFooter() {
     <footer className="border-t border-border/50 bg-background/50 pt-16 pb-8 px-4 relative z-20">
       <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center md:items-start gap-8">
         <div className="text-center md:text-left flex flex-col items-center md:items-start">
-          <Link href="/" className="text-3xl font-black uppercase tracking-tight text-white mb-3 inline-block">
+          <Link
+            href="/"
+            className="text-3xl font-black uppercase tracking-tight text-white mb-3 inline-block"
+          >
             $LOSERS
           </Link>
           <p className="font-mono text-muted-foreground text-sm max-w-xs">
-            The official token of buying the top and selling the bottom. Built on Monad.
+            The official token of buying the top and selling the bottom. Built
+            on Monad.
           </p>
         </div>
 
@@ -36,7 +40,7 @@ export function SiteFooter() {
           </a>
         </div>
       </div>
-      
+
       <div className="max-w-7xl mx-auto mt-16 pt-8 border-t border-border/30 flex flex-col md:flex-row items-center justify-between gap-4">
         <div className="font-mono text-xs text-muted-foreground">
           © {new Date().getFullYear()} $LOSERS. RIP portfolio.

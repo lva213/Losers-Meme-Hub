@@ -44,7 +44,8 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
-:root, .dark {
+:root,
+.dark {
   /* Sophisticated dark palette */
   --background: 240 10% 5%;
   --foreground: 0 0% 95%;
@@ -78,9 +79,9 @@
   --input: 240 10% 15%;
   --ring: 258 90% 66%;
 
-  --app-font-sans: 'Bricolage Grotesque', sans-serif;
+  --app-font-sans: "Bricolage Grotesque", sans-serif;
   --app-font-serif: Georgia, serif;
-  --app-font-mono: 'Space Mono', monospace;
+  --app-font-mono: "Space Mono", monospace;
   --radius: 0.5rem; /* Rounded corners instead of sharp */
 }
 

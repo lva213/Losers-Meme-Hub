@@ -1,9 +1,12 @@
 // $LOSERS token address on Monad mainnet.
-export const TOKEN_ADDRESS = "0x68f80416af610aa46d92b31f71B61671548a7777" as const;
+export const TOKEN_ADDRESS =
+  "0x68f80416af610aa46d92b31f71B61671548a7777" as const;
 
 // Staking contract address — set VITE_STAKING_ADDRESS once deployed on Monad.
 // When unset, the UI falls back to mock numbers and prints "preview" labels.
-const RAW_STAKING_ADDR = (import.meta.env.VITE_STAKING_ADDRESS as string | undefined)?.trim();
+const RAW_STAKING_ADDR = (
+  import.meta.env.VITE_STAKING_ADDRESS as string | undefined
+)?.trim();
 export const STAKING_ADDRESS =
   RAW_STAKING_ADDR && /^0x[0-9a-fA-F]{40}$/.test(RAW_STAKING_ADDR)
     ? (RAW_STAKING_ADDR as `0x${string}`)
@@ -23,7 +26,9 @@ export const MAINNET_CHAIN_ID = 143;
 // Trustless, permissionless forwarder that pulls $LOSERS out of a public Sablier
 // Flow stream and tops up the staking reward pool. When unset, the stake page
 // simply doesn't show the "auto-funded via Sablier" surfacing.
-const RAW_STREAMER_ADDR = (import.meta.env.VITE_STREAMER_ADDRESS as string | undefined)?.trim();
+const RAW_STREAMER_ADDR = (
+  import.meta.env.VITE_STREAMER_ADDRESS as string | undefined
+)?.trim();
 export const STREAMER_ADDRESS =
   RAW_STREAMER_ADDR && /^0x[0-9a-fA-F]{40}$/.test(RAW_STREAMER_ADDR)
     ? (RAW_STREAMER_ADDR as `0x${string}`)
@@ -31,13 +36,17 @@ export const STREAMER_ADDRESS =
 
 // Sablier stream id whose recipient is the streamer (for display/link and the
 // live withdrawable read). Falls back to VITE_SABLIER_STREAM_ID when set.
-const RAW_STREAM_ID = (import.meta.env.VITE_SABLIER_STREAM_ID as string | undefined)?.trim();
+const RAW_STREAM_ID = (
+  import.meta.env.VITE_SABLIER_STREAM_ID as string | undefined
+)?.trim();
 export const SABLIER_STREAM_ID =
   RAW_STREAM_ID && /^\d+$/.test(RAW_STREAM_ID) ? RAW_STREAM_ID : undefined;
 
 // Sablier Flow contract on Monad mainnet (holds the reward stream). Override via
 // VITE_SABLIER_FLOW_ADDRESS if Sablier redeploys.
-const RAW_FLOW_ADDR = (import.meta.env.VITE_SABLIER_FLOW_ADDRESS as string | undefined)?.trim();
+const RAW_FLOW_ADDR = (
+  import.meta.env.VITE_SABLIER_FLOW_ADDRESS as string | undefined
+)?.trim();
 export const SABLIER_FLOW_ADDRESS = (
   RAW_FLOW_ADDR && /^0x[0-9a-fA-F]{40}$/.test(RAW_FLOW_ADDR)
     ? RAW_FLOW_ADDR
@@ -53,9 +62,13 @@ export const explorerAddressUrl = (addr: string) =>
 // alias encodes the Flow contract version: FL=v1.0, FL2=v1.1, FL3=v2.0,
 // FL4=v3.0. Monad runs Sablier Flow v2.0 (=> FL3). Override via
 // VITE_SABLIER_FLOW_ALIAS if Sablier upgrades the Flow contract on Monad.
-const RAW_FLOW_ALIAS = (import.meta.env.VITE_SABLIER_FLOW_ALIAS as string | undefined)?.trim();
+const RAW_FLOW_ALIAS = (
+  import.meta.env.VITE_SABLIER_FLOW_ALIAS as string | undefined
+)?.trim();
 export const SABLIER_FLOW_ALIAS =
-  RAW_FLOW_ALIAS && /^[A-Z]{2}\d*$/.test(RAW_FLOW_ALIAS) ? RAW_FLOW_ALIAS : "FL3";
+  RAW_FLOW_ALIAS && /^[A-Z]{2}\d*$/.test(RAW_FLOW_ALIAS)
+    ? RAW_FLOW_ALIAS
+    : "FL3";
 
 // Canonical Sablier app page for a Flow stream. Flow streams live under the
 // "payments" namespace (Lockup/vesting streams use "vesting"); the legacy
@@ -64,9 +77,13 @@ export const sablierFlowStreamUrl = (streamId: string | number | bigint) =>
   `https://app.sablier.com/payments/stream/${SABLIER_FLOW_ALIAS}-${MAINNET_CHAIN_ID}-${streamId}`;
 
 // Explicit full-URL override (wins over everything when set).
-const RAW_STREAM_URL = (import.meta.env.VITE_SABLIER_STREAM_URL as string | undefined)?.trim();
+const RAW_STREAM_URL = (
+  import.meta.env.VITE_SABLIER_STREAM_URL as string | undefined
+)?.trim();
 const SABLIER_STREAM_URL_OVERRIDE =
-  RAW_STREAM_URL && /^https?:\/\//.test(RAW_STREAM_URL) ? RAW_STREAM_URL : undefined;
+  RAW_STREAM_URL && /^https?:\/\//.test(RAW_STREAM_URL)
+    ? RAW_STREAM_URL
+    : undefined;
 
 // Resolve the public "view stream" link for holders. Preference order:
 //   1. explicit VITE_SABLIER_STREAM_URL override
@@ -75,7 +92,9 @@ const SABLIER_STREAM_URL_OVERRIDE =
 //      on the actual stream page showing the funding schedule
 //   3. the streamer contract on MonadExplorer (never-broken fallback so holders
 //      can still verify funding on-chain when no stream id is known)
-export function sablierStreamUrlFor(streamId?: string | number | bigint): string | undefined {
+export function sablierStreamUrlFor(
+  streamId?: string | number | bigint,
+): string | undefined {
   if (SABLIER_STREAM_URL_OVERRIDE) return SABLIER_STREAM_URL_OVERRIDE;
   const id = streamId ?? SABLIER_STREAM_ID;
   if (id !== undefined && id !== null && `${id}` !== "" && `${id}` !== "0") {
@@ -94,7 +113,9 @@ export const sablierStreamUrl: string | undefined = sablierStreamUrlFor();
 
 // Locker contract address — set VITE_LOCKER_ADDRESS once deployed on Monad.
 // When unset, the Locker page shows a "launching soon" preview instead of live data.
-const RAW_LOCKER_ADDR = (import.meta.env.VITE_LOCKER_ADDRESS as string | undefined)?.trim();
+const RAW_LOCKER_ADDR = (
+  import.meta.env.VITE_LOCKER_ADDRESS as string | undefined
+)?.trim();
 export const LOCKER_ADDRESS =
   RAW_LOCKER_ADDR && /^0x[0-9a-fA-F]{40}$/.test(RAW_LOCKER_ADDR)
     ? (RAW_LOCKER_ADDR as `0x${string}`)
@@ -117,24 +138,81 @@ export const LOCK_DURATIONS = [
 
 export const lockerAbi = [
   // Global stats
-  { type: "function", name: "locksCount", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
-  { type: "function", name: "activeLocks", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
-  { type: "function", name: "totalFeesCollected", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
-  { type: "function", name: "totalRewardsPaid", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
-  { type: "function", name: "rewardReserve", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
-  { type: "function", name: "teamWallet", stateMutability: "view", inputs: [], outputs: [{ type: "address" }] },
-  { type: "function", name: "rewardsWallet", stateMutability: "view", inputs: [], outputs: [{ type: "address" }] },
+  {
+    type: "function",
+    name: "locksCount",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ type: "uint256" }],
+  },
+  {
+    type: "function",
+    name: "activeLocks",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ type: "uint256" }],
+  },
+  {
+    type: "function",
+    name: "totalFeesCollected",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ type: "uint256" }],
+  },
+  {
+    type: "function",
+    name: "totalRewardsPaid",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ type: "uint256" }],
+  },
+  {
+    type: "function",
+    name: "rewardReserve",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ type: "uint256" }],
+  },
+  {
+    type: "function",
+    name: "teamWallet",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ type: "address" }],
+  },
+  {
+    type: "function",
+    name: "rewardsWallet",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ type: "address" }],
+  },
   // Tier read: returns (enabled, rewardBps)
   {
     type: "function",
     name: "tiers",
     stateMutability: "view",
     inputs: [{ type: "uint32" }],
-    outputs: [{ type: "bool", name: "enabled" }, { type: "uint16", name: "rewardBps" }],
+    outputs: [
+      { type: "bool", name: "enabled" },
+      { type: "uint16", name: "rewardBps" },
+    ],
   },
   // Lock reads
-  { type: "function", name: "userLockIds", stateMutability: "view", inputs: [{ type: "address" }], outputs: [{ type: "uint256[]" }] },
-  { type: "function", name: "isUnlockable", stateMutability: "view", inputs: [{ type: "uint256" }], outputs: [{ type: "bool" }] },
+  {
+    type: "function",
+    name: "userLockIds",
+    stateMutability: "view",
+    inputs: [{ type: "address" }],
+    outputs: [{ type: "uint256[]" }],
+  },
+  {
+    type: "function",
+    name: "isUnlockable",
+    stateMutability: "view",
+    inputs: [{ type: "uint256" }],
+    outputs: [{ type: "bool" }],
+  },
   {
     type: "function",
     name: "getLock",
@@ -180,54 +258,245 @@ export const lockerAbi = [
     ],
   },
   // Writes
-  { type: "function", name: "createLock", stateMutability: "nonpayable", inputs: [{ type: "address" }, { type: "uint256" }, { type: "uint32" }, { type: "uint256" }], outputs: [{ type: "uint256" }] },
-  { type: "function", name: "unlock", stateMutability: "nonpayable", inputs: [{ type: "uint256" }], outputs: [] },
+  {
+    type: "function",
+    name: "createLock",
+    stateMutability: "nonpayable",
+    inputs: [
+      { type: "address" },
+      { type: "uint256" },
+      { type: "uint32" },
+      { type: "uint256" },
+    ],
+    outputs: [{ type: "uint256" }],
+  },
+  {
+    type: "function",
+    name: "unlock",
+    stateMutability: "nonpayable",
+    inputs: [{ type: "uint256" }],
+    outputs: [],
+  },
 ] as const;
 
 export const erc20Abi = [
-  { type: "function", name: "balanceOf", stateMutability: "view", inputs: [{ type: "address" }], outputs: [{ type: "uint256" }] },
-  { type: "function", name: "allowance", stateMutability: "view", inputs: [{ type: "address" }, { type: "address" }], outputs: [{ type: "uint256" }] },
-  { type: "function", name: "decimals", stateMutability: "view", inputs: [], outputs: [{ type: "uint8" }] },
-  { type: "function", name: "symbol", stateMutability: "view", inputs: [], outputs: [{ type: "string" }] },
-  { type: "function", name: "approve", stateMutability: "nonpayable", inputs: [{ type: "address" }, { type: "uint256" }], outputs: [{ type: "bool" }] },
+  {
+    type: "function",
+    name: "balanceOf",
+    stateMutability: "view",
+    inputs: [{ type: "address" }],
+    outputs: [{ type: "uint256" }],
+  },
+  {
+    type: "function",
+    name: "allowance",
+    stateMutability: "view",
+    inputs: [{ type: "address" }, { type: "address" }],
+    outputs: [{ type: "uint256" }],
+  },
+  {
+    type: "function",
+    name: "decimals",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ type: "uint8" }],
+  },
+  {
+    type: "function",
+    name: "symbol",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ type: "string" }],
+  },
+  {
+    type: "function",
+    name: "approve",
+    stateMutability: "nonpayable",
+    inputs: [{ type: "address" }, { type: "uint256" }],
+    outputs: [{ type: "bool" }],
+  },
 ] as const;
 
 export const stakingAbi = [
   // Global stats
-  { type: "function", name: "totalPrincipal", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
-  { type: "function", name: "totalStaked", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
-  { type: "function", name: "rewardRate", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
-  { type: "function", name: "periodFinish", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
-  { type: "function", name: "stakerCount", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
-  { type: "function", name: "rewardPoolBalance", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
+  {
+    type: "function",
+    name: "totalPrincipal",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ type: "uint256" }],
+  },
+  {
+    type: "function",
+    name: "totalStaked",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ type: "uint256" }],
+  },
+  {
+    type: "function",
+    name: "rewardRate",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ type: "uint256" }],
+  },
+  {
+    type: "function",
+    name: "periodFinish",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ type: "uint256" }],
+  },
+  {
+    type: "function",
+    name: "stakerCount",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ type: "uint256" }],
+  },
+  {
+    type: "function",
+    name: "rewardPoolBalance",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ type: "uint256" }],
+  },
   // Configurable parameters (owner-mutable)
-  { type: "function", name: "stakeFee", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
-  { type: "function", name: "withdrawalFee", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
-  { type: "function", name: "teamFee", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
-  { type: "function", name: "cooldownPeriod", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
-  { type: "function", name: "maxStakePerWallet", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
+  {
+    type: "function",
+    name: "stakeFee",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ type: "uint256" }],
+  },
+  {
+    type: "function",
+    name: "withdrawalFee",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ type: "uint256" }],
+  },
+  {
+    type: "function",
+    name: "teamFee",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ type: "uint256" }],
+  },
+  {
+    type: "function",
+    name: "cooldownPeriod",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ type: "uint256" }],
+  },
+  {
+    type: "function",
+    name: "maxStakePerWallet",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ type: "uint256" }],
+  },
   // Per-user reads
-  { type: "function", name: "balances", stateMutability: "view", inputs: [{ type: "address" }], outputs: [{ type: "uint256" }] },
-  { type: "function", name: "cooldownBalances", stateMutability: "view", inputs: [{ type: "address" }], outputs: [{ type: "uint256" }] },
-  { type: "function", name: "cooldownEndTime", stateMutability: "view", inputs: [{ type: "address" }], outputs: [{ type: "uint256" }] },
-  { type: "function", name: "earned", stateMutability: "view", inputs: [{ type: "address" }], outputs: [{ type: "uint256" }] },
+  {
+    type: "function",
+    name: "balances",
+    stateMutability: "view",
+    inputs: [{ type: "address" }],
+    outputs: [{ type: "uint256" }],
+  },
+  {
+    type: "function",
+    name: "cooldownBalances",
+    stateMutability: "view",
+    inputs: [{ type: "address" }],
+    outputs: [{ type: "uint256" }],
+  },
+  {
+    type: "function",
+    name: "cooldownEndTime",
+    stateMutability: "view",
+    inputs: [{ type: "address" }],
+    outputs: [{ type: "uint256" }],
+  },
+  {
+    type: "function",
+    name: "earned",
+    stateMutability: "view",
+    inputs: [{ type: "address" }],
+    outputs: [{ type: "uint256" }],
+  },
   // Writes
-  { type: "function", name: "stake", stateMutability: "nonpayable", inputs: [{ type: "uint256" }], outputs: [] },
-  { type: "function", name: "startCooldown", stateMutability: "nonpayable", inputs: [{ type: "uint256" }], outputs: [] },
-  { type: "function", name: "withdraw", stateMutability: "nonpayable", inputs: [], outputs: [] },
-  { type: "function", name: "getReward", stateMutability: "nonpayable", inputs: [], outputs: [] },
+  {
+    type: "function",
+    name: "stake",
+    stateMutability: "nonpayable",
+    inputs: [{ type: "uint256" }],
+    outputs: [],
+  },
+  {
+    type: "function",
+    name: "startCooldown",
+    stateMutability: "nonpayable",
+    inputs: [{ type: "uint256" }],
+    outputs: [],
+  },
+  {
+    type: "function",
+    name: "withdraw",
+    stateMutability: "nonpayable",
+    inputs: [],
+    outputs: [],
+  },
+  {
+    type: "function",
+    name: "getReward",
+    stateMutability: "nonpayable",
+    inputs: [],
+    outputs: [],
+  },
 ] as const;
 
 // LosersRewardStreamer forwarder reads (live config the page surfaces).
 export const streamerAbi = [
-  { type: "function", name: "streamId", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
-  { type: "function", name: "minTopUp", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
+  {
+    type: "function",
+    name: "streamId",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ type: "uint256" }],
+  },
+  {
+    type: "function",
+    name: "minTopUp",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ type: "uint256" }],
+  },
 ] as const;
 
 // Minimal Sablier Flow read surface for showing live stream status/rate.
 export const sablierFlowAbi = [
-  { type: "function", name: "withdrawableAmountOf", stateMutability: "view", inputs: [{ type: "uint256" }], outputs: [{ type: "uint128" }] },
+  {
+    type: "function",
+    name: "withdrawableAmountOf",
+    stateMutability: "view",
+    inputs: [{ type: "uint256" }],
+    outputs: [{ type: "uint128" }],
+  },
   // Per-second streaming rate (18-decimal fixed point in Sablier Flow).
-  { type: "function", name: "getRatePerSecond", stateMutability: "view", inputs: [{ type: "uint256" }], outputs: [{ type: "uint128" }] },
-  { type: "function", name: "isPaused", stateMutability: "view", inputs: [{ type: "uint256" }], outputs: [{ type: "bool" }] },
+  {
+    type: "function",
+    name: "getRatePerSecond",
+    stateMutability: "view",
+    inputs: [{ type: "uint256" }],
+    outputs: [{ type: "uint128" }],
+  },
+  {
+    type: "function",
+    name: "isPaused",
+    stateMutability: "view",
+    inputs: [{ type: "uint256" }],
+    outputs: [{ type: "bool" }],
+  },
 ] as const;

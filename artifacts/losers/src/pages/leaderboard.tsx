@@ -1,7 +1,18 @@
 import React from "react";
 import { Link } from "wouter";
-import { Trophy, ExternalLink, Lock, Flame, RefreshCw, Crown, Medal } from "lucide-react";
-import { useGetLeaderboard, getGetLeaderboardQueryKey } from "@workspace/api-client-react";
+import {
+  Trophy,
+  ExternalLink,
+  Lock,
+  Flame,
+  RefreshCw,
+  Crown,
+  Medal,
+} from "lucide-react";
+import {
+  useGetLeaderboard,
+  getGetLeaderboardQueryKey,
+} from "@workspace/api-client-react";
 import { SiteNav } from "@/components/site-nav";
 import { SiteFooter } from "@/components/site-footer";
 
@@ -64,7 +75,10 @@ export default function Leaderboard() {
               onClick={() => refetch()}
               className="inline-flex items-center gap-2 bg-card border border-border text-foreground font-semibold px-5 py-2.5 rounded-lg hover:border-primary/40 transition-colors"
             >
-              <RefreshCw className={`w-4 h-4 ${isFetching ? "animate-spin" : ""}`} /> Refresh
+              <RefreshCw
+                className={`w-4 h-4 ${isFetching ? "animate-spin" : ""}`}
+              />{" "}
+              Refresh
             </button>
           </div>
         </div>
@@ -79,14 +93,18 @@ export default function Leaderboard() {
             </div>
             <div className="text-2xl font-black text-foreground">
               {data ? fmt(data.totalStaked) : "—"}{" "}
-              <span className="text-sm font-semibold text-muted-foreground">$LOSERS</span>
+              <span className="text-sm font-semibold text-muted-foreground">
+                $LOSERS
+              </span>
             </div>
           </div>
           <div className="bg-card border border-border rounded-lg px-5 py-4">
             <div className="text-xs uppercase tracking-widest text-muted-foreground mb-1">
               Stakers Ranked
             </div>
-            <div className="text-2xl font-black text-foreground">{entries.length}</div>
+            <div className="text-2xl font-black text-foreground">
+              {entries.length}
+            </div>
           </div>
           <div className="bg-card border border-border rounded-lg px-5 py-4">
             <div className="text-xs uppercase tracking-widest text-muted-foreground mb-1">
@@ -110,10 +128,14 @@ export default function Leaderboard() {
       <main className="px-4 md:px-8 py-10">
         <div className="max-w-5xl mx-auto">
           {isLoading ? (
-            <div className="text-center py-20 text-muted-foreground">Loading the losers…</div>
+            <div className="text-center py-20 text-muted-foreground">
+              Loading the losers…
+            </div>
           ) : isError ? (
             <div className="text-center py-20">
-              <p className="text-destructive font-semibold mb-2">Couldn't load the leaderboard.</p>
+              <p className="text-destructive font-semibold mb-2">
+                Couldn't load the leaderboard.
+              </p>
               <button
                 onClick={() => refetch()}
                 className="inline-flex items-center gap-2 text-primary hover:underline"
@@ -123,7 +145,9 @@ export default function Leaderboard() {
             </div>
           ) : entries.length === 0 ? (
             <div className="text-center py-20">
-              <p className="text-foreground font-bold text-lg mb-2">No stakers yet.</p>
+              <p className="text-foreground font-bold text-lg mb-2">
+                No stakers yet.
+              </p>
               <p className="text-muted-foreground mb-6">
                 Be the first loser on the board.
               </p>
@@ -139,10 +163,18 @@ export default function Leaderboard() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-muted/30 text-muted-foreground uppercase text-xs tracking-widest">
-                    <th className="text-left font-semibold px-4 py-3 w-16">Rank</th>
-                    <th className="text-left font-semibold px-4 py-3">Wallet</th>
-                    <th className="text-right font-semibold px-4 py-3">Staked</th>
-                    <th className="text-right font-semibold px-4 py-3">Daily Yield</th>
+                    <th className="text-left font-semibold px-4 py-3 w-16">
+                      Rank
+                    </th>
+                    <th className="text-left font-semibold px-4 py-3">
+                      Wallet
+                    </th>
+                    <th className="text-right font-semibold px-4 py-3">
+                      Staked
+                    </th>
+                    <th className="text-right font-semibold px-4 py-3">
+                      Daily Yield
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -182,7 +214,8 @@ export default function Leaderboard() {
 
           {data?.generatedAt ? (
             <p className="text-center text-xs text-muted-foreground mt-6">
-              Snapshot: {new Date(data.generatedAt).toLocaleString()} · auto-refreshes every 30s
+              Snapshot: {new Date(data.generatedAt).toLocaleString()} ·
+              auto-refreshes every 30s
             </p>
           ) : null}
         </div>

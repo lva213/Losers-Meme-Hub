@@ -18,10 +18,14 @@ export const lockMetadataTable = pgTable("lock_metadata", {
   // increasing so a captured signature can't be replayed to overwrite metadata
   // within the freshness window.
   lastIssuedAt: bigint("last_issued_at", { mode: "number" }),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
 });
 
-export const insertLockMetadataSchema = createInsertSchema(lockMetadataTable).omit({
+export const insertLockMetadataSchema = createInsertSchema(
+  lockMetadataTable,
+).omit({
   updatedAt: true,
 });
 export type InsertLockMetadata = z.infer<typeof insertLockMetadataSchema>;

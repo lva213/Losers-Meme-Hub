@@ -16,7 +16,9 @@ const LAPSE_WARNING_MS = 24 * 60 * 60 * 1000; // 24h
 
 // A configured, freshly-cycled, fully-healthy baseline. Individual tests tweak
 // only the fields they care about.
-function baseInputs(overrides: Partial<KeeperHealthInputs> = {}): KeeperHealthInputs {
+function baseInputs(
+  overrides: Partial<KeeperHealthInputs> = {},
+): KeeperHealthInputs {
   return {
     configured: true,
     now: NOW,
@@ -244,7 +246,9 @@ describe("parseNonNegativeBigInt", () => {
   const NAME = "KEEPER_POKE_VALUE_WEI";
 
   it("accepts a valid non-negative integer", () => {
-    expect(parseNonNegativeBigInt("1000000000000000000", NAME)).toBe(10n ** 18n);
+    expect(parseNonNegativeBigInt("1000000000000000000", NAME)).toBe(
+      10n ** 18n,
+    );
   });
 
   it("accepts zero", () => {

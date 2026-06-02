@@ -14,7 +14,10 @@ import PDFDocument from "pdfkit";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
-const OUT_PATH = resolve(__dirname, "../../artifacts/losers/public/whitepaper.pdf");
+const OUT_PATH = resolve(
+  __dirname,
+  "../../artifacts/losers/public/whitepaper.pdf",
+);
 
 mkdirSync(dirname(OUT_PATH), { recursive: true });
 
@@ -41,35 +44,81 @@ doc.pipe(createWriteStream(OUT_PATH));
 
 // --- Helpers ---------------------------------------------------------------
 const H1 = (s: string) =>
-  doc.moveDown(0.6).fillColor(FG).font("Helvetica-Bold").fontSize(22).text(s).moveDown(0.3);
+  doc
+    .moveDown(0.6)
+    .fillColor(FG)
+    .font("Helvetica-Bold")
+    .fontSize(22)
+    .text(s)
+    .moveDown(0.3);
 const H2 = (s: string) =>
-  doc.moveDown(0.8).fillColor(PURPLE).font("Helvetica-Bold").fontSize(14).text(s.toUpperCase(), { characterSpacing: 1 }).moveDown(0.2)
-    .strokeColor(RULE).lineWidth(0.5).moveTo(doc.x, doc.y).lineTo(doc.page.width - doc.page.margins.right, doc.y).stroke().moveDown(0.4);
+  doc
+    .moveDown(0.8)
+    .fillColor(PURPLE)
+    .font("Helvetica-Bold")
+    .fontSize(14)
+    .text(s.toUpperCase(), { characterSpacing: 1 })
+    .moveDown(0.2)
+    .strokeColor(RULE)
+    .lineWidth(0.5)
+    .moveTo(doc.x, doc.y)
+    .lineTo(doc.page.width - doc.page.margins.right, doc.y)
+    .stroke()
+    .moveDown(0.4);
 const P = (s: string) =>
-  doc.fillColor(FG).font("Helvetica").fontSize(10.5).text(s, { align: "justify", lineGap: 2 }).moveDown(0.4);
+  doc
+    .fillColor(FG)
+    .font("Helvetica")
+    .fontSize(10.5)
+    .text(s, { align: "justify", lineGap: 2 })
+    .moveDown(0.4);
 const Mono = (s: string) =>
   doc.fillColor(MUTED).font("Courier").fontSize(9).text(s).moveDown(0.4);
 const Bullet = (items: string[]) => {
-  doc.fillColor(FG).font("Helvetica").fontSize(10.5).list(items, { bulletRadius: 1.5, lineGap: 2, textIndent: 12 });
+  doc
+    .fillColor(FG)
+    .font("Helvetica")
+    .fontSize(10.5)
+    .list(items, { bulletRadius: 1.5, lineGap: 2, textIndent: 12 });
   doc.moveDown(0.4);
 };
 
 // --- Cover -----------------------------------------------------------------
 doc.rect(0, 0, doc.page.width, doc.page.height).fill("#fafafa");
-doc.fillColor(FG).font("Helvetica-Bold").fontSize(56).text("$LOSERS", 72, 180, { align: "left" });
-doc.fillColor(PURPLE).font("Helvetica-Bold").fontSize(22).text("Stake. Lose Less.", { align: "left" });
+doc
+  .fillColor(FG)
+  .font("Helvetica-Bold")
+  .fontSize(56)
+  .text("$LOSERS", 72, 180, { align: "left" });
+doc
+  .fillColor(PURPLE)
+  .font("Helvetica-Bold")
+  .fontSize(22)
+  .text("Stake. Lose Less.", { align: "left" });
 doc.moveDown(2);
-doc.fillColor(MUTED).font("Helvetica").fontSize(11).text("Whitepaper · v1.1", { align: "left" });
+doc
+  .fillColor(MUTED)
+  .font("Helvetica")
+  .fontSize(11)
+  .text("Whitepaper · v1.1", { align: "left" });
 doc.text("Monad Mainnet · 2026", { align: "left" });
 doc.moveDown(4);
-doc.fillColor(FG).font("Helvetica").fontSize(11).text(
-  "An honest memecoin on Monad with two on-chain primitives: a self-funding staking pool and a token locker. " +
-  "No roadmap to the moon, no fake utility, no DAO. Just contracts that recycle fees back to the people who " +
-  "stuck around — and a locker that pays projects to prove their tokens are locked.",
-  { align: "left", width: 420, lineGap: 3 }
-);
+doc
+  .fillColor(FG)
+  .font("Helvetica")
+  .fontSize(11)
+  .text(
+    "An honest memecoin on Monad with two on-chain primitives: a self-funding staking pool and a token locker. " +
+      "No roadmap to the moon, no fake utility, no DAO. Just contracts that recycle fees back to the people who " +
+      "stuck around — and a locker that pays projects to prove their tokens are locked.",
+    { align: "left", width: 420, lineGap: 3 },
+  );
 doc.moveDown(3);
-doc.fillColor(MUTED).font("Courier").fontSize(8.5).text("Token:   0x68f80416af610aa46d92b31f71B61671548a7777");
+doc
+  .fillColor(MUTED)
+  .font("Courier")
+  .fontSize(8.5)
+  .text("Token:   0x68f80416af610aa46d92b31f71B61671548a7777");
 doc.text("Staking: 0x47b0Eaa85f13a985098260907dbe4688218d9d2B");
 doc.text("Locker:  0x44B59e2010d5a8ba435Fac21996dDF014a554Fb7");
 doc.text("X: @whataloser__");
@@ -79,27 +128,27 @@ doc.addPage();
 H1("1. Abstract");
 P(
   "$LOSERS is a fixed-supply memecoin and on-chain staking protocol deployed to Monad mainnet. " +
-  "It is built around a single observation: most retail crypto participants lose money. The project does not " +
-  "pretend otherwise. Instead, it captures that behavior — entries, exits, and impatience — and redirects a slice of it " +
-  "to the holders who are willing to lock their bag and wait."
+    "It is built around a single observation: most retail crypto participants lose money. The project does not " +
+    "pretend otherwise. Instead, it captures that behavior — entries, exits, and impatience — and redirects a slice of it " +
+    "to the holders who are willing to lock their bag and wait.",
 );
 P(
   "There is no inflation, no off-chain treasury, and no governance. The staking contract is a thin wrapper around " +
-  "a Synthetix-style reward distributor with two recycling fees and a 5-day cooldown. Nearly every fee paid by a user " +
-  "is paid out, line-for-line, to the rest of the stakers; only a small team fee covers infrastructure."
+    "a Synthetix-style reward distributor with two recycling fees and a 5-day cooldown. Nearly every fee paid by a user " +
+    "is paid out, line-for-line, to the rest of the stakers; only a small team fee covers infrastructure.",
 );
 P(
   "Alongside staking, the $LOSERS Locker lets any project time-lock any ERC-20 and earn a $LOSERS reward for doing " +
-  "so. Every lock is listed in a public directory, turning \u201cliquidity is locked\u201d from a claim into something " +
-  "anyone can verify on-chain."
+    "so. Every lock is listed in a public directory, turning \u201cliquidity is locked\u201d from a claim into something " +
+    "anyone can verify on-chain.",
 );
 
 // --- 2. Why Monad ---------------------------------------------------------
 H2("2. Why Monad");
 P(
   "Monad is an EVM-compatible L1 with parallel execution and sub-second block times. The result is the cheapest " +
-  "venue we have found for high-frequency interactions like staking, unstaking, and reward claims — actions that on " +
-  "Ethereum mainnet would cost more than the typical $LOSERS reward."
+    "venue we have found for high-frequency interactions like staking, unstaking, and reward claims — actions that on " +
+    "Ethereum mainnet would cost more than the typical $LOSERS reward.",
 );
 Bullet([
   "10,000 TPS theoretical throughput",
@@ -112,76 +161,102 @@ Bullet([
 H2("3. Token");
 P(
   "$LOSERS is a standard ERC-20 with no transfer fees, no rebasing, and no minting authority. Total supply is " +
-  "1,000,000,000 tokens, minted in full at deployment. Of that, 675M circulates publicly and 325M was acquired by " +
-  "the team at launch to seed liquidity and fund the protocol. That 325M project bucket is what powers the rest of " +
-  "this document."
+    "1,000,000,000 tokens, minted in full at deployment. Of that, 675M circulates publicly and 325M was acquired by " +
+    "the team at launch to seed liquidity and fund the protocol. That 325M project bucket is what powers the rest of " +
+    "this document.",
 );
-Mono([
-  "Name                 : $LOSERS",
-  "Symbol               : LOSERS",
-  "Decimals             : 18",
-  "Total Supply         : 1,000,000,000",
-  "Public Circulating   : 675,000,000  (67.5%)",
-  "Project Bucket (LP)  : 325,000,000  (32.5%)",
-  "Mint Authority       : renounced",
-  "Transfer Tax         : 0%",
-].join("\n"));
+Mono(
+  [
+    "Name                 : $LOSERS",
+    "Symbol               : LOSERS",
+    "Decimals             : 18",
+    "Total Supply         : 1,000,000,000",
+    "Public Circulating   : 675,000,000  (67.5%)",
+    "Project Bucket (LP)  : 325,000,000  (32.5%)",
+    "Mint Authority       : renounced",
+    "Transfer Tax         : 0%",
+  ].join("\n"),
+);
 
 doc.moveDown(0.6);
-doc.fillColor(FG).font("Helvetica-Bold").fontSize(11).text("Project bucket allocation (325M)").moveDown(0.2);
+doc
+  .fillColor(FG)
+  .font("Helvetica-Bold")
+  .fontSize(11)
+  .text("Project bucket allocation (325M)")
+  .moveDown(0.2);
 P(
   "Percentages below are relative to the 325M project bucket, not the 1B total supply. An earlier dev allocation has " +
-  "been removed; the bucket now funds staking rewards, locked liquidity, the burn, and the team only."
+    "been removed; the bucket now funds staking rewards, locked liquidity, the burn, and the team only.",
 );
-Mono([
-  "Staking Rewards : 100,000,000  (30.8%)  — self-funding staking pool",
-  "Liquidity Lock  : 100,000,000  (30.8%)  — project LP, locked on-chain",
-  "Burn            : 104,000,000  (32.0%)  — removed from circulation, forever",
-  "Team Wallet     : 21,000,000   (6.5%)   — long-term aligned, public address",
-  "Total           : 325,000,000  (100%)",
-].join("\n"));
+Mono(
+  [
+    "Staking Rewards : 100,000,000  (30.8%)  — self-funding staking pool",
+    "Liquidity Lock  : 100,000,000  (30.8%)  — project LP, locked on-chain",
+    "Burn            : 104,000,000  (32.0%)  — removed from circulation, forever",
+    "Team Wallet     : 21,000,000   (6.5%)   — long-term aligned, public address",
+    "Total           : 325,000,000  (100%)",
+  ].join("\n"),
+);
 
 // --- 4. Staking -----------------------------------------------------------
 H2("4. Staking Protocol");
 P(
   "The staking contract holds two segregated balance buckets: principal (active + cooldown) and a reward pool. " +
-  "Principal is never touched by reward distribution and reward distribution never touches principal. The invariant " +
-  "is enforced at the contract level: the staking contract's $LOSERS balance is always greater than or equal to the " +
-  "sum of all principal plus the reward pool."
+    "Principal is never touched by reward distribution and reward distribution never touches principal. The invariant " +
+    "is enforced at the contract level: the staking contract's $LOSERS balance is always greater than or equal to the " +
+    "sum of all principal plus the reward pool.",
 );
 
-doc.fillColor(FG).font("Helvetica-Bold").fontSize(11).text("Fee schedule").moveDown(0.2);
-Mono([
-  "Stake fee       : 2.0%   → reward pool",
-  "Withdraw fee    : 3.0%   → reward pool",
-  "Team fee        : 0.5%   → team wallet (on withdrawal)",
-  "Cooldown        : 5 days",
-  "Min stake       : 1 $LOSERS",
-  "Max per wallet  : 1,000,000 $LOSERS (active + cooldown) — temporary anti-whale cap, raises to 5M on 2026-06-11",
-].join("\n"));
+doc
+  .fillColor(FG)
+  .font("Helvetica-Bold")
+  .fontSize(11)
+  .text("Fee schedule")
+  .moveDown(0.2);
+Mono(
+  [
+    "Stake fee       : 2.0%   → reward pool",
+    "Withdraw fee    : 3.0%   → reward pool",
+    "Team fee        : 0.5%   → team wallet (on withdrawal)",
+    "Cooldown        : 5 days",
+    "Min stake       : 1 $LOSERS",
+    "Max per wallet  : 1,000,000 $LOSERS (active + cooldown) — temporary anti-whale cap, raises to 5M on 2026-06-11",
+  ].join("\n"),
+);
 
 P(
   "Total exit cost is 3.5% (3.0% recycled to the remaining stakers + 0.5% to the team wallet that covers infra and " +
-  "explorer fees). Total round-trip cost for a holder who stakes and later exits is 5.5%, all of which is paid in " +
-  "$LOSERS and which is mostly redistributed to other stakers."
+    "explorer fees). Total round-trip cost for a holder who stakes and later exits is 5.5%, all of which is paid in " +
+    "$LOSERS and which is mostly redistributed to other stakers.",
 );
 
-doc.fillColor(FG).font("Helvetica-Bold").fontSize(11).text("Reward streaming").moveDown(0.2);
+doc
+  .fillColor(FG)
+  .font("Helvetica-Bold")
+  .fontSize(11)
+  .text("Reward streaming")
+  .moveDown(0.2);
 P(
   "Rewards are distributed using the Synthetix StakingRewards pattern: a reward rate (tokens per second) is set when " +
-  "notifyRewardAmount(amount) is called. The contract pro-rates the new amount over the remaining duration and resets " +
-  "the period to the configured duration (default: 7 days). Each user accrues a per-share index and can claim at any " +
-  "time without unstaking."
+    "notifyRewardAmount(amount) is called. The contract pro-rates the new amount over the remaining duration and resets " +
+    "the period to the configured duration (default: 7 days). Each user accrues a per-share index and can claim at any " +
+    "time without unstaking.",
 );
 
-doc.fillColor(FG).font("Helvetica-Bold").fontSize(11).text("Auto-funded rewards (Sablier Flow)").moveDown(0.2);
+doc
+  .fillColor(FG)
+  .font("Helvetica-Bold")
+  .fontSize(11)
+  .text("Auto-funded rewards (Sablier Flow)")
+  .moveDown(0.2);
 P(
   "The reward pool used to be refilled by hand: the team had to call notifyRewardAmount whenever rewards ran low, so " +
-  "holders depended on someone being awake to keep rewards flowing. That dependency is gone. The staking contract is " +
-  "now owned by a small, permissionless forwarder called LosersRewardStreamer. A public Sablier Flow stream releases " +
-  "$LOSERS to that forwarder continuously over time, and anyone — you, a bot, a stranger — can call the forwarder's " +
-  "poke() function to push the streamed tokens into the reward pool. No team wallet is required, and there is nothing " +
-  "to trust about who triggers it."
+    "holders depended on someone being awake to keep rewards flowing. That dependency is gone. The staking contract is " +
+    "now owned by a small, permissionless forwarder called LosersRewardStreamer. A public Sablier Flow stream releases " +
+    "$LOSERS to that forwarder continuously over time, and anyone — you, a bot, a stranger — can call the forwarder's " +
+    "poke() function to push the streamed tokens into the reward pool. No team wallet is required, and there is nothing " +
+    "to trust about who triggers it.",
 );
 Bullet([
   "A Sablier Flow stream steadily releases $LOSERS to the streamer contract over time.",
@@ -193,38 +268,54 @@ Bullet([
 ]);
 P(
   "The design is trustless by construction: the reward token can only leave the streamer one way — poke() into the " +
-  "staking reward pool — and the streamer's emergency token-rescue function explicitly rejects the $LOSERS reward " +
-  "token, so it cannot be used as a backdoor. Any optional automation key (a keeper that pokes on a schedule) has no " +
-  "special powers beyond calling the same public poke() everyone else can."
+    "staking reward pool — and the streamer's emergency token-rescue function explicitly rejects the $LOSERS reward " +
+    "token, so it cannot be used as a backdoor. Any optional automation key (a keeper that pokes on a schedule) has no " +
+    "special powers beyond calling the same public poke() everyone else can.",
 );
-doc.fillColor(RED).font("Helvetica-Bold").fontSize(10.5).text(
-  "Important — \u201cauto-funded\u201d is not \u201cguaranteed forever.\u201d", { lineGap: 2 }
-).moveDown(0.2);
+doc
+  .fillColor(RED)
+  .font("Helvetica-Bold")
+  .fontSize(10.5)
+  .text(
+    "Important — \u201cauto-funded\u201d is not \u201cguaranteed forever.\u201d",
+    { lineGap: 2 },
+  )
+  .moveDown(0.2);
 P(
   "The reward stream uses Sablier Flow, which is sender-pausable. Whoever created and funds the stream (the sender) " +
-  "can pause it, slow it, or stop topping it up at any time. This is different from Sablier Lockup streams, which are " +
-  "irrevocable. So while no one needs to be trusted to deliver rewards that are already streaming, the ongoing supply " +
-  "of new rewards depends on the stream sender continuing to fund it. If the stream is paused, the live status on the " +
-  "staking page will show \u201cStream paused by sender.\u201d"
+    "can pause it, slow it, or stop topping it up at any time. This is different from Sablier Lockup streams, which are " +
+    "irrevocable. So while no one needs to be trusted to deliver rewards that are already streaming, the ongoing supply " +
+    "of new rewards depends on the stream sender continuing to fund it. If the stream is paused, the live status on the " +
+    "staking page will show \u201cStream paused by sender.\u201d",
 );
 
-doc.fillColor(FG).font("Helvetica-Bold").fontSize(11).text("Cooldown").moveDown(0.2);
+doc
+  .fillColor(FG)
+  .font("Helvetica-Bold")
+  .fontSize(11)
+  .text("Cooldown")
+  .moveDown(0.2);
 P(
   "To unstake, a user first calls startCooldown(amount). The amount is moved from the active balance into a cooldown " +
-  "balance and stops earning rewards. After 5 days the user can call withdraw() to receive their tokens minus the " +
-  "3.0% reward fee and the 0.5% team fee. There is no early exit. The cooldown protects honest stakers from " +
-  "drive-by farmers."
+    "balance and stops earning rewards. After 5 days the user can call withdraw() to receive their tokens minus the " +
+    "3.0% reward fee and the 0.5% team fee. There is no early exit. The cooldown protects honest stakers from " +
+    "drive-by farmers.",
 );
 
 // --- 5. Locker ------------------------------------------------------------
 H2("5. The $LOSERS Locker");
 P(
   "The LosersTokenTimeLock contract lets anyone lock any ERC-20 for a fixed term and receive a $LOSERS reward in " +
-  "exchange. It is a second, independent primitive: it never touches the staking contract's balances, and locked " +
-  "principal is always returned in full at unlock — the only cost of locking is an up-front fee."
+    "exchange. It is a second, independent primitive: it never touches the staking contract's balances, and locked " +
+    "principal is always returned in full at unlock — the only cost of locking is an up-front fee.",
 );
 
-doc.fillColor(FG).font("Helvetica-Bold").fontSize(11).text("How a lock works").moveDown(0.2);
+doc
+  .fillColor(FG)
+  .font("Helvetica-Bold")
+  .fontSize(11)
+  .text("How a lock works")
+  .moveDown(0.2);
 Bullet([
   "Pick a token, an amount, and a term (30 / 90 / 180 / 365 days).",
   "Pay a flat 6% fee, charged in $LOSERS on the USD value of the locked tokens.",
@@ -232,20 +323,27 @@ Bullet([
   "At unlock, withdraw 100% of the locked tokens plus the $LOSERS reward earned.",
 ]);
 
-doc.fillColor(FG).font("Helvetica-Bold").fontSize(11).text("Fee & reward").moveDown(0.2);
-Mono([
-  "Lock fee         : 6.0% of value  (paid in $LOSERS)",
-  "Fee split        : 3.0% → reward reserve · 3.0% → team wallet",
-  "Reward           : fee paid × the term multiplier, paid in $LOSERS",
-  "Term multipliers : 30d 0.25×  ·  90d 0.75×  ·  180d 1.5×  ·  365d 3×",
-].join("\n"));
+doc
+  .fillColor(FG)
+  .font("Helvetica-Bold")
+  .fontSize(11)
+  .text("Fee & reward")
+  .moveDown(0.2);
+Mono(
+  [
+    "Lock fee         : 6.0% of value  (paid in $LOSERS)",
+    "Fee split        : 3.0% → reward reserve · 3.0% → team wallet",
+    "Reward           : fee paid × the term multiplier, paid in $LOSERS",
+    "Term multipliers : 30d 0.25×  ·  90d 0.75×  ·  180d 1.5×  ·  365d 3×",
+  ].join("\n"),
+);
 
 P(
   "Rewards are paid from a finite $LOSERS reward reserve — topped up by the 3% reward-reserve half of every lock fee — " +
-  "so longer terms earn a higher multiplier on the same fee. If the reserve ever runs short the reward portion is " +
-  "capped at what's available, but locked tokens are always returned in full. Every lock is published in a public " +
-  "Directory, and the wallet that owns a lock can attach signature-gated metadata — a name, a description, and a logo " +
-  "image — so projects can prove their locked supply at a glance."
+    "so longer terms earn a higher multiplier on the same fee. If the reserve ever runs short the reward portion is " +
+    "capped at what's available, but locked tokens are always returned in full. Every lock is published in a public " +
+    "Directory, and the wallet that owns a lock can attach signature-gated metadata — a name, a description, and a logo " +
+    "image — so projects can prove their locked supply at a glance.",
 );
 
 // --- 6. Security ----------------------------------------------------------
@@ -265,7 +363,7 @@ Bullet([
 H2("7. Roadmap");
 P(
   "The roadmap is intentionally minimal. The product is a token, a staking contract, and a locker — all of which " +
-  "already exist on mainnet. Anything past that is community-driven."
+    "already exist on mainnet. Anything past that is community-driven.",
 );
 Bullet([
   "Phase 0 — Launch on Monad. Mint 1B supply, seed 325M project bucket, burn 104M, renounce mint authority. (Done)",
@@ -288,11 +386,15 @@ Bullet([
 ]);
 
 doc.moveDown(2);
-doc.fillColor(RED).font("Helvetica-Bold").fontSize(10).text(
-  "Nothing in this document is financial, investment, legal, or tax advice. Do not buy $LOSERS with money you cannot " +
-  "afford to lose. Seriously.",
-  { align: "left", lineGap: 2 }
-);
+doc
+  .fillColor(RED)
+  .font("Helvetica-Bold")
+  .fontSize(10)
+  .text(
+    "Nothing in this document is financial, investment, legal, or tax advice. Do not buy $LOSERS with money you cannot " +
+      "afford to lose. Seriously.",
+    { align: "left", lineGap: 2 },
+  );
 
 // --- Footer page numbers --------------------------------------------------
 const range = doc.bufferedPageRange();
@@ -300,9 +402,16 @@ for (let i = 0; i < range.count; i++) {
   doc.switchToPage(i);
   const w = doc.page.width;
   const h = doc.page.height;
-  doc.fillColor(MUTED).font("Helvetica").fontSize(8)
+  doc
+    .fillColor(MUTED)
+    .font("Helvetica")
+    .fontSize(8)
     .text(`$LOSERS Whitepaper v1.1`, 72, h - 50, { lineBreak: false })
-    .text(`${i + 1} / ${range.count}`, w - 100, h - 50, { width: 50, align: "right", lineBreak: false });
+    .text(`${i + 1} / ${range.count}`, w - 100, h - 50, {
+      width: 50,
+      align: "right",
+      lineBreak: false,
+    });
 }
 
 doc.end();

@@ -54,9 +54,10 @@ create the stream pointing at this address first, then wire it up.)
 ### 2. Create the Sablier Flow stream
 
 Create a Flow stream on the target network with:
-- `sender`    = your team wallet (keeps the right to pause/top up)
+
+- `sender` = your team wallet (keeps the right to pause/top up)
 - `recipient` = **the streamer address from step 1**
-- `token`     = $LOSERS
+- `token` = $LOSERS
 - a per-second rate = your reward budget ÷ duration
 
 Record the **stream id**.
@@ -99,7 +100,7 @@ poke manually once to verify before relying on the loop.
   → keeper simulate/poke → pool increases), plus the unit tests in
   `test/LosersRewardStreamer.test.ts`. Run `pnpm --filter @workspace/contracts test`.
 - **Real on-chain testnet rehearsal: DONE.** `pnpm --filter @workspace/contracts
-  run verify-streamer:testnet` ran the full sequence against a genuine Sablier
+run verify-streamer:testnet` ran the full sequence against a genuine Sablier
   Flow v1.1.0 on Monad testnet; `rewardPoolBalance` rose 200 → 1100 tLOSE. Full
   addresses + tx hashes are in `STREAMER_TESTNET_VERIFICATION.md`.
 - On testnet, the **pass criterion is the same**: after step 5, the staking
@@ -154,14 +155,14 @@ ownership-transfer tx below.
 
 ### Mainnet deployment log
 
-| Item | Value |
-| --- | --- |
-| Streamer address | `0x07E27785E3F0E9E451f464c0DdF24A008bA99854` |
-| Deploy tx | `0x8a789163343d2b0601411b757c1eda9d236071996b943e1fee5d7b5bd263e7a2` |
-| Deployer / admin | `0xE9366730Ea892D15034d0791fc8B041f8dA6eDA1` (also current staking owner) |
-| Stream id | _unset (`0`) — set after the Sablier stream is created_ |
-| Staking-ownership transfer tx | _pending — run step 4 after the stream is wired_ |
-| Date | 2026-06-02 |
+| Item                          | Value                                                                     |
+| ----------------------------- | ------------------------------------------------------------------------- |
+| Streamer address              | `0x07E27785E3F0E9E451f464c0DdF24A008bA99854`                              |
+| Deploy tx                     | `0x8a789163343d2b0601411b757c1eda9d236071996b943e1fee5d7b5bd263e7a2`      |
+| Deployer / admin              | `0xE9366730Ea892D15034d0791fc8B041f8dA6eDA1` (also current staking owner) |
+| Stream id                     | _unset (`0`) — set after the Sablier stream is created_                   |
+| Staking-ownership transfer tx | _pending — run step 4 after the stream is wired_                          |
+| Date                          | 2026-06-02                                                                |
 
 ---
 

@@ -38,28 +38,38 @@ earning — without anyone having to press a button every day. A small robot (th
 ## Launch day — the 5 steps
 
 ### 1. Put up the middleman (the "streamer")
+
 Deploy the streamer contract.
+
 - ✅ You get back: a **streamer address** (write it down).
 
 ### 2. Create the stream
+
 Set up a Sablier stream that pays **into the streamer address from step 1**:
+
 - Paid by: your **team wallet**
 - Token: **$LOSERS**
 - Rate: your rewards budget ÷ how long you want it to last
 - ✅ You get back: a **stream ID** (just a number — write it down).
 
 ### 3. Tell the website the number
+
 Save the **stream ID** (and streamer address) into the site's settings.
+
 - ✅ Result: the **"View stream" button on the site now links straight to your
   Sablier stream automatically.** This is how you and holders "find" it — you don't
   build any link by hand.
 
 ### 4. Hand over the rewards keys
+
 Give the streamer control of the staking rewards so it's allowed to top up the pool.
+
 - ✅ There's an escape hatch to take control back if you ever need it.
 
 ### 5. Turn on the robot (the "keeper") and watch it work
+
 Switch on the keeper so it nudges the streamer on a schedule.
+
 - ✅ **Proof it worked:** the staking **reward pool balance goes up**, and the
   streamer holds **0 $LOSERS** afterward (it forwards everything, keeps nothing).
 
@@ -90,6 +100,7 @@ explorer page — so the button **never breaks**, it just shows the contract ins
 ---
 
 ## Write these down on the day (for your records)
+
 - Streamer address: `____________________`
 - Stream ID: `____________________`
 - Ownership-transfer transaction: `____________________`

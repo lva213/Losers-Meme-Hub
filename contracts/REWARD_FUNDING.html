@@ -1,407 +1,666 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8" />
-<title>$LOSERS Reward Pool — Funding Schedule</title>
-<style>
-  @page { size: A4; margin: 18mm 16mm; }
+  <head>
+    <meta charset="utf-8" />
+    <title>$LOSERS Reward Pool — Funding Schedule</title>
+    <style>
+      @page {
+        size: A4;
+        margin: 18mm 16mm;
+      }
 
-  :root {
-    --bg: #ffffff;
-    --ink: #0f1115;
-    --muted: #5b6270;
-    --rule: #e6e8ee;
-    --accent: #6d28d9;   /* deep purple */
-    --accent-soft: #f3eefe;
-    --warn: #b45309;
-    --warn-soft: #fef3c7;
-    --good: #047857;
-    --good-soft: #d1fae5;
-    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Roboto Mono", monospace;
-    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
-  }
+      :root {
+        --bg: #ffffff;
+        --ink: #0f1115;
+        --muted: #5b6270;
+        --rule: #e6e8ee;
+        --accent: #6d28d9; /* deep purple */
+        --accent-soft: #f3eefe;
+        --warn: #b45309;
+        --warn-soft: #fef3c7;
+        --good: #047857;
+        --good-soft: #d1fae5;
+        --mono:
+          ui-monospace, SFMono-Regular, Menlo, Consolas, "Roboto Mono",
+          monospace;
+        --sans:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto,
+          "Helvetica Neue", Arial, sans-serif;
+      }
 
-  html, body {
-    background: var(--bg);
-    color: var(--ink);
-    font-family: var(--sans);
-    font-size: 10.5pt;
-    line-height: 1.55;
-    margin: 0;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-  }
+      html,
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--sans);
+        font-size: 10.5pt;
+        line-height: 1.55;
+        margin: 0;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
 
-  .page { max-width: 780px; margin: 0 auto; padding: 28px 32px 48px; }
+      .page {
+        max-width: 780px;
+        margin: 0 auto;
+        padding: 28px 32px 48px;
+      }
 
-  /* Cover */
-  .cover {
-    border: 1px solid var(--rule);
-    border-left: 6px solid var(--accent);
-    border-radius: 6px;
-    padding: 22px 26px;
-    margin-bottom: 28px;
-    background: linear-gradient(180deg, var(--accent-soft) 0%, #ffffff 70%);
-  }
-  .cover .eyebrow {
-    font-family: var(--mono);
-    font-size: 9pt;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--accent);
-    margin: 0 0 6px;
-  }
-  .cover h1 {
-    font-size: 22pt;
-    margin: 0 0 6px;
-    letter-spacing: -0.01em;
-  }
-  .cover .sub {
-    color: var(--muted);
-    font-size: 10.5pt;
-    margin: 0;
-  }
-  .cover .meta {
-    margin-top: 16px;
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 8px 24px;
-    font-family: var(--mono);
-    font-size: 9pt;
-    color: var(--muted);
-  }
-  .cover .meta b { color: var(--ink); font-weight: 600; }
+      /* Cover */
+      .cover {
+        border: 1px solid var(--rule);
+        border-left: 6px solid var(--accent);
+        border-radius: 6px;
+        padding: 22px 26px;
+        margin-bottom: 28px;
+        background: linear-gradient(180deg, var(--accent-soft) 0%, #ffffff 70%);
+      }
+      .cover .eyebrow {
+        font-family: var(--mono);
+        font-size: 9pt;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--accent);
+        margin: 0 0 6px;
+      }
+      .cover h1 {
+        font-size: 22pt;
+        margin: 0 0 6px;
+        letter-spacing: -0.01em;
+      }
+      .cover .sub {
+        color: var(--muted);
+        font-size: 10.5pt;
+        margin: 0;
+      }
+      .cover .meta {
+        margin-top: 16px;
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px 24px;
+        font-family: var(--mono);
+        font-size: 9pt;
+        color: var(--muted);
+      }
+      .cover .meta b {
+        color: var(--ink);
+        font-weight: 600;
+      }
 
-  h2 {
-    font-size: 13pt;
-    margin: 28px 0 10px;
-    padding-bottom: 6px;
-    border-bottom: 1px solid var(--rule);
-    letter-spacing: -0.01em;
-  }
-  h3 {
-    font-size: 11pt;
-    margin: 18px 0 6px;
-    color: var(--ink);
-  }
-  p { margin: 6px 0 10px; }
+      h2 {
+        font-size: 13pt;
+        margin: 28px 0 10px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid var(--rule);
+        letter-spacing: -0.01em;
+      }
+      h3 {
+        font-size: 11pt;
+        margin: 18px 0 6px;
+        color: var(--ink);
+      }
+      p {
+        margin: 6px 0 10px;
+      }
 
-  ul, ol { margin: 6px 0 12px; padding-left: 20px; }
-  li { margin: 3px 0; }
+      ul,
+      ol {
+        margin: 6px 0 12px;
+        padding-left: 20px;
+      }
+      li {
+        margin: 3px 0;
+      }
 
-  code, .mono { font-family: var(--mono); font-size: 9.5pt; }
-  code {
-    background: #f4f5f8;
-    border: 1px solid var(--rule);
-    border-radius: 3px;
-    padding: 1px 5px;
-  }
-  pre {
-    font-family: var(--mono);
-    font-size: 9pt;
-    background: #0f1115;
-    color: #e8eaf0;
-    border-radius: 5px;
-    padding: 12px 14px;
-    overflow-x: auto;
-    margin: 8px 0 14px;
-  }
+      code,
+      .mono {
+        font-family: var(--mono);
+        font-size: 9.5pt;
+      }
+      code {
+        background: #f4f5f8;
+        border: 1px solid var(--rule);
+        border-radius: 3px;
+        padding: 1px 5px;
+      }
+      pre {
+        font-family: var(--mono);
+        font-size: 9pt;
+        background: #0f1115;
+        color: #e8eaf0;
+        border-radius: 5px;
+        padding: 12px 14px;
+        overflow-x: auto;
+        margin: 8px 0 14px;
+      }
 
-  .callout {
-    background: var(--accent-soft);
-    border-left: 4px solid var(--accent);
-    border-radius: 4px;
-    padding: 12px 14px;
-    margin: 10px 0 18px;
-    font-size: 10.5pt;
-  }
-  .callout b { color: var(--accent); }
+      .callout {
+        background: var(--accent-soft);
+        border-left: 4px solid var(--accent);
+        border-radius: 4px;
+        padding: 12px 14px;
+        margin: 10px 0 18px;
+        font-size: 10.5pt;
+      }
+      .callout b {
+        color: var(--accent);
+      }
 
-  .pill {
-    display: inline-block;
-    font-family: var(--mono);
-    font-size: 8.5pt;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    padding: 1px 7px;
-    border-radius: 999px;
-    border: 1px solid var(--rule);
-    color: var(--muted);
-    vertical-align: 1px;
-  }
-  .pill.up { color: var(--good); background: var(--good-soft); border-color: transparent; }
-  .pill.down { color: var(--warn); background: var(--warn-soft); border-color: transparent; }
+      .pill {
+        display: inline-block;
+        font-family: var(--mono);
+        font-size: 8.5pt;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        padding: 1px 7px;
+        border-radius: 999px;
+        border: 1px solid var(--rule);
+        color: var(--muted);
+        vertical-align: 1px;
+      }
+      .pill.up {
+        color: var(--good);
+        background: var(--good-soft);
+        border-color: transparent;
+      }
+      .pill.down {
+        color: var(--warn);
+        background: var(--warn-soft);
+        border-color: transparent;
+      }
 
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    margin: 8px 0 16px;
-    font-size: 9.5pt;
-  }
-  th, td {
-    padding: 7px 9px;
-    border-bottom: 1px solid var(--rule);
-    text-align: left;
-    vertical-align: top;
-  }
-  th {
-    background: #fafbfd;
-    font-weight: 600;
-    color: var(--muted);
-    font-family: var(--mono);
-    font-size: 9pt;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-  td.num, th.num { text-align: right; font-family: var(--mono); }
-  tr.total td { font-weight: 700; background: #fafbfd; }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 8px 0 16px;
+        font-size: 9.5pt;
+      }
+      th,
+      td {
+        padding: 7px 9px;
+        border-bottom: 1px solid var(--rule);
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        background: #fafbfd;
+        font-weight: 600;
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 9pt;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      td.num,
+      th.num {
+        text-align: right;
+        font-family: var(--mono);
+      }
+      tr.total td {
+        font-weight: 700;
+        background: #fafbfd;
+      }
 
-  hr { border: 0; border-top: 1px solid var(--rule); margin: 22px 0; }
+      hr {
+        border: 0;
+        border-top: 1px solid var(--rule);
+        margin: 22px 0;
+      }
 
-  /* Grid for ref */
-  .ref-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px 18px;
-    font-family: var(--mono);
-    font-size: 9.5pt;
-    background: #fafbfd;
-    border: 1px solid var(--rule);
-    border-radius: 5px;
-    padding: 14px 16px;
-  }
-  .ref-grid .k { color: var(--muted); }
-  .ref-grid .v { color: var(--ink); word-break: break-all; }
+      /* Grid for ref */
+      .ref-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px 18px;
+        font-family: var(--mono);
+        font-size: 9.5pt;
+        background: #fafbfd;
+        border: 1px solid var(--rule);
+        border-radius: 5px;
+        padding: 14px 16px;
+      }
+      .ref-grid .k {
+        color: var(--muted);
+      }
+      .ref-grid .v {
+        color: var(--ink);
+        word-break: break-all;
+      }
 
-  .footer {
-    margin-top: 28px;
-    padding-top: 12px;
-    border-top: 1px dashed var(--rule);
-    font-family: var(--mono);
-    font-size: 8.5pt;
-    color: var(--muted);
-    display: flex;
-    justify-content: space-between;
-    gap: 16px;
-  }
+      .footer {
+        margin-top: 28px;
+        padding-top: 12px;
+        border-top: 1px dashed var(--rule);
+        font-family: var(--mono);
+        font-size: 8.5pt;
+        color: var(--muted);
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+      }
 
-  /* Print niceties */
-  @media print {
-    body { font-size: 10pt; }
-    .page { padding: 0; max-width: none; }
-    h2 { break-after: avoid; }
-    table, .callout, pre, .ref-grid { break-inside: avoid; }
-    a { color: var(--ink); text-decoration: none; }
-  }
-</style>
-</head>
-<body>
-<main class="page">
+      /* Print niceties */
+      @media print {
+        body {
+          font-size: 10pt;
+        }
+        .page {
+          padding: 0;
+          max-width: none;
+        }
+        h2 {
+          break-after: avoid;
+        }
+        table,
+        .callout,
+        pre,
+        .ref-grid {
+          break-inside: avoid;
+        }
+        a {
+          color: var(--ink);
+          text-decoration: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <section class="cover">
+        <p class="eyebrow">$LOSERS · Internal Ops Playbook</p>
+        <h1>Reward Pool Funding Schedule</h1>
+        <p class="sub">
+          Operational plan for distributing the 80M $LOSERS staking allocation
+          through the on-chain rewards contract.
+        </p>
+        <div class="meta">
+          <div><b>Network</b> Monad mainnet</div>
+          <div><b>Period length</b> 7 days (rolling)</div>
+          <div>
+            <b>Staking contract</b> 0x47b0Eaa85f13a985098260907dbe4688218d9d2B
+          </div>
+          <div>
+            <b>$LOSERS token</b> 0x68f80416af610aa46d92b31f71B61671548a7777
+          </div>
+        </div>
+      </section>
 
-  <section class="cover">
-    <p class="eyebrow">$LOSERS · Internal Ops Playbook</p>
-    <h1>Reward Pool Funding Schedule</h1>
-    <p class="sub">Operational plan for distributing the 80M $LOSERS staking allocation through the on-chain rewards contract.</p>
-    <div class="meta">
-      <div><b>Network</b> Monad mainnet</div>
-      <div><b>Period length</b> 7 days (rolling)</div>
-      <div><b>Staking contract</b> 0x47b0Eaa85f13a985098260907dbe4688218d9d2B</div>
-      <div><b>$LOSERS token</b> 0x68f80416af610aa46d92b31f71B61671548a7777</div>
-    </div>
-  </section>
+      <div class="callout">
+        <b>TL;DR.</b> Refill the reward pool every Monday via
+        <code>notifyRewardAmount</code>. Front-load the first 4 weeks to
+        bootstrap TVL, then taper across ~8 months. The contract uses a rolling
+        7-day distribution window — each weekly call resets
+        <code>periodFinish</code> to <code>now + 7&nbsp;days</code>
+        and recomputes the per-second emission rate.
+      </div>
 
-  <div class="callout">
-    <b>TL;DR.</b> Refill the reward pool every Monday via <code>notifyRewardAmount</code>. Front-load
-    the first 4 weeks to bootstrap TVL, then taper across ~8 months. The contract uses a rolling
-    7-day distribution window — each weekly call resets <code>periodFinish</code> to <code>now + 7&nbsp;days</code>
-    and recomputes the per-second emission rate.
-  </div>
+      <h2>1 · Allocation overview</h2>
+      <ul>
+        <li>
+          <b>Total reserved for rewards:</b> 80,000,000 $LOSERS (8% of supply)
+        </li>
+        <li><b>Tranche 1 (now):</b> 40,000,000 — covers ~32 weeks</li>
+        <li>
+          <b>Tranche 2 (later):</b> 40,000,000 — year-2 fuel, surge campaigns,
+          partner programs
+        </li>
+      </ul>
+      <p>
+        All rewards live in the <b>deployer wallet</b> until pushed into the
+        staking contract via <code>scripts/notify-reward.ts</code>. Funds inside
+        <code>rewardPoolBalance</code> are <b>unrecoverable</b> by the team —
+        <code>recoverERC20</code> cannot touch them.
+      </p>
 
-  <h2>1 · Allocation overview</h2>
-  <ul>
-    <li><b>Total reserved for rewards:</b> 80,000,000 $LOSERS (8% of supply)</li>
-    <li><b>Tranche 1 (now):</b> 40,000,000 — covers ~32 weeks</li>
-    <li><b>Tranche 2 (later):</b> 40,000,000 — year-2 fuel, surge campaigns, partner programs</li>
-  </ul>
-  <p>All rewards live in the <b>deployer wallet</b> until pushed into the staking contract via
-  <code>scripts/notify-reward.ts</code>. Funds inside <code>rewardPoolBalance</code> are
-  <b>unrecoverable</b> by the team — <code>recoverERC20</code> cannot touch them.</p>
+      <h2>2 · Funding cadence — Tranche 1 (40M)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Phase</th>
+            <th>Weeks</th>
+            <th class="num">Weekly deposit</th>
+            <th class="num">Phase total</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>Bootstrap</b></td>
+            <td>1 – 4</td>
+            <td class="num">3,000,000</td>
+            <td class="num">12,000,000</td>
+            <td>
+              Front-load while TVL is forming. APR will look high — that's the
+              point.
+            </td>
+          </tr>
+          <tr>
+            <td><b>Steady</b></td>
+            <td>5 – 16</td>
+            <td class="num">1,500,000</td>
+            <td class="num">18,000,000</td>
+            <td>
+              TVL has formed; halve the rate. APR should settle to a defensible
+              range.
+            </td>
+          </tr>
+          <tr>
+            <td><b>Sustain</b></td>
+            <td>17 – 32</td>
+            <td class="num">600,000</td>
+            <td class="num">9,600,000</td>
+            <td>
+              Long tail. Fee recycling (2% stake + 3% withdraw) compounds on
+              top.
+            </td>
+          </tr>
+          <tr>
+            <td><b>Buffer</b></td>
+            <td>reserve</td>
+            <td class="num">—</td>
+            <td class="num">400,000</td>
+            <td>Discretionary — campaigns, surges, listing weeks.</td>
+          </tr>
+          <tr class="total">
+            <td colspan="3">Total</td>
+            <td class="num">40,000,000</td>
+            <td></td>
+          </tr>
+        </tbody>
+      </table>
 
-  <h2>2 · Funding cadence — Tranche 1 (40M)</h2>
-  <table>
-    <thead>
-      <tr>
-        <th>Phase</th>
-        <th>Weeks</th>
-        <th class="num">Weekly deposit</th>
-        <th class="num">Phase total</th>
-        <th>Notes</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td><b>Bootstrap</b></td><td>1 – 4</td>
-        <td class="num">3,000,000</td><td class="num">12,000,000</td>
-        <td>Front-load while TVL is forming. APR will look high — that's the point.</td>
-      </tr>
-      <tr>
-        <td><b>Steady</b></td><td>5 – 16</td>
-        <td class="num">1,500,000</td><td class="num">18,000,000</td>
-        <td>TVL has formed; halve the rate. APR should settle to a defensible range.</td>
-      </tr>
-      <tr>
-        <td><b>Sustain</b></td><td>17 – 32</td>
-        <td class="num">600,000</td><td class="num">9,600,000</td>
-        <td>Long tail. Fee recycling (2% stake + 3% withdraw) compounds on top.</td>
-      </tr>
-      <tr>
-        <td><b>Buffer</b></td><td>reserve</td>
-        <td class="num">—</td><td class="num">400,000</td>
-        <td>Discretionary — campaigns, surges, listing weeks.</td>
-      </tr>
-      <tr class="total">
-        <td colspan="3">Total</td>
-        <td class="num">40,000,000</td>
-        <td></td>
-      </tr>
-    </tbody>
-  </table>
+      <div class="callout">
+        <b>Week 1 special case.</b> The very first real funding should be a
+        smaller <b>2,000,000</b>
+        (not 3M) to give us 48–72h of TVL data before committing to the
+        Bootstrap rate. Make up the 1M difference in the Buffer or Week 4.
+      </div>
 
-  <div class="callout">
-    <b>Week 1 special case.</b> The very first real funding should be a smaller <b>2,000,000</b>
-    (not 3M) to give us 48–72h of TVL data before committing to the Bootstrap rate. Make up the
-    1M difference in the Buffer or Week 4.
-  </div>
+      <h2>3 · How the math works</h2>
+      <p>
+        When <code>notifyRewardAmount(amount)</code> is called, the contract:
+      </p>
+      <ol>
+        <li>
+          Takes <code>amount</code> $LOSERS from the caller (after
+          <code>approve</code>).
+        </li>
+        <li>Rolls in any <b>unstreamed leftover</b> from the prior period.</li>
+        <li>
+          Sets <code>rewardRate = (amount + leftover) / 7&nbsp;days</code>.
+        </li>
+        <li>Sets <code>periodFinish = block.timestamp + 7&nbsp;days</code>.</li>
+        <li>
+          Streams to stakers at <code>rewardRate</code> tokens/sec, distributed
+          proportionally by stake size.
+        </li>
+      </ol>
+      <p>
+        Weekly refills <b>never waste prior deposits</b> — leftovers roll
+        forward automatically.
+      </p>
 
-  <h2>3 · How the math works</h2>
-  <p>When <code>notifyRewardAmount(amount)</code> is called, the contract:</p>
-  <ol>
-    <li>Takes <code>amount</code> $LOSERS from the caller (after <code>approve</code>).</li>
-    <li>Rolls in any <b>unstreamed leftover</b> from the prior period.</li>
-    <li>Sets <code>rewardRate = (amount + leftover) / 7&nbsp;days</code>.</li>
-    <li>Sets <code>periodFinish = block.timestamp + 7&nbsp;days</code>.</li>
-    <li>Streams to stakers at <code>rewardRate</code> tokens/sec, distributed proportionally by stake size.</li>
-  </ol>
-  <p>Weekly refills <b>never waste prior deposits</b> — leftovers roll forward automatically.</p>
+      <h3>Projected APR by phase</h3>
+      <p>
+        Assuming the per-wallet cap (5M) doesn't bind and ignoring fee
+        recycling:
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Phase</th>
+            <th class="num">Weekly</th>
+            <th class="num">Annualized</th>
+            <th class="num">APR @ 5M TVL</th>
+            <th class="num">@ 20M</th>
+            <th class="num">@ 50M</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Bootstrap</td>
+            <td class="num">3.0M</td>
+            <td class="num">156M</td>
+            <td class="num">~3,120%</td>
+            <td class="num">~780%</td>
+            <td class="num">~310%</td>
+          </tr>
+          <tr>
+            <td>Steady</td>
+            <td class="num">1.5M</td>
+            <td class="num">78M</td>
+            <td class="num">~1,560%</td>
+            <td class="num">~390%</td>
+            <td class="num">~155%</td>
+          </tr>
+          <tr>
+            <td>Sustain</td>
+            <td class="num">0.6M</td>
+            <td class="num">31M</td>
+            <td class="num">~620%</td>
+            <td class="num">~155%</td>
+            <td class="num">~62%</td>
+          </tr>
+        </tbody>
+      </table>
+      <p style="color: var(--muted); font-size: 9.5pt">
+        APR is a function of TVL we don't control. These ranges tell us
+        <i
+          >what level of staked supply is required for APR to look reasonable</i
+        >
+        — and where to dial emissions if we under/overshoot.
+      </p>
 
-  <h3>Projected APR by phase</h3>
-  <p>Assuming the per-wallet cap (5M) doesn't bind and ignoring fee recycling:</p>
-  <table>
-    <thead>
-      <tr>
-        <th>Phase</th>
-        <th class="num">Weekly</th>
-        <th class="num">Annualized</th>
-        <th class="num">APR @ 5M TVL</th>
-        <th class="num">@ 20M</th>
-        <th class="num">@ 50M</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr><td>Bootstrap</td><td class="num">3.0M</td><td class="num">156M</td><td class="num">~3,120%</td><td class="num">~780%</td><td class="num">~310%</td></tr>
-      <tr><td>Steady</td>   <td class="num">1.5M</td><td class="num">78M</td> <td class="num">~1,560%</td><td class="num">~390%</td><td class="num">~155%</td></tr>
-      <tr><td>Sustain</td>  <td class="num">0.6M</td><td class="num">31M</td> <td class="num">~620%</td>  <td class="num">~155%</td><td class="num">~62%</td></tr>
-    </tbody>
-  </table>
-  <p style="color:var(--muted);font-size:9.5pt;">APR is a function of TVL we don't control. These ranges tell us <i>what level of staked supply is required for APR to look reasonable</i> — and where to dial emissions if we under/overshoot.</p>
+      <h2>4 · Operational rules</h2>
 
-  <h2>4 · Operational rules</h2>
+      <h3>Weekly call (every Monday)</h3>
+      <pre>
+cd contracts &amp;&amp; REWARD_AMOUNT=3000000 pnpm run notify-reward:mainnet</pre
+      >
+      <p style="color: var(--muted); font-size: 9.5pt; margin: -4px 0 14px">
+        Token and staking addresses are baked into the script as defaults. To
+        override (e.g. testnet redeploy) export
+        <code>LOSERS_TOKEN_ADDRESS</code> and/or
+        <code>STAKING_ADDRESS</code> first.
+      </p>
+      <p>
+        The script will: check you're the contract owner, approve only if
+        allowance is insufficient, print pool balance + period status before and
+        after, and fail loudly if anything is off.
+      </p>
 
-  <h3>Weekly call (every Monday)</h3>
-<pre>cd contracts &amp;&amp; REWARD_AMOUNT=3000000 pnpm run notify-reward:mainnet</pre>
-<p style="color:var(--muted);font-size:9.5pt;margin:-4px 0 14px;">Token and staking addresses are baked into the script as defaults. To override (e.g. testnet redeploy) export <code>LOSERS_TOKEN_ADDRESS</code> and/or <code>STAKING_ADDRESS</code> first.</p>
-  <p>The script will: check you're the contract owner, approve only if allowance is insufficient,
-  print pool balance + period status before and after, and fail loudly if anything is off.</p>
+      <h3>When to <span class="pill up">increase</span> the weekly amount</h3>
+      <ul>
+        <li>TVL &gt; 50M and APR has dropped below 30%</li>
+        <li>A campaign / listing / partner event in the coming week</li>
+        <li>
+          Token price ramping fast (real $-yield falling faster than
+          $LOSERS-yield)
+        </li>
+      </ul>
 
-  <h3>When to <span class="pill up">increase</span> the weekly amount</h3>
-  <ul>
-    <li>TVL &gt; 50M and APR has dropped below 30%</li>
-    <li>A campaign / listing / partner event in the coming week</li>
-    <li>Token price ramping fast (real $-yield falling faster than $LOSERS-yield)</li>
-  </ul>
+      <h3>When to <span class="pill down">decrease</span> the weekly amount</h3>
+      <ul>
+        <li>Withdraws &gt; stakes for 2 consecutive weeks (mercenary exit)</li>
+        <li>
+          TVL stuck &lt; 2M after Week 2 (the pool is too rich for the
+          participation)
+        </li>
+        <li>
+          Pool runway shrinking faster than planned and we don't want to dip
+          into Tranche 2
+        </li>
+      </ul>
 
-  <h3>When to <span class="pill down">decrease</span> the weekly amount</h3>
-  <ul>
-    <li>Withdraws &gt; stakes for 2 consecutive weeks (mercenary exit)</li>
-    <li>TVL stuck &lt; 2M after Week 2 (the pool is too rich for the participation)</li>
-    <li>Pool runway shrinking faster than planned and we don't want to dip into Tranche 2</li>
-  </ul>
+      <h3>Hard rules</h3>
+      <ul>
+        <li>
+          <b>Never skip a week silently.</b> If you can't fund, post about it.
+          The "Monday Boost" cadence is part of the trust.
+        </li>
+        <li>
+          <b>Never publicly pre-announce exact future amounts.</b> "Multi-week
+          bootstrap, ~12M total" is the right resolution. Specifics tie our
+          hands.
+        </li>
+        <li>
+          <b>Track every deposit in a public ledger</b> (this file, or a tweet
+          thread). On-chain is the source of truth; the human summary helps
+          community.
+        </li>
+      </ul>
 
-  <h3>Hard rules</h3>
-  <ul>
-    <li><b>Never skip a week silently.</b> If you can't fund, post about it. The "Monday Boost" cadence is part of the trust.</li>
-    <li><b>Never publicly pre-announce exact future amounts.</b> "Multi-week bootstrap, ~12M total" is the right resolution. Specifics tie our hands.</li>
-    <li><b>Track every deposit in a public ledger</b> (this file, or a tweet thread). On-chain is the source of truth; the human summary helps community.</li>
-  </ul>
+      <h2>5 · What to monitor each week</h2>
+      <p>Before sending the next <code>notifyRewardAmount</code>:</p>
+      <ol>
+        <li>
+          <b>TVL</b> — <code>totalPrincipal()</code> (also on the
+          <code>/stake</code> page).
+        </li>
+        <li><b>Stakers</b> — <code>stakerCount()</code>.</li>
+        <li>
+          <b>Pool balance</b> — <code>rewardPoolBalance()</code>. Includes
+          recycled fees that will roll into the next period.
+        </li>
+        <li>
+          <b>Stake / withdraw fee flow</b> — eyeball recent events. Net inflow =
+          healthy; net outflow = adjust.
+        </li>
+        <li>
+          <b>Wallet concentration</b> — how many wallets are near the 5M cap.
+          High = broad participation; low + high TVL = a few whales own the
+          yield.
+        </li>
+      </ol>
 
-  <h2>5 · What to monitor each week</h2>
-  <p>Before sending the next <code>notifyRewardAmount</code>:</p>
-  <ol>
-    <li><b>TVL</b> — <code>totalPrincipal()</code> (also on the <code>/stake</code> page).</li>
-    <li><b>Stakers</b> — <code>stakerCount()</code>.</li>
-    <li><b>Pool balance</b> — <code>rewardPoolBalance()</code>. Includes recycled fees that will roll into the next period.</li>
-    <li><b>Stake / withdraw fee flow</b> — eyeball recent events. Net inflow = healthy; net outflow = adjust.</li>
-    <li><b>Wallet concentration</b> — how many wallets are near the 5M cap. High = broad participation; low + high TVL = a few whales own the yield.</li>
-  </ol>
+      <h2>6 · Tranche 2 (the other 40M)</h2>
+      <p>
+        Don't touch until Tranche 1 is mostly streamed. Triggers for unlocking
+        it:
+      </p>
+      <ul>
+        <li>
+          Sustained TVL above a healthy threshold (e.g. 30M+) — there's a real
+          product to keep paying for.
+        </li>
+        <li>
+          A specific marketing push or partnership (e.g. CEX listing emission
+          boost).
+        </li>
+        <li>
+          Year-2 base layer once Sustain phase wraps and we want continuity.
+        </li>
+      </ul>
+      <p>
+        Tranche 2 should be governed by <b>the same playbook</b>, not dumped in
+        one shot.
+      </p>
 
-  <h2>6 · Tranche 2 (the other 40M)</h2>
-  <p>Don't touch until Tranche 1 is mostly streamed. Triggers for unlocking it:</p>
-  <ul>
-    <li>Sustained TVL above a healthy threshold (e.g. 30M+) — there's a real product to keep paying for.</li>
-    <li>A specific marketing push or partnership (e.g. CEX listing emission boost).</li>
-    <li>Year-2 base layer once Sustain phase wraps and we want continuity.</li>
-  </ul>
-  <p>Tranche 2 should be governed by <b>the same playbook</b>, not dumped in one shot.</p>
+      <h2>7 · Quick reference</h2>
+      <div class="ref-grid">
+        <div class="k">Staking contract</div>
+        <div class="v">0x47b0Eaa85f13a985098260907dbe4688218d9d2B</div>
+        <div class="k">$LOSERS token</div>
+        <div class="v">0x68f80416af610aa46d92b31f71B61671548a7777</div>
+        <div class="k">Period length</div>
+        <div class="v">7 days (<code>rewardsDuration</code> constant)</div>
+        <div class="k">Funding script</div>
+        <div class="v">contracts/scripts/notify-reward.ts</div>
+        <div class="k">Run (mainnet)</div>
+        <div class="v">
+          REWARD_AMOUNT=&lt;tokens&gt; pnpm run notify-reward:mainnet
+        </div>
+        <div class="k">Run (testnet)</div>
+        <div class="v">
+          REWARD_AMOUNT=&lt;tokens&gt; pnpm run notify-reward:testnet
+        </div>
+      </div>
 
-  <h2>7 · Quick reference</h2>
-  <div class="ref-grid">
-    <div class="k">Staking contract</div><div class="v">0x47b0Eaa85f13a985098260907dbe4688218d9d2B</div>
-    <div class="k">$LOSERS token</div>   <div class="v">0x68f80416af610aa46d92b31f71B61671548a7777</div>
-    <div class="k">Period length</div>   <div class="v">7 days (<code>rewardsDuration</code> constant)</div>
-    <div class="k">Funding script</div>  <div class="v">contracts/scripts/notify-reward.ts</div>
-    <div class="k">Run (mainnet)</div>   <div class="v">REWARD_AMOUNT=&lt;tokens&gt; pnpm run notify-reward:mainnet</div>
-    <div class="k">Run (testnet)</div>   <div class="v">REWARD_AMOUNT=&lt;tokens&gt; pnpm run notify-reward:testnet</div>
-  </div>
+      <h2>8 · Deposit log</h2>
+      <p>Track every real-money funding event here.</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Date (UTC)</th>
+            <th class="num">Amount ($LOSERS)</th>
+            <th>Tx hash</th>
+            <th>Phase</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>—</td>
+            <td class="num">—</td>
+            <td>—</td>
+            <td>—</td>
+            <td>First call after test</td>
+          </tr>
+          <tr>
+            <td>&nbsp;</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>&nbsp;</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>&nbsp;</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>&nbsp;</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>&nbsp;</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>&nbsp;</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>&nbsp;</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+          </tr>
+        </tbody>
+      </table>
 
-  <h2>8 · Deposit log</h2>
-  <p>Track every real-money funding event here.</p>
-  <table>
-    <thead>
-      <tr>
-        <th>Date (UTC)</th>
-        <th class="num">Amount ($LOSERS)</th>
-        <th>Tx hash</th>
-        <th>Phase</th>
-        <th>Notes</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td>—</td><td class="num">—</td><td>—</td><td>—</td>
-        <td>First call after test</td>
-      </tr>
-      <tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>
-      <tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>
-      <tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>
-      <tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>
-      <tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>
-      <tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>
-      <tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>
-    </tbody>
-  </table>
+      <div class="footer">
+        <span>$LOSERS · Internal Ops · Reward Pool Funding Schedule</span>
+        <span>Confidential — do not distribute</span>
+      </div>
+    </main>
 
-  <div class="footer">
-    <span>$LOSERS · Internal Ops · Reward Pool Funding Schedule</span>
-    <span>Confidential — do not distribute</span>
-  </div>
-
-</main>
-
-<script>
-  // Best-effort: prompt the print dialog when opened via ?print=1
-  if (new URLSearchParams(location.search).get('print') === '1') {
-    window.addEventListener('load', () => setTimeout(() => window.print(), 150));
-  }
-</script>
-</body>
+    <script>
+      // Best-effort: prompt the print dialog when opened via ?print=1
+      if (new URLSearchParams(location.search).get("print") === "1") {
+        window.addEventListener("load", () =>
+          setTimeout(() => window.print(), 150),
+        );
+      }
+    </script>
+  </body>
 </html>

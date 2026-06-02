@@ -1,7 +1,13 @@
 import { db, stakersTable, indexerStateTable } from "@workspace/db";
 import { sql } from "drizzle-orm";
 import { logger } from "./lib/logger";
-import { publicClient, STAKING_ADDRESS, DEPLOY_BLOCK, stakedEvent, withRpcLimit } from "./lib/chain";
+import {
+  publicClient,
+  STAKING_ADDRESS,
+  DEPLOY_BLOCK,
+  stakedEvent,
+  withRpcLimit,
+} from "./lib/chain";
 
 // The staking contract exposes no on-chain list of stakers, so we discover them
 // by scanning `Staked` events. The Monad public RPC caps eth_getLogs at ~100
@@ -47,7 +53,9 @@ async function saveCursor(lastBlock: bigint): Promise<void> {
     });
 }
 
-async function upsertStakers(entries: { address: string; block: bigint }[]): Promise<void> {
+async function upsertStakers(
+  entries: { address: string; block: bigint }[],
+): Promise<void> {
   if (entries.length === 0) return;
   // Dedupe within the batch, keeping the earliest block per address.
   const earliest = new Map<string, bigint>();
@@ -89,7 +97,8 @@ async function scanRange(fromBlock: bigint, toBlock: bigint): Promise<void> {
   for (const logs of logsPerWindow) {
     for (const log of logs) {
       const user = log.args.user;
-      if (user) found.push({ address: user, block: log.blockNumber ?? toBlock });
+      if (user)
+        found.push({ address: user, block: log.blockNumber ?? toBlock });
     }
   }
   await upsertStakers(found);
@@ -102,14 +111,18 @@ async function runOnce(): Promise<void> {
 
   const fromBlock = cursor + 1n;
   const maxSpan = WINDOW * WINDOWS_PER_CALL;
-  const toBlock = fromBlock + maxSpan - 1n > head ? head : fromBlock + maxSpan - 1n;
+  const toBlock =
+    fromBlock + maxSpan - 1n > head ? head : fromBlock + maxSpan - 1n;
 
   await scanRange(fromBlock, toBlock);
   await saveCursor(toBlock);
 
   const behind = head - toBlock;
   if (behind > 0n) {
-    logger.info({ toBlock: Number(toBlock), behind: Number(behind) }, "indexer catching up");
+    logger.info(
+      { toBlock: Number(toBlock), behind: Number(behind) },
+      "indexer catching up",
+    );
   }
 }
 

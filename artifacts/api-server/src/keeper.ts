@@ -1,9 +1,4 @@
-import {
-  createWalletClient,
-  http,
-  formatUnits,
-  type Hex,
-} from "viem";
+import { createWalletClient, http, formatUnits, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { logger } from "./lib/logger";
 import {
@@ -46,7 +41,10 @@ export function parseFlooredMs(
   if (!raw) return defaultMs;
   const n = Number(raw);
   if (!Number.isFinite(n) || n < floorMs) {
-    logger.warn({ raw }, `${name} invalid (need >= ${floorMs}ms) — using default ${defaultMs}ms.`);
+    logger.warn(
+      { raw },
+      `${name} invalid (need >= ${floorMs}ms) — using default ${defaultMs}ms.`,
+    );
     return defaultMs;
   }
   return Math.floor(n);
@@ -65,7 +63,10 @@ export function parseFlooredInt(
   if (!raw) return defaultVal;
   const n = Number(raw);
   if (!Number.isFinite(n) || n < floor) {
-    logger.warn({ raw }, `${name} invalid (need >= ${floor}) — using default ${defaultVal}.`);
+    logger.warn(
+      { raw },
+      `${name} invalid (need >= ${floor}) — using default ${defaultVal}.`,
+    );
     return defaultVal;
   }
   return Math.floor(n);
@@ -75,7 +76,10 @@ export function parseFlooredInt(
  * Parse a non-negative integer (wei) env var. Falls back to 0n when missing,
  * negative, or not a valid integer.
  */
-export function parseNonNegativeBigInt(raw: string | undefined, name: string): bigint {
+export function parseNonNegativeBigInt(
+  raw: string | undefined,
+  name: string,
+): bigint {
   const trimmed = raw?.trim();
   if (!trimmed) return 0n;
   try {
@@ -83,7 +87,10 @@ export function parseNonNegativeBigInt(raw: string | undefined, name: string): b
     if (v < 0n) throw new Error("negative");
     return v;
   } catch {
-    logger.warn({ raw: trimmed }, `${name} invalid (need a non-negative integer) — using 0.`);
+    logger.warn(
+      { raw: trimmed },
+      `${name} invalid (need a non-negative integer) — using 0.`,
+    );
     return 0n;
   }
 }
@@ -123,7 +130,10 @@ const PERIOD_LAPSE_WARNING_MS = parseFlooredMs(
 // Cadence of the health check / alert loop. Frequent enough to surface a stall
 // promptly, but never more often than once a minute, and never slower than the
 // keeper's own cadence.
-const HEALTH_CHECK_INTERVAL_MS = Math.max(60_000, Math.min(KEEPER_INTERVAL_MS, 60 * 60 * 1000));
+const HEALTH_CHECK_INTERVAL_MS = Math.max(
+  60_000,
+  Math.min(KEEPER_INTERVAL_MS, 60 * 60 * 1000),
+);
 
 // How long the keeper can stay in an alerting state (warning/stalled) before the
 // chat webhook gets a reminder ping. The initial alert fires on the transition;
@@ -137,7 +147,10 @@ const REALERT_INTERVAL_MS = (() => {
   if (!raw) return DEFAULT_REALERT_INTERVAL_MS;
   const n = Number(raw);
   if (!Number.isFinite(n) || n < 60_000) {
-    logger.warn({ raw }, `KEEPER_REALERT_INTERVAL_MS invalid (need >= 60000ms) — using default ${DEFAULT_REALERT_INTERVAL_MS}ms.`);
+    logger.warn(
+      { raw },
+      `KEEPER_REALERT_INTERVAL_MS invalid (need >= 60000ms) — using default ${DEFAULT_REALERT_INTERVAL_MS}ms.`,
+    );
     return DEFAULT_REALERT_INTERVAL_MS;
   }
   return Math.floor(n);
@@ -152,10 +165,13 @@ const ALERT_WEBHOOK_URL = (() => {
   if (!raw) return null;
   try {
     const u = new URL(raw);
-    if (u.protocol !== "https:" && u.protocol !== "http:") throw new Error("not http(s)");
+    if (u.protocol !== "https:" && u.protocol !== "http:")
+      throw new Error("not http(s)");
     return raw;
   } catch {
-    logger.warn("KEEPER_ALERT_WEBHOOK_URL is set but is not a valid http(s) URL — chat alerts disabled.");
+    logger.warn(
+      "KEEPER_ALERT_WEBHOOK_URL is set but is not a valid http(s) URL — chat alerts disabled.",
+    );
     return null;
   }
 })();
@@ -173,7 +189,9 @@ function resolveKey(): Hex | null {
   if (!raw) return null;
   const k = raw.startsWith("0x") ? raw : `0x${raw}`;
   if (!/^0x[0-9a-fA-F]{64}$/.test(k)) {
-    logger.warn("STREAMER_KEEPER_PRIVATE_KEY is set but malformed — keeper disabled.");
+    logger.warn(
+      "STREAMER_KEEPER_PRIVATE_KEY is set but malformed — keeper disabled.",
+    );
     return null;
   }
   return k as Hex;
@@ -257,7 +275,9 @@ export type KeeperHealthClassification = {
  *   of lapsing AND the stream still has a non-zero amount ready to forward.
  *   Never downgrades a "stalled" status.
  */
-export function classifyKeeperHealth(input: KeeperHealthInputs): KeeperHealthClassification {
+export function classifyKeeperHealth(
+  input: KeeperHealthInputs,
+): KeeperHealthClassification {
   const alerts: string[] = [];
   let status: KeeperStatus = input.configured ? "ok" : "disabled";
 
@@ -320,14 +340,20 @@ async function simulateForward(
 
 // Runs one poke cycle. Returns the amount forwarded (0 when skipped). Throws on
 // any RPC/tx failure so the caller can record it against health state.
-async function pokeOnce(account: ReturnType<typeof privateKeyToAccount>): Promise<bigint> {
+async function pokeOnce(
+  account: ReturnType<typeof privateKeyToAccount>,
+): Promise<bigint> {
   const streamer = STREAMER_ADDRESS;
   if (!streamer) return 0n;
 
   const walletClient = createWalletClient({
     account,
     chain: monadMainnet,
-    transport: http(RPC_URL, { retryCount: 3, retryDelay: 500, timeout: 15_000 }),
+    transport: http(RPC_URL, {
+      retryCount: 3,
+      retryDelay: 500,
+      timeout: 15_000,
+    }),
   });
 
   // Simulate first so we don't burn gas on a no-op (and to surface reverts).
@@ -340,7 +366,9 @@ async function pokeOnce(account: ReturnType<typeof privateKeyToAccount>): Promis
   }
 
   const hash = await withRpcLimit(() =>
-    walletClient.writeContract(request as Parameters<typeof walletClient.writeContract>[0]),
+    walletClient.writeContract(
+      request as Parameters<typeof walletClient.writeContract>[0],
+    ),
   );
   logger.info(
     { hash, forwarded: formatUnits(forwarded, TOKEN_DECIMALS) },
@@ -406,14 +434,20 @@ export async function getKeeperHealth(): Promise<KeeperHealth> {
     lastCycleAt: toIso(lastCycleAt),
     lastForwardAt: toIso(lastForwardAt),
     lastForwardAmount:
-      lastForwardAmountWei === null ? null : formatUnits(lastForwardAmountWei, TOKEN_DECIMALS),
+      lastForwardAmountWei === null
+        ? null
+        : formatUnits(lastForwardAmountWei, TOKEN_DECIMALS),
     consecutiveFailures,
     lastError,
     lastErrorAt: toIso(lastErrorAt),
     periodFinish:
-      periodFinishSec === null ? null : new Date(Number(periodFinishSec) * 1000).toISOString(),
+      periodFinishSec === null
+        ? null
+        : new Date(Number(periodFinishSec) * 1000).toISOString(),
     pendingForward:
-      pendingForwardWei === null ? null : formatUnits(pendingForwardWei, TOKEN_DECIMALS),
+      pendingForwardWei === null
+        ? null
+        : formatUnits(pendingForwardWei, TOKEN_DECIMALS),
     checkedAt: new Date(now).toISOString(),
   };
 }
@@ -439,7 +473,10 @@ async function postWebhook(message: string): Promise<void> {
       clearTimeout(timeout);
     }
     if (!res.ok) {
-      logger.warn({ status: res.status }, "keeper: chat webhook returned a non-2xx status");
+      logger.warn(
+        { status: res.status },
+        "keeper: chat webhook returned a non-2xx status",
+      );
     }
   } catch (err) {
     logger.warn({ err }, "keeper: failed to post chat webhook alert");
@@ -504,9 +541,13 @@ async function notifyOnStatusChange(health: KeeperHealth): Promise<void> {
     }
     lastAlertSentAt = now;
     if (status === "stalled") {
-      await postWebhook(`🚨 $LOSERS reward-funding keeper STALLED — ${health.alerts.join("; ")}`);
+      await postWebhook(
+        `🚨 $LOSERS reward-funding keeper STALLED — ${health.alerts.join("; ")}`,
+      );
     } else {
-      await postWebhook(`⚠️ $LOSERS reward-funding keeper warning — ${health.alerts.join("; ")}`);
+      await postWebhook(
+        `⚠️ $LOSERS reward-funding keeper warning — ${health.alerts.join("; ")}`,
+      );
     }
   } else if (
     (status === "ok" || status === "disabled") &&
@@ -514,7 +555,9 @@ async function notifyOnStatusChange(health: KeeperHealth): Promise<void> {
   ) {
     unhealthySince = null;
     lastAlertSentAt = null;
-    await postWebhook(`✅ $LOSERS reward-funding keeper recovered — status is now ${status}.`);
+    await postWebhook(
+      `✅ $LOSERS reward-funding keeper recovered — status is now ${status}.`,
+    );
   }
 }
 
@@ -525,9 +568,15 @@ async function runHealthCheck(): Promise<void> {
   try {
     const health = await getKeeperHealth();
     if (health.status === "stalled") {
-      logger.error({ health }, `ALERT: reward-funding keeper stalled — ${health.alerts.join("; ")}`);
+      logger.error(
+        { health },
+        `ALERT: reward-funding keeper stalled — ${health.alerts.join("; ")}`,
+      );
     } else if (health.status === "warning") {
-      logger.warn({ health }, `reward-funding keeper warning — ${health.alerts.join("; ")}`);
+      logger.warn(
+        { health },
+        `reward-funding keeper warning — ${health.alerts.join("; ")}`,
+      );
     } else {
       logger.debug({ status: health.status }, "keeper health check: ok");
     }
@@ -554,7 +603,11 @@ export function startKeeperLoop(): void {
   const account = privateKeyToAccount(key);
   keeperAccount = account;
   logger.info(
-    { keeper: account.address, streamer: STREAMER_ADDRESS, intervalMs: KEEPER_INTERVAL_MS },
+    {
+      keeper: account.address,
+      streamer: STREAMER_ADDRESS,
+      intervalMs: KEEPER_INTERVAL_MS,
+    },
     "keeper: started",
   );
 
@@ -573,7 +626,10 @@ export function startKeeperLoop(): void {
       consecutiveFailures += 1;
       lastError = err instanceof Error ? err.message : String(err);
       lastErrorAt = Date.now();
-      logger.warn({ err, consecutiveFailures }, "keeper: poke cycle failed (will retry next interval)");
+      logger.warn(
+        { err, consecutiveFailures },
+        "keeper: poke cycle failed (will retry next interval)",
+      );
     }
   };
 

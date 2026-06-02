@@ -1,14 +1,23 @@
-import { createPublicClient, defineChain, http, parseAbiItem, getAddress } from "viem";
+import {
+  createPublicClient,
+  defineChain,
+  http,
+  parseAbiItem,
+  getAddress,
+} from "viem";
 
 const RPC_URL = process.env["MONAD_RPC_URL"] ?? "https://rpc.monad.xyz";
 
 // $LOSERS staking contract on Monad mainnet.
 export const STAKING_ADDRESS = getAddress(
-  process.env["STAKING_ADDRESS"] ?? "0x47b0Eaa85f13a985098260907dbe4688218d9d2B",
+  process.env["STAKING_ADDRESS"] ??
+    "0x47b0Eaa85f13a985098260907dbe4688218d9d2B",
 );
 
 // Block the staking contract was deployed at — the indexer backfills from here.
-export const DEPLOY_BLOCK = BigInt(process.env["STAKING_DEPLOY_BLOCK"] ?? "77502304");
+export const DEPLOY_BLOCK = BigInt(
+  process.env["STAKING_DEPLOY_BLOCK"] ?? "77502304",
+);
 
 export const TOKEN_DECIMALS = 18;
 
@@ -57,7 +66,13 @@ export const LOCKER_ADDRESS = getAddress(
 );
 
 export const lockerReadAbi = [
-  { type: "function", name: "locksCount", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
+  {
+    type: "function",
+    name: "locksCount",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ type: "uint256" }],
+  },
   {
     type: "function",
     name: "getLocks",
@@ -105,8 +120,20 @@ export const lockerReadAbi = [
 ] as const;
 
 export const erc20MetaAbi = [
-  { type: "function", name: "symbol", stateMutability: "view", inputs: [], outputs: [{ type: "string" }] },
-  { type: "function", name: "decimals", stateMutability: "view", inputs: [], outputs: [{ type: "uint8" }] },
+  {
+    type: "function",
+    name: "symbol",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ type: "string" }],
+  },
+  {
+    type: "function",
+    name: "decimals",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ type: "uint8" }],
+  },
 ] as const;
 
 // LosersRewardStreamer forwarder (trustless Sablier -> staking top-up).
@@ -125,8 +152,20 @@ export const streamerAbi = [
     inputs: [],
     outputs: [{ name: "forwarded", type: "uint256" }],
   },
-  { type: "function", name: "streamId", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
-  { type: "function", name: "minTopUp", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
+  {
+    type: "function",
+    name: "streamId",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ type: "uint256" }],
+  },
+  {
+    type: "function",
+    name: "minTopUp",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ type: "uint256" }],
+  },
 ] as const;
 
 export const stakedEvent = parseAbiItem(

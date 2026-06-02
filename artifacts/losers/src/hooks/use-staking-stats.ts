@@ -12,37 +12,37 @@ import {
 } from "@/lib/contracts";
 
 export type StakingStats = {
-  isLive: boolean;          // true if reading from a real deployed contract
+  isLive: boolean; // true if reading from a real deployed contract
   isLoading: boolean;
   refetch: () => void;
 
   // Global
-  tvl: number;              // tokens (human-readable)
-  apr: number;              // % per year
+  tvl: number; // tokens (human-readable)
+  apr: number; // % per year
   stakerCount: number;
   rewardPoolBalance: number;
   rewardRatePerSec: number; // tokens/sec being streamed (0 if period ended)
-  periodFinishSec: number;  // unix seconds; 0 if no active period
-  rewardsActive: boolean;   // periodFinishSec > now
+  periodFinishSec: number; // unix seconds; 0 if no active period
+  rewardsActive: boolean; // periodFinishSec > now
 
   // On-chain config (owner-mutable but capped)
   stakeFeeBps: number;
   withdrawalFeeBps: number;
   teamFeeBps: number;
   cooldownSeconds: number;
-  maxStakePerWallet: number;     // hard cap per wallet (active + cooldown), human-readable
-  maxStakePerWalletWei: bigint;  // same cap as raw wei for precise checks
+  maxStakePerWallet: number; // hard cap per wallet (active + cooldown), human-readable
+  maxStakePerWalletWei: bigint; // same cap as raw wei for precise checks
 
   // Per-user (zero when no wallet / not live)
-  walletBalance: number;        // user's $LOSERS in their wallet
-  walletBalanceWei: bigint;     // raw wei for precise input clamping
-  allowance: bigint;            // raw allowance the user has granted the staking contract
-  yourStake: number;            // active stake principal
-  yourStakeWei: bigint;         // raw wei for cap math
-  yourCooldown: number;         // amount in cooldown
-  yourCooldownWei: bigint;      // raw wei for cap math
-  cooldownEndSec: number;       // unix seconds; 0 if no cooldown
-  earned: number;               // claimable rewards
+  walletBalance: number; // user's $LOSERS in their wallet
+  walletBalanceWei: bigint; // raw wei for precise input clamping
+  allowance: bigint; // raw allowance the user has granted the staking contract
+  yourStake: number; // active stake principal
+  yourStakeWei: bigint; // raw wei for cap math
+  yourCooldown: number; // amount in cooldown
+  yourCooldownWei: bigint; // raw wei for cap math
+  cooldownEndSec: number; // unix seconds; 0 if no cooldown
+  earned: number; // claimable rewards
 };
 
 const ZERO_ADDR = "0x0000000000000000000000000000000000000000" as const;
@@ -64,8 +64,16 @@ export function useStakingStats(): StakingStats {
 
   // Pin every read to mainnet (where the contracts live) so a disconnected
   // visitor or a wallet on another chain never reads an empty address.
-  const stk = { address: stakingAddr!, abi: stakingAbi, chainId: MAINNET_CHAIN_ID } as const;
-  const tok = { address: TOKEN_ADDRESS, abi: erc20Abi, chainId: MAINNET_CHAIN_ID } as const;
+  const stk = {
+    address: stakingAddr!,
+    abi: stakingAbi,
+    chainId: MAINNET_CHAIN_ID,
+  } as const;
+  const tok = {
+    address: TOKEN_ADDRESS,
+    abi: erc20Abi,
+    chainId: MAINNET_CHAIN_ID,
+  } as const;
 
   const reads = useReadContracts({
     allowFailure: true,
@@ -100,19 +108,36 @@ export function useStakingStats(): StakingStats {
   });
 
   return useMemo<StakingStats>(() => {
-    const refetch = () => { void reads.refetch(); };
+    const refetch = () => {
+      void reads.refetch();
+    };
     if (!enabled) {
       return {
-        isLive: false, isLoading: false, refetch,
-        tvl: 0, apr: 0, stakerCount: 0, rewardPoolBalance: 0,
-        stakeFeeBps: 0, withdrawalFeeBps: 0, teamFeeBps: 0, cooldownSeconds: 0,
+        isLive: false,
+        isLoading: false,
+        refetch,
+        tvl: 0,
+        apr: 0,
+        stakerCount: 0,
+        rewardPoolBalance: 0,
+        stakeFeeBps: 0,
+        withdrawalFeeBps: 0,
+        teamFeeBps: 0,
+        cooldownSeconds: 0,
         maxStakePerWallet: 1_000_000,
         maxStakePerWalletWei: 1_000_000n * 10n ** BigInt(TOKEN_DECIMALS),
-        walletBalance: 0, walletBalanceWei: 0n, allowance: 0n,
-        yourStake: 0, yourStakeWei: 0n,
-        yourCooldown: 0, yourCooldownWei: 0n,
-        cooldownEndSec: 0, earned: 0,
-        rewardRatePerSec: 0, periodFinishSec: 0, rewardsActive: false,
+        walletBalance: 0,
+        walletBalanceWei: 0n,
+        allowance: 0n,
+        yourStake: 0,
+        yourStakeWei: 0n,
+        yourCooldown: 0,
+        yourCooldownWei: 0n,
+        cooldownEndSec: 0,
+        earned: 0,
+        rewardRatePerSec: 0,
+        periodFinishSec: 0,
+        rewardsActive: false,
       };
     }
     const d = reads.data;
@@ -128,7 +153,8 @@ export function useStakingStats(): StakingStats {
     const periodFinish = num(2);
     const nowSec = Math.floor(Date.now() / 1000);
     const active = periodFinish > nowSec;
-    const apr = active && tvl > 0 ? (rewardRate * SECONDS_PER_YEAR * 100) / tvl : 0;
+    const apr =
+      active && tvl > 0 ? (rewardRate * SECONDS_PER_YEAR * 100) / tvl : 0;
 
     return {
       isLive: true,

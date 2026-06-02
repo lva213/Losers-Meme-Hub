@@ -21,21 +21,29 @@ import { ethers, network } from "hardhat";
 const DEFAULT_STAKING_ADDRESS = "0x47b0Eaa85f13a985098260907dbe4688218d9d2B";
 
 async function main() {
-  const stakingAddress = resolveAddress("STAKING_ADDRESS", DEFAULT_STAKING_ADDRESS);
+  const stakingAddress = resolveAddress(
+    "STAKING_ADDRESS",
+    DEFAULT_STAKING_ADDRESS,
+  );
   const newOwner = process.env.TO?.trim()
     ? resolveAddress("TO")
     : resolveAddress("STREAMER_ADDRESS");
 
   const [signer] = await ethers.getSigners();
-  if (!signer) throw new Error("No signer — set DEPLOYER_PRIVATE_KEY for this network.");
+  if (!signer)
+    throw new Error("No signer — set DEPLOYER_PRIVATE_KEY for this network.");
 
-  const staking = await ethers.getContractAt("LosersStaking", stakingAddress, signer);
+  const staking = await ethers.getContractAt(
+    "LosersStaking",
+    stakingAddress,
+    signer,
+  );
 
   const currentOwner = await staking.owner();
   if (currentOwner.toLowerCase() !== signer.address.toLowerCase()) {
     throw new Error(
       `Signer ${signer.address} is NOT the staking owner (${currentOwner}). ` +
-      `Switch DEPLOYER_PRIVATE_KEY to the owner key.`,
+        `Switch DEPLOYER_PRIVATE_KEY to the owner key.`,
     );
   }
 
@@ -45,8 +53,12 @@ async function main() {
   console.log(`Current owner:  ${currentOwner}`);
   console.log(`New owner:      ${newOwner}`);
   console.log("=".repeat(64));
-  console.log("\n⚠️  This hands control of the live staking contract to the new owner.");
-  console.log("    Make sure the streamer is deployed and its stream id is set first.\n");
+  console.log(
+    "\n⚠️  This hands control of the live staking contract to the new owner.",
+  );
+  console.log(
+    "    Make sure the streamer is deployed and its stream id is set first.\n",
+  );
 
   const tx = await staking.transferOwnership(newOwner);
   console.log(`transferOwnership tx: ${tx.hash}`);
@@ -55,7 +67,9 @@ async function main() {
   const confirmed = await staking.owner();
   console.log(`\nOwnership transferred. staking.owner() = ${confirmed}`);
   if (confirmed.toLowerCase() !== newOwner.toLowerCase()) {
-    throw new Error("Owner mismatch after transfer — investigate before relying on it.");
+    throw new Error(
+      "Owner mismatch after transfer — investigate before relying on it.",
+    );
   }
 }
 

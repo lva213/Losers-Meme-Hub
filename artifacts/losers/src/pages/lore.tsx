@@ -1,12 +1,21 @@
 import React from "react";
 import { Link } from "wouter";
-import { Scroll, Flame, Lock, Skull, ArrowDownToLine, ShieldX } from "lucide-react";
+import {
+  Scroll,
+  Flame,
+  Lock,
+  Skull,
+  ArrowDownToLine,
+  ShieldX,
+} from "lucide-react";
 import { SiteNav } from "@/components/site-nav";
 import { SiteFooter } from "@/components/site-footer";
 
 function Loser({ plural = false }: { plural?: boolean }) {
   return (
-    <span className="text-primary font-bold">${plural ? "LOSERS" : "LOSER"}</span>
+    <span className="text-primary font-bold">
+      ${plural ? "LOSERS" : "LOSER"}
+    </span>
   );
 }
 
@@ -32,7 +41,8 @@ export default function Lore() {
             <Loser plural /> Lore
           </h1>
           <p className="text-muted-foreground text-base md:text-lg max-w-xl mx-auto">
-            The gospel of the Honest <Loser />. Read it once. You'll never cope the same way again.
+            The gospel of the Honest <Loser />. Read it once. You'll never cope
+            the same way again.
           </p>
         </div>
       </header>
@@ -42,15 +52,18 @@ export default function Lore() {
           <p>In the beginning, crypto created two types of people.</p>
 
           <p>
-            <span className="text-foreground font-bold">The Winners</span> — VCs,
-            influencers, and rug-pullers who somehow always printed while everyone
-            else bled.
+            <span className="text-foreground font-bold">The Winners</span> —
+            VCs, influencers, and rug-pullers who somehow always printed while
+            everyone else bled.
           </p>
 
           <p>
-            And <span className="text-foreground font-bold">The <Loser plural /></span> —
-            the rest of us. The ones who bought every top, sold every bottom, and
-            still somehow ended up holding the bags.
+            And{" "}
+            <span className="text-foreground font-bold">
+              The <Loser plural />
+            </span>{" "}
+            — the rest of us. The ones who bought every top, sold every bottom,
+            and still somehow ended up holding the bags.
           </p>
 
           <p>
@@ -65,13 +78,14 @@ export default function Lore() {
               "We will never be the winners…
             </p>
             <p className="text-2xl md:text-3xl font-black text-foreground leading-snug mt-2">
-              So what if we just became the best <span className="text-primary">$LOSERS</span> in history?"
+              So what if we just became the best{" "}
+              <span className="text-primary">$LOSERS</span> in history?"
             </p>
           </blockquote>
 
           <p>
-            He gathered the most hopeless degens, looked them in the eyes, and said
-            the words that changed everything:
+            He gathered the most hopeless degens, looked them in the eyes, and
+            said the words that changed everything:
           </p>
 
           <p className="text-center text-3xl md:text-4xl font-black uppercase tracking-tight text-primary py-4">
@@ -80,8 +94,10 @@ export default function Lore() {
 
           <p>
             They burned{" "}
-            <span className="text-foreground font-bold">104 million tokens</span> in
-            a public ritual called{" "}
+            <span className="text-foreground font-bold">
+              104 million tokens
+            </span>{" "}
+            in a public ritual called{" "}
             <span className="text-foreground font-bold">The Great Purge</span>.
           </p>
 
@@ -90,9 +106,7 @@ export default function Lore() {
             No mercy. No dilution. Weak hands turned to ash.
           </p>
 
-          <p>
-            Then they built a temple — a simple, ruthless staking contract.
-          </p>
+          <p>Then they built a temple — a simple, ruthless staking contract.</p>
 
           {/* Fee covenant card */}
           <div className="not-prose my-8 rounded-2xl border border-border bg-card overflow-hidden">
@@ -115,21 +129,21 @@ export default function Lore() {
               <li className="flex items-center gap-4 px-5 py-4">
                 <ShieldX className="w-5 h-5 text-primary shrink-0" />
                 <span className="text-foreground">
-                  <span className="font-black">0.5%</span> to the team wallet that
-                  actually pays the bills
+                  <span className="font-black">0.5%</span> to the team wallet
+                  that actually pays the bills
                 </span>
               </li>
             </ul>
             <div className="px-5 py-4 border-t border-border text-sm text-muted-foreground">
-              Nearly every sat of those fees is forced back into the reward pool to
-              feed the ones who stay — only the 0.5% keeps the lights on.
+              Nearly every sat of those fees is forced back into the reward pool
+              to feed the ones who stay — only the 0.5% keeps the lights on.
             </div>
           </div>
 
           <p>
             They dropped{" "}
-            <span className="text-foreground font-bold">100 million</span> into the
-            rewards.
+            <span className="text-foreground font-bold">100 million</span> into
+            the rewards.
           </p>
           <p>
             They added a{" "}
@@ -138,16 +152,17 @@ export default function Lore() {
           </p>
           <p>
             They capped each wallet at{" "}
-            <span className="text-foreground font-bold">1 million</span> (rising to 5
-            million) so no whale can hog the whole game.
+            <span className="text-foreground font-bold">1 million</span> (rising
+            to 5 million) so no whale can hog the whole game.
           </p>
 
           <p>
             Then, beside the temple, they dug a{" "}
             <span className="text-foreground font-bold">vault</span> — the{" "}
-            <Loser plural /> Locker. Any project too cowardly to prove its diamond
-            hands could chain its tokens inside for a fixed term, pay the toll in{" "}
-            <Loser plural />, and earn a little back for staying honest.
+            <Loser plural /> Locker. Any project too cowardly to prove its
+            diamond hands could chain its tokens inside for a fixed term, pay
+            the toll in <Loser plural />, and earn a little back for staying
+            honest.
           </p>
 
           <p className="flex items-center gap-3 text-foreground font-bold">
@@ -156,8 +171,9 @@ export default function Lore() {
           </p>
 
           <p>
-            Every chain is carved into the open <span className="text-foreground font-bold">Directory</span>,
-            so the whole world can see exactly who is going nowhere — and for how long.
+            Every chain is carved into the open{" "}
+            <span className="text-foreground font-bold">Directory</span>, so the
+            whole world can see exactly who is going nowhere — and for how long.
           </p>
 
           <div className="my-8 space-y-1.5 text-foreground font-bold">
@@ -173,8 +189,8 @@ export default function Lore() {
           </p>
 
           <p>
-            Might as well lose slower… more gloriously… and get paid by everyone who
-            panics before you.
+            Might as well lose slower… more gloriously… and get paid by everyone
+            who panics before you.
           </p>
 
           <p>This is not another coin trying to make you rich.</p>
@@ -184,7 +200,9 @@ export default function Lore() {
             This is the Cult of the Honest <Loser />.
           </p>
 
-          <p>We don't lie to you. We tax the impatient and reward the stubborn.</p>
+          <p>
+            We don't lie to you. We tax the impatient and reward the stubborn.
+          </p>
 
           <p>
             We turn your inevitable losses into someone else's gains — and that
@@ -195,7 +213,9 @@ export default function Lore() {
             Welcome to <span className="text-primary">$LOSERS</span>.
           </p>
 
-          <p className="text-foreground font-bold">You are not here to make it.</p>
+          <p className="text-foreground font-bold">
+            You are not here to make it.
+          </p>
           <p>
             You are here because deep down you already know you're one of us.
           </p>

@@ -1,6 +1,16 @@
 import React, { useState } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
-import { Copy, CheckCircle2, TrendingDown, Skull, Flame, Coins, Activity, Lock, Boxes } from "lucide-react";
+import {
+  Copy,
+  CheckCircle2,
+  TrendingDown,
+  Skull,
+  Flame,
+  Coins,
+  Activity,
+  Lock,
+  Boxes,
+} from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
 import { SiteNav } from "@/components/site-nav";
@@ -32,10 +42,13 @@ export default function Home() {
 
       <main className="relative z-10 pt-20">
         {/* HERO */}
-        <section id="hero" className="min-h-[90dvh] px-4 md:px-8 flex flex-col items-center justify-center text-center relative max-w-7xl mx-auto">
+        <section
+          id="hero"
+          className="min-h-[90dvh] px-4 md:px-8 flex flex-col items-center justify-center text-center relative max-w-7xl mx-auto"
+        >
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(139,92,246,0.15),transparent_50%)] pointer-events-none" />
-          
-          <motion.div 
+
+          <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, ease: "easeOut" }}
@@ -44,7 +57,9 @@ export default function Home() {
             <h1 className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl xl:text-9xl leading-[1.15] font-black uppercase tracking-tighter text-white mb-6 break-words">
               <span className="inline-block py-[0.1em]">WE BOUGHT</span>
               <br />
-              <span className="inline-block py-[0.1em] pr-[0.08em] text-primary text-transparent bg-clip-text bg-gradient-to-r from-primary to-primary/70">THE TOP</span>
+              <span className="inline-block py-[0.1em] pr-[0.08em] text-primary text-transparent bg-clip-text bg-gradient-to-r from-primary to-primary/70">
+                THE TOP
+              </span>
             </h1>
           </motion.div>
 
@@ -55,7 +70,11 @@ export default function Home() {
             className="max-w-2xl mx-auto mb-12"
           >
             <p className="text-lg md:text-xl font-mono text-muted-foreground leading-relaxed">
-              The official token for everyone who aped the wrong rug, missed the airdrop, and still comes back for more. Built blazing fast on <span className="text-primary font-bold">Monad</span> — now with staking <em className="not-italic text-primary">and</em> a token locker, so you can lose money and earn it back.
+              The official token for everyone who aped the wrong rug, missed the
+              airdrop, and still comes back for more. Built blazing fast on{" "}
+              <span className="text-primary font-bold">Monad</span> — now with
+              staking <em className="not-italic text-primary">and</em> a token
+              locker, so you can lose money and earn it back.
             </p>
           </motion.div>
 
@@ -65,7 +84,11 @@ export default function Home() {
               transition={{ repeat: Infinity, duration: 6, ease: "easeInOut" }}
               className="w-full h-full relative"
             >
-              <img src={mascotImg} alt="Mascot" className="w-full h-full object-contain filter drop-shadow-[0_0_40px_rgba(139,92,246,0.2)]" />
+              <img
+                src={mascotImg}
+                alt="Mascot"
+                className="w-full h-full object-contain filter drop-shadow-[0_0_40px_rgba(139,92,246,0.2)]"
+              />
             </motion.div>
           </div>
 
@@ -73,23 +96,32 @@ export default function Home() {
             <button className="flex-1 bg-primary text-primary-foreground font-bold uppercase py-4 rounded-xl shadow-[0_0_20px_rgba(139,92,246,0.3)] hover:shadow-[0_0_30px_rgba(139,92,246,0.5)] hover:-translate-y-0.5 transition-all">
               Buy $LOSERS
             </button>
-            <button 
+            <button
               onClick={copyToClipboard}
               className="flex-1 bg-card text-foreground font-bold uppercase py-4 rounded-xl border border-border hover:bg-muted transition-colors flex items-center justify-center gap-2"
             >
-              {copied ? <CheckCircle2 className="w-5 h-5 text-secondary" /> : <Copy className="w-5 h-5 text-muted-foreground" />}
+              {copied ? (
+                <CheckCircle2 className="w-5 h-5 text-secondary" />
+              ) : (
+                <Copy className="w-5 h-5 text-muted-foreground" />
+              )}
               Copy CA
             </button>
           </div>
         </section>
 
         {/* WHY WE LOSE */}
-        <section id="about" className="py-24 px-4 md:px-8 max-w-6xl mx-auto relative">
+        <section
+          id="about"
+          className="py-24 px-4 md:px-8 max-w-6xl mx-auto relative"
+        >
           <div className="text-center mb-16">
             <h2 className="text-4xl md:text-6xl font-black uppercase tracking-tight mb-4">
               Why We Lose
             </h2>
-            <p className="text-muted-foreground font-mono text-lg max-w-2xl mx-auto">Embracing the permanent underperformance.</p>
+            <p className="text-muted-foreground font-mono text-lg max-w-2xl mx-auto">
+              Embracing the permanent underperformance.
+            </p>
           </div>
 
           <div className="grid md:grid-cols-3 gap-6">
@@ -98,9 +130,13 @@ export default function Home() {
                 <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mb-6">
                   <Lock className="w-6 h-6 text-primary" />
                 </div>
-                <h3 className="text-2xl font-bold mb-3 text-foreground">Stake &amp; Cope</h3>
+                <h3 className="text-2xl font-bold mb-3 text-foreground">
+                  Stake &amp; Cope
+                </h3>
                 <p className="font-mono text-muted-foreground leading-relaxed">
-                  Stake your bags, earn more bags. Passive income while we wait for the chart to recover (it won't), fed by fees from everyone who panics before you.
+                  Stake your bags, earn more bags. Passive income while we wait
+                  for the chart to recover (it won't), fed by fees from everyone
+                  who panics before you.
                 </p>
               </CardContent>
             </Card>
@@ -110,9 +146,13 @@ export default function Home() {
                 <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mb-6">
                   <Boxes className="w-6 h-6 text-primary" />
                 </div>
-                <h3 className="text-2xl font-bold mb-3 text-foreground">Lock &amp; Prove</h3>
+                <h3 className="text-2xl font-bold mb-3 text-foreground">
+                  Lock &amp; Prove
+                </h3>
                 <p className="font-mono text-muted-foreground leading-relaxed">
-                  The $LOSERS Locker time-locks any token on Monad. Pay a flat 6% in $LOSERS, earn rewards back, and prove on-chain you're not running — all in a public directory.
+                  The $LOSERS Locker time-locks any token on Monad. Pay a flat
+                  6% in $LOSERS, earn rewards back, and prove on-chain you're
+                  not running — all in a public directory.
                 </p>
               </CardContent>
             </Card>
@@ -122,9 +162,12 @@ export default function Home() {
                 <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mb-6">
                   <Flame className="w-6 h-6 text-primary" />
                 </div>
-                <h3 className="text-2xl font-bold mb-3 text-foreground">Burn Baby Burn</h3>
+                <h3 className="text-2xl font-bold mb-3 text-foreground">
+                  Burn Baby Burn
+                </h3>
                 <p className="font-mono text-muted-foreground leading-relaxed">
-                  Our portfolios are already ash, so we're burning 104M tokens (32% of the project bucket) and renouncing ownership.
+                  Our portfolios are already ash, so we're burning 104M tokens
+                  (32% of the project bucket) and renouncing ownership.
                 </p>
               </CardContent>
             </Card>
@@ -132,11 +175,18 @@ export default function Home() {
         </section>
 
         {/* MEME GALLERY */}
-        <section id="gallery" className="py-24 px-4 bg-muted/30 border-y border-border/50">
+        <section
+          id="gallery"
+          className="py-24 px-4 bg-muted/30 border-y border-border/50"
+        >
           <div className="max-w-6xl mx-auto">
             <div className="grid md:grid-cols-2 gap-12 items-center">
               <div className="relative p-2 bg-card border border-border rounded-2xl overflow-hidden shadow-2xl">
-                <img src={sadTraderImg} alt="Sad Trader" className="w-full h-auto rounded-xl grayscale-[0.2] contrast-125" />
+                <img
+                  src={sadTraderImg}
+                  alt="Sad Trader"
+                  className="w-full h-auto rounded-xl grayscale-[0.2] contrast-125"
+                />
               </div>
 
               <div className="space-y-8 font-mono text-lg p-4">
@@ -147,15 +197,21 @@ export default function Home() {
                 <ul className="space-y-4">
                   <li className="flex items-start gap-3">
                     <TrendingDown className="w-5 h-5 shrink-0 text-destructive mt-1" />
-                    <span className="text-foreground/80">Bought an influencer shill 5 minutes before the dump</span>
+                    <span className="text-foreground/80">
+                      Bought an influencer shill 5 minutes before the dump
+                    </span>
                   </li>
                   <li className="flex items-start gap-3">
                     <TrendingDown className="w-5 h-5 shrink-0 text-destructive mt-1" />
-                    <span className="text-foreground/80">Faded a 1000x because "the website looked ugly"</span>
+                    <span className="text-foreground/80">
+                      Faded a 1000x because "the website looked ugly"
+                    </span>
                   </li>
                   <li className="flex items-start gap-3">
                     <TrendingDown className="w-5 h-5 shrink-0 text-destructive mt-1" />
-                    <span className="text-foreground/80">Round-tripped life changing money back to zero</span>
+                    <span className="text-foreground/80">
+                      Round-tripped life changing money back to zero
+                    </span>
                   </li>
                 </ul>
                 <div className="pt-4 border-t border-border/50">
@@ -169,82 +225,147 @@ export default function Home() {
         </section>
 
         {/* TOKENOMICS */}
-        <section id="tokenomics" className="py-24 px-4 md:px-8 max-w-5xl mx-auto">
+        <section
+          id="tokenomics"
+          className="py-24 px-4 md:px-8 max-w-5xl mx-auto"
+        >
           <div className="text-center mb-16">
             <h2 className="text-4xl md:text-6xl font-black uppercase tracking-tight mb-4">
               Tokenomics
             </h2>
-            <p className="font-mono text-muted-foreground text-lg">Math is hard. We made it easy.</p>
+            <p className="font-mono text-muted-foreground text-lg">
+              Math is hard. We made it easy.
+            </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto mb-12">
             <Card className="bg-card border-border text-center hover:border-primary/50 transition-colors">
               <CardContent className="p-8">
                 <Coins className="w-9 h-9 text-primary mx-auto mb-5" />
-                <div className="text-5xl font-black text-foreground mb-2">1B</div>
-                <div className="font-mono font-medium text-muted-foreground uppercase tracking-widest text-sm">Total Supply</div>
+                <div className="text-5xl font-black text-foreground mb-2">
+                  1B
+                </div>
+                <div className="font-mono font-medium text-muted-foreground uppercase tracking-widest text-sm">
+                  Total Supply
+                </div>
               </CardContent>
             </Card>
             <Card className="bg-card border-border text-center hover:border-primary/50 transition-colors">
               <CardContent className="p-8">
                 <Activity className="w-9 h-9 text-primary mx-auto mb-5" />
-                <div className="text-5xl font-black text-foreground mb-2">675M</div>
-                <div className="font-mono font-medium text-muted-foreground uppercase tracking-widest text-sm">Public Circulating</div>
+                <div className="text-5xl font-black text-foreground mb-2">
+                  675M
+                </div>
+                <div className="font-mono font-medium text-muted-foreground uppercase tracking-widest text-sm">
+                  Public Circulating
+                </div>
               </CardContent>
             </Card>
             <Card className="bg-card border-border text-center hover:border-primary/50 transition-colors">
               <CardContent className="p-8">
                 <Lock className="w-9 h-9 text-primary mx-auto mb-5" />
-                <div className="text-5xl font-black text-foreground mb-2">325M</div>
-                <div className="font-mono font-medium text-muted-foreground uppercase tracking-widest text-sm">Project Bucket (LP)</div>
+                <div className="text-5xl font-black text-foreground mb-2">
+                  325M
+                </div>
+                <div className="font-mono font-medium text-muted-foreground uppercase tracking-widest text-sm">
+                  Project Bucket (LP)
+                </div>
               </CardContent>
             </Card>
           </div>
 
           <div className="max-w-4xl mx-auto">
             <div className="flex items-baseline justify-between mb-4 px-2">
-              <div className="font-mono text-xs uppercase tracking-widest text-primary">Project bucket allocation</div>
-              <div className="font-mono text-xs text-muted-foreground">325,000,000 $LOSERS · 32.5% of total supply</div>
+              <div className="font-mono text-xs uppercase tracking-widest text-primary">
+                Project bucket allocation
+              </div>
+              <div className="font-mono text-xs text-muted-foreground">
+                325,000,000 $LOSERS · 32.5% of total supply
+              </div>
             </div>
             <div className="space-y-3">
               {[
-                { label: "Staking Rewards", amount: "100,000,000", pct: 30.8, note: "Self-funding staking pool",            color: "bg-primary" },
-                { label: "Liquidity Lock",  amount: "100,000,000", pct: 30.8, note: "Project LP, locked on-chain",          color: "bg-primary/60" },
-                { label: "Burn",            amount: "104,000,000", pct: 32.0, note: "Removed from circulation, forever",    color: "bg-secondary" },
-                { label: "Team Wallet",     amount: "21,000,000",  pct: 6.5,  note: "Long-term aligned, public address",     color: "bg-secondary/60" },
+                {
+                  label: "Staking Rewards",
+                  amount: "100,000,000",
+                  pct: 30.8,
+                  note: "Self-funding staking pool",
+                  color: "bg-primary",
+                },
+                {
+                  label: "Liquidity Lock",
+                  amount: "100,000,000",
+                  pct: 30.8,
+                  note: "Project LP, locked on-chain",
+                  color: "bg-primary/60",
+                },
+                {
+                  label: "Burn",
+                  amount: "104,000,000",
+                  pct: 32.0,
+                  note: "Removed from circulation, forever",
+                  color: "bg-secondary",
+                },
+                {
+                  label: "Team Wallet",
+                  amount: "21,000,000",
+                  pct: 6.5,
+                  note: "Long-term aligned, public address",
+                  color: "bg-secondary/60",
+                },
               ].map((row) => (
-                <div key={row.label} className="bg-card border border-border rounded-2xl p-5">
+                <div
+                  key={row.label}
+                  className="bg-card border border-border rounded-2xl p-5"
+                >
                   <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
                     <div className="flex items-baseline gap-3">
-                      <span className="text-lg font-bold text-foreground">{row.label}</span>
-                      <span className="font-mono text-xs text-muted-foreground">{row.note}</span>
+                      <span className="text-lg font-bold text-foreground">
+                        {row.label}
+                      </span>
+                      <span className="font-mono text-xs text-muted-foreground">
+                        {row.note}
+                      </span>
                     </div>
                     <div className="flex items-baseline gap-3">
-                      <span className="font-mono text-sm text-muted-foreground">{row.amount}</span>
-                      <span className="font-mono text-base font-bold text-primary tabular-nums">{row.pct}%</span>
+                      <span className="font-mono text-sm text-muted-foreground">
+                        {row.amount}
+                      </span>
+                      <span className="font-mono text-base font-bold text-primary tabular-nums">
+                        {row.pct}%
+                      </span>
                     </div>
                   </div>
                   <div className="h-2 w-full bg-muted/60 rounded-full overflow-hidden">
-                    <div className={`h-full ${row.color} rounded-full`} style={{ width: `${row.pct}%` }} />
+                    <div
+                      className={`h-full ${row.color} rounded-full`}
+                      style={{ width: `${row.pct}%` }}
+                    />
                   </div>
                 </div>
               ))}
             </div>
             <p className="font-mono text-xs text-muted-foreground/70 text-center mt-6">
-              1,000,000,000 total · 675M held by the public · 325M held & deployed by the project · Dev allocation removed · Mint authority renounced
+              1,000,000,000 total · 675M held by the public · 325M held &
+              deployed by the project · Dev allocation removed · Mint authority
+              renounced
             </p>
           </div>
         </section>
 
         {/* ROADMAP */}
-        <section id="roadmap" className="py-24 px-4 md:px-8 bg-muted/20 border-t border-border/50">
+        <section
+          id="roadmap"
+          className="py-24 px-4 md:px-8 bg-muted/20 border-t border-border/50"
+        >
           <div className="max-w-5xl mx-auto">
             <div className="text-center mb-16">
               <h2 className="text-4xl md:text-6xl font-black uppercase tracking-tight mb-4">
                 The Plan
               </h2>
               <p className="font-mono text-muted-foreground text-lg">
-                Six phases. No metaverse, no AI agent, no DAO vote on the color of the logo.
+                Six phases. No metaverse, no AI agent, no DAO vote on the color
+                of the logo.
               </p>
             </div>
 
@@ -291,28 +412,50 @@ export default function Home() {
                   },
                 ].map((item, i) => {
                   const statusStyles = {
-                    "done":        { dot: "bg-secondary border-secondary",          pill: "bg-secondary/15 text-secondary border-secondary/30",   label: "Shipped" },
-                    "in-progress": { dot: "bg-primary border-primary animate-pulse", pill: "bg-primary/15 text-primary border-primary/30",         label: "In progress" },
-                    "planned":     { dot: "bg-muted border-border",                  pill: "bg-muted text-muted-foreground border-border",         label: "Planned" },
+                    done: {
+                      dot: "bg-secondary border-secondary",
+                      pill: "bg-secondary/15 text-secondary border-secondary/30",
+                      label: "Shipped",
+                    },
+                    "in-progress": {
+                      dot: "bg-primary border-primary animate-pulse",
+                      pill: "bg-primary/15 text-primary border-primary/30",
+                      label: "In progress",
+                    },
+                    planned: {
+                      dot: "bg-muted border-border",
+                      pill: "bg-muted text-muted-foreground border-border",
+                      label: "Planned",
+                    },
                   }[item.status]!;
                   return (
                     <div key={i} className="flex gap-5 md:gap-8 items-stretch">
                       <div className="flex flex-col items-center">
-                        <div className={`w-14 h-14 rounded-full shrink-0 border-2 ${statusStyles.dot} flex items-center justify-center font-mono font-bold text-background text-xs uppercase tracking-wide shadow-lg`}>
+                        <div
+                          className={`w-14 h-14 rounded-full shrink-0 border-2 ${statusStyles.dot} flex items-center justify-center font-mono font-bold text-background text-xs uppercase tracking-wide shadow-lg`}
+                        >
                           {`0${i}`}
                         </div>
                       </div>
                       <div className="bg-card border border-border p-6 rounded-2xl flex-1 hover:border-primary/40 transition-colors">
                         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                           <div className="flex items-center gap-3">
-                            <span className="font-mono text-xs uppercase tracking-widest text-muted-foreground">{item.phase}</span>
-                            <span className={`font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full border ${statusStyles.pill}`}>
+                            <span className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+                              {item.phase}
+                            </span>
+                            <span
+                              className={`font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full border ${statusStyles.pill}`}
+                            >
                               {statusStyles.label}
                             </span>
                           </div>
                         </div>
-                        <h3 className="text-xl font-bold text-foreground mb-2">{item.title}</h3>
-                        <p className="font-mono text-muted-foreground text-sm leading-relaxed">{item.desc}</p>
+                        <h3 className="text-xl font-bold text-foreground mb-2">
+                          {item.title}
+                        </h3>
+                        <p className="font-mono text-muted-foreground text-sm leading-relaxed">
+                          {item.desc}
+                        </p>
                       </div>
                     </div>
                   );

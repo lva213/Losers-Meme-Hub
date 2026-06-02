@@ -43,16 +43,24 @@ describe("Streamer funding flow (operational dry-run)", () => {
     token = (await Token.deploy("Losers", "LOSE")) as unknown as MockERC20;
 
     const Staking = await ethers.getContractFactory("LosersStaking");
-    staking = (await Staking.deploy(await token.getAddress())) as unknown as LosersStaking;
+    staking = (await Staking.deploy(
+      await token.getAddress(),
+    )) as unknown as LosersStaking;
 
     const Flow = await ethers.getContractFactory("MockSablierFlow");
-    flow = (await Flow.deploy(await token.getAddress())) as unknown as MockSablierFlow;
+    flow = (await Flow.deploy(
+      await token.getAddress(),
+    )) as unknown as MockSablierFlow;
 
     // A real staker exists so rewards have somewhere to stream.
     await token.mint(team.address, PARSE("10000000"));
-    await token.connect(team).approve(await flow.getAddress(), ethers.MaxUint256);
+    await token
+      .connect(team)
+      .approve(await flow.getAddress(), ethers.MaxUint256);
     await token.connect(team).transfer(alice.address, PARSE("100000"));
-    await token.connect(alice).approve(await staking.getAddress(), ethers.MaxUint256);
+    await token
+      .connect(alice)
+      .approve(await staking.getAddress(), ethers.MaxUint256);
     await staking.connect(alice).stake(PARSE("10000"));
   });
 
@@ -99,7 +107,9 @@ describe("Streamer funding flow (operational dry-run)", () => {
     const forwarded = await keeperPokeOnce();
 
     expect(forwarded).to.equal(PARSE("5000"));
-    expect((await staking.rewardPoolBalance()) - poolBefore).to.equal(PARSE("5000"));
+    expect((await staking.rewardPoolBalance()) - poolBefore).to.equal(
+      PARSE("5000"),
+    );
     // Streamer keeps no reward token — everything was forwarded.
     expect(await token.balanceOf(await streamer.getAddress())).to.equal(0n);
     // Distribution window is now live.
@@ -136,6 +146,8 @@ describe("Streamer funding flow (operational dry-run)", () => {
     const poolBefore = await staking.rewardPoolBalance();
     const forwarded = await keeperPokeOnce(PARSE("0.01"));
     expect(forwarded).to.equal(PARSE("5000"));
-    expect((await staking.rewardPoolBalance()) - poolBefore).to.equal(PARSE("5000"));
+    expect((await staking.rewardPoolBalance()) - poolBefore).to.equal(
+      PARSE("5000"),
+    );
   });
 });

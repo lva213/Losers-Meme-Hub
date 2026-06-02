@@ -17,11 +17,15 @@ describe("LosersStaking", () => {
     token = (await Token.deploy("Losers", "LOSE")) as unknown as MockERC20;
 
     const Staking = await ethers.getContractFactory("LosersStaking");
-    staking = (await Staking.deploy(await token.getAddress())) as unknown as LosersStaking;
+    staking = (await Staking.deploy(
+      await token.getAddress(),
+    )) as unknown as LosersStaking;
 
     for (const u of [owner, alice, bob]) {
       await token.mint(u.address, PARSE("1000000"));
-      await token.connect(u).approve(await staking.getAddress(), ethers.MaxUint256);
+      await token
+        .connect(u)
+        .approve(await staking.getAddress(), ethers.MaxUint256);
     }
   });
 
@@ -41,7 +45,7 @@ describe("LosersStaking", () => {
       const bal = await token.balanceOf(await staking.getAddress());
       // Contract holds principal + rewardPool exactly.
       expect(bal).to.equal(
-        (await staking.totalPrincipal()) + (await staking.rewardPoolBalance())
+        (await staking.totalPrincipal()) + (await staking.rewardPoolBalance()),
       );
     });
   });
@@ -149,7 +153,7 @@ describe("LosersStaking", () => {
 
       await staking.connect(alice).startCooldown(PARSE("9800"));
       await expect(staking.connect(alice).withdraw()).to.be.revertedWith(
-        "Cooldown not finished"
+        "Cooldown not finished",
       );
 
       await time.increase(5 * 24 * 60 * 60 + 1);
@@ -166,19 +170,21 @@ describe("LosersStaking", () => {
 
       // 3% reward fee + 0.5% team fee on 9800 = 294 + 49 → user gets 9457
       expect(aliceAfter - aliceBefore).to.equal(PARSE("9457"));
-      expect((await staking.rewardPoolBalance()) - poolBefore).to.equal(PARSE("294"));
+      expect((await staking.rewardPoolBalance()) - poolBefore).to.equal(
+        PARSE("294"),
+      );
       expect(teamAfter - teamBefore).to.equal(PARSE("49"));
       expect(await staking.totalPrincipal()).to.equal(0);
     });
 
     it("team wallet defaults to the configured address and is updatable", async () => {
       expect(await staking.teamWallet()).to.equal(
-        "0x137068Ef43370AcE59dB28acFdf1F6130Ef74396"
+        "0x137068Ef43370AcE59dB28acFdf1F6130Ef74396",
       );
       await staking.connect(owner).setTeamWallet(bob.address);
       expect(await staking.teamWallet()).to.equal(bob.address);
       await expect(
-        staking.connect(owner).setTeamWallet(ethers.ZeroAddress)
+        staking.connect(owner).setTeamWallet(ethers.ZeroAddress),
       ).to.be.revertedWith("Zero wallet");
     });
   });
@@ -186,11 +192,11 @@ describe("LosersStaking", () => {
   describe("admin", () => {
     it("caps stake and withdrawal fees at 10%", async () => {
       await expect(staking.connect(owner).setStakeFee(1001)).to.be.revertedWith(
-        "Max 10% fee"
+        "Max 10% fee",
       );
-      await expect(staking.connect(owner).setWithdrawalFee(1001)).to.be.revertedWith(
-        "Max 10% fee"
-      );
+      await expect(
+        staking.connect(owner).setWithdrawalFee(1001),
+      ).to.be.revertedWith("Max 10% fee");
       await staking.connect(owner).setStakeFee(500);
       expect(await staking.stakeFee()).to.equal(500);
     });
@@ -198,18 +204,18 @@ describe("LosersStaking", () => {
     it("cannot rescue principal or reward tokens", async () => {
       await staking.connect(alice).stake(PARSE("1000"));
       await expect(
-        staking.connect(owner).recoverERC20(
-          await token.getAddress(),
-          PARSE("1"),
-          owner.address
-        )
+        staking
+          .connect(owner)
+          .recoverERC20(await token.getAddress(), PARSE("1"), owner.address),
       ).to.be.revertedWith("Exceeds unaccounted balance");
     });
 
     it("can rescue tokens accidentally sent (above reserved amount)", async () => {
       await staking.connect(alice).stake(PARSE("1000"));
       // Someone fat-fingers a transfer:
-      await token.connect(bob).transfer(await staking.getAddress(), PARSE("50"));
+      await token
+        .connect(bob)
+        .transfer(await staking.getAddress(), PARSE("50"));
       await staking
         .connect(owner)
         .recoverERC20(await token.getAddress(), PARSE("50"), owner.address);
