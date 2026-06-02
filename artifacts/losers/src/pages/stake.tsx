@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { useStakingStats } from "@/hooks/use-staking-stats";
 import { useStakingActions } from "@/hooks/use-staking-actions";
-import { TOKEN_DECIMALS } from "@/lib/contracts";
+import { TOKEN_DECIMALS, STREAMER_ADDRESS, sablierStreamUrl } from "@/lib/contracts";
 import {
   Lock,
   TrendingUp,
@@ -26,6 +26,7 @@ import {
   Loader2,
   Flame,
   CircleDot,
+  ExternalLink,
 } from "lucide-react";
 import mascotGuy from "@/assets/mascot-guy.png";
 import mascotGirl from "@/assets/mascot-girl.png";
@@ -817,6 +818,32 @@ function RewardPoolStrip({ stats }: { stats: ReturnType<typeof useStakingStats> 
             accent={stats.rewardsActive ? "active" : "muted"}
           />
         </div>
+
+        {STREAMER_ADDRESS && (
+          <div className="mt-4 pt-4 border-t border-border/60 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest text-secondary">
+                <CircleDot className="w-2.5 h-2.5 animate-pulse" />
+                Auto-funded
+              </span>
+              <span className="text-xs text-muted-foreground">
+                Rewards are topped up trustlessly from a public{" "}
+                <span className="text-foreground font-semibold">Sablier</span> stream — anyone can trigger it, no team wallet required.
+              </span>
+            </div>
+            {sablierStreamUrl && (
+              <a
+                href={sablierStreamUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="shrink-0 inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-widest text-primary hover:underline"
+              >
+                View stream
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            )}
+          </div>
+        )}
       </CardContent>
     </Card>
   );

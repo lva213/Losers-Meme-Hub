@@ -18,6 +18,38 @@ export const SECONDS_PER_YEAR = 365 * 24 * 60 * 60;
 export const MAINNET_CHAIN_ID = 143;
 
 // ---------------------------------------------------------------------------
+// Sablier reward streamer (LosersRewardStreamer)
+// ---------------------------------------------------------------------------
+// Trustless, permissionless forwarder that pulls $LOSERS out of a public Sablier
+// Flow stream and tops up the staking reward pool. When unset, the stake page
+// simply doesn't show the "auto-funded via Sablier" surfacing.
+const RAW_STREAMER_ADDR = (import.meta.env.VITE_STREAMER_ADDRESS as string | undefined)?.trim();
+export const STREAMER_ADDRESS =
+  RAW_STREAMER_ADDR && /^0x[0-9a-fA-F]{40}$/.test(RAW_STREAMER_ADDR)
+    ? (RAW_STREAMER_ADDR as `0x${string}`)
+    : undefined;
+
+// Sablier stream id whose recipient is the streamer (for display/link only).
+const RAW_STREAM_ID = (import.meta.env.VITE_SABLIER_STREAM_ID as string | undefined)?.trim();
+export const SABLIER_STREAM_ID =
+  RAW_STREAM_ID && /^\d+$/.test(RAW_STREAM_ID) ? RAW_STREAM_ID : undefined;
+
+// MonadExplorer address page (always-valid fallback link target).
+export const explorerAddressUrl = (addr: string) =>
+  `https://monadexplorer.com/address/${addr}`;
+
+// Public link to the Sablier stream. Prefer an explicit override; otherwise fall
+// back to the on-chain streamer contract on MonadExplorer so the link is never
+// broken (holders can still verify the funding on-chain).
+const RAW_STREAM_URL = (import.meta.env.VITE_SABLIER_STREAM_URL as string | undefined)?.trim();
+export const sablierStreamUrl: string | undefined =
+  RAW_STREAM_URL && /^https?:\/\//.test(RAW_STREAM_URL)
+    ? RAW_STREAM_URL
+    : STREAMER_ADDRESS
+      ? explorerAddressUrl(STREAMER_ADDRESS)
+      : undefined;
+
+// ---------------------------------------------------------------------------
 // Losers Locker (LosersTokenTimeLock)
 // ---------------------------------------------------------------------------
 

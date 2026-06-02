@@ -109,6 +109,26 @@ export const erc20MetaAbi = [
   { type: "function", name: "decimals", stateMutability: "view", inputs: [], outputs: [{ type: "uint8" }] },
 ] as const;
 
+// LosersRewardStreamer forwarder (trustless Sablier -> staking top-up).
+// Optional: only used by the keeper. When unset, the keeper stays off.
+const RAW_STREAMER = process.env["STREAMER_ADDRESS"]?.trim();
+export const STREAMER_ADDRESS =
+  RAW_STREAMER && /^0x[0-9a-fA-F]{40}$/.test(RAW_STREAMER)
+    ? getAddress(RAW_STREAMER)
+    : undefined;
+
+export const streamerAbi = [
+  {
+    type: "function",
+    name: "poke",
+    stateMutability: "payable",
+    inputs: [],
+    outputs: [{ name: "forwarded", type: "uint256" }],
+  },
+  { type: "function", name: "streamId", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "minTopUp", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
+] as const;
+
 export const stakedEvent = parseAbiItem(
   "event Staked(address indexed user, uint256 grossAmount, uint256 netStaked, uint256 fee)",
 );

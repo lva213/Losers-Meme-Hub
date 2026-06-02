@@ -4,4 +4,5 @@
 - [Lock metadata auth & upload hardening](lock-metadata-auth.md) — gasless owner edits via signed message (client/server message must be byte-identical); monotonic issuedAt anti-replay; uploads image-only + size-capped + nosniff.
 - [Leaderboard indexer lag](leaderboard-indexer-lag.md) — too-few stakers = cursor behind head (detect: displayed sum < on-chain totalStaked); fixed with background catch-up loop.
 - [Tokenomics figures live in many places](tokenomics-sources.md) — supply/allocation/fee numbers are hardcoded copy across home/docs/lore/stake + the whitepaper PDF generator; edit all + regenerate PDF, and reward-funding.html is an orphaned stale doc.
+- [Sablier rewards streaming](sablier-rewards-streaming.md) — trustless reward-pool auto-funding via Sablier Flow + LosersRewardStreamer (owns staking) + non-privileged keeper; poke() is permissionless & no-op-safe; streams are sender-pausable.
 - [Frontend read hooks must pin chainId](wagmi-read-chain-pinning.md) — losers contracts are mainnet-only; wagmi reads default to chains[0]/wallet chain, so list mainnet first AND pin chainId per useReadContracts entry or disconnected visitors see all zeros.
