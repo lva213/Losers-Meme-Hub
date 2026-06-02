@@ -28,6 +28,7 @@ import {
   LOCK_DURATIONS,
   LOCK_FEE_BPS,
   erc20Abi,
+  MAINNET_CHAIN_ID,
 } from "@/lib/contracts";
 import {
   useLockerData,
@@ -685,8 +686,8 @@ function YourLocks() {
   const metaReads = useReadContracts({
     allowFailure: true,
     contracts: uniqueTokens.flatMap((t) => [
-      { address: t as `0x${string}`, abi: erc20Abi, functionName: "symbol" } as const,
-      { address: t as `0x${string}`, abi: erc20Abi, functionName: "decimals" } as const,
+      { address: t as `0x${string}`, abi: erc20Abi, chainId: MAINNET_CHAIN_ID, functionName: "symbol" } as const,
+      { address: t as `0x${string}`, abi: erc20Abi, chainId: MAINNET_CHAIN_ID, functionName: "decimals" } as const,
     ]),
     query: { enabled: uniqueTokens.length > 0 },
   });

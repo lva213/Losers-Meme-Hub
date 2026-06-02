@@ -44,10 +44,12 @@ const tunedTransport = (url: string) =>
 export const wagmiConfig = getDefaultConfig({
   appName: "$LOSERS",
   projectId,
-  chains: [monadTestnet, monadMainnet],
+  // Mainnet first so disconnected read hooks default to it (all contracts live
+  // on mainnet; defaulting to testnet made reads hit an empty address).
+  chains: [monadMainnet, monadTestnet],
   transports: {
-    [monadTestnet.id]: tunedTransport(monadTestnet.rpcUrls.default.http[0]!),
     [monadMainnet.id]: tunedTransport(monadMainnet.rpcUrls.default.http[0]!),
+    [monadTestnet.id]: tunedTransport(monadTestnet.rpcUrls.default.http[0]!),
   },
   ssr: false,
 });

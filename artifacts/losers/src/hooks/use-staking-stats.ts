@@ -6,6 +6,7 @@ import {
   TOKEN_ADDRESS,
   TOKEN_DECIMALS,
   SECONDS_PER_YEAR,
+  MAINNET_CHAIN_ID,
   stakingAbi,
   erc20Abi,
 } from "@/lib/contracts";
@@ -61,29 +62,34 @@ export function useStakingStats(): StakingStats {
   const enabled = !!stakingAddr;
   const userAddr = (address ?? ZERO_ADDR) as `0x${string}`;
 
+  // Pin every read to mainnet (where the contracts live) so a disconnected
+  // visitor or a wallet on another chain never reads an empty address.
+  const stk = { address: stakingAddr!, abi: stakingAbi, chainId: MAINNET_CHAIN_ID } as const;
+  const tok = { address: TOKEN_ADDRESS, abi: erc20Abi, chainId: MAINNET_CHAIN_ID } as const;
+
   const reads = useReadContracts({
     allowFailure: true,
     contracts: stakingAddr
       ? [
           // 0..4 — global stats
-          { address: stakingAddr, abi: stakingAbi, functionName: "totalPrincipal" },
-          { address: stakingAddr, abi: stakingAbi, functionName: "rewardRate" },
-          { address: stakingAddr, abi: stakingAbi, functionName: "periodFinish" },
-          { address: stakingAddr, abi: stakingAbi, functionName: "stakerCount" },
-          { address: stakingAddr, abi: stakingAbi, functionName: "rewardPoolBalance" },
-          // 5..8 — config
-          { address: stakingAddr, abi: stakingAbi, functionName: "stakeFee" },
-          { address: stakingAddr, abi: stakingAbi, functionName: "withdrawalFee" },
-          { address: stakingAddr, abi: stakingAbi, functionName: "teamFee" },
-          { address: stakingAddr, abi: stakingAbi, functionName: "cooldownPeriod" },
-          { address: stakingAddr, abi: stakingAbi, functionName: "maxStakePerWallet" },
+          { ...stk, functionName: "totalPrincipal" },
+          { ...stk, functionName: "rewardRate" },
+          { ...stk, functionName: "periodFinish" },
+          { ...stk, functionName: "stakerCount" },
+          { ...stk, functionName: "rewardPoolBalance" },
+          // 5..9 — config
+          { ...stk, functionName: "stakeFee" },
+          { ...stk, functionName: "withdrawalFee" },
+          { ...stk, functionName: "teamFee" },
+          { ...stk, functionName: "cooldownPeriod" },
+          { ...stk, functionName: "maxStakePerWallet" },
           // 10..15 — user-specific (token + staking)
-          { address: TOKEN_ADDRESS, abi: erc20Abi, functionName: "balanceOf", args: [userAddr] },
-          { address: TOKEN_ADDRESS, abi: erc20Abi, functionName: "allowance", args: [userAddr, stakingAddr] },
-          { address: stakingAddr, abi: stakingAbi, functionName: "balances", args: [userAddr] },
-          { address: stakingAddr, abi: stakingAbi, functionName: "cooldownBalances", args: [userAddr] },
-          { address: stakingAddr, abi: stakingAbi, functionName: "cooldownEndTime", args: [userAddr] },
-          { address: stakingAddr, abi: stakingAbi, functionName: "earned", args: [userAddr] },
+          { ...tok, functionName: "balanceOf", args: [userAddr] },
+          { ...tok, functionName: "allowance", args: [userAddr, stakingAddr] },
+          { ...stk, functionName: "balances", args: [userAddr] },
+          { ...stk, functionName: "cooldownBalances", args: [userAddr] },
+          { ...stk, functionName: "cooldownEndTime", args: [userAddr] },
+          { ...stk, functionName: "earned", args: [userAddr] },
         ]
       : [],
     query: {

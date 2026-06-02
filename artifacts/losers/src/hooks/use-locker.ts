@@ -13,6 +13,7 @@ import {
   LOCKER_ADDRESS,
   TOKEN_ADDRESS,
   TOKEN_DECIMALS,
+  MAINNET_CHAIN_ID,
   lockerAbi,
   erc20Abi,
 } from "@/lib/contracts";
@@ -20,7 +21,7 @@ import { useToast } from "@/hooks/use-toast";
 
 const ZERO_ADDR = "0x0000000000000000000000000000000000000000" as const;
 const ADDR_RE = /^0x[0-9a-fA-F]{40}$/;
-const REQUIRED_CHAIN_ID = 143; // Monad mainnet
+const REQUIRED_CHAIN_ID = MAINNET_CHAIN_ID; // Monad mainnet
 
 const toNum = (v: unknown, decimals = TOKEN_DECIMALS) =>
   typeof v === "bigint" ? Number(formatUnits(v, decimals)) : 0;
@@ -74,23 +75,29 @@ export function useLockerData() {
   const enabled = !!locker;
   const userAddr = (address ?? ZERO_ADDR) as `0x${string}`;
 
+  // Pin reads to mainnet (where the locker lives) so disconnected visitors or
+  // wallets on another chain don't read an empty address and show zeros.
+  const lck = { address: locker!, abi: lockerAbi, chainId: MAINNET_CHAIN_ID } as const;
+  const tok = { address: TOKEN_ADDRESS, abi: erc20Abi, chainId: MAINNET_CHAIN_ID } as const;
+
   const globals = useReadContracts({
     allowFailure: true,
     contracts: locker
       ? [
-          { address: locker, abi: lockerAbi, functionName: "locksCount" },
-          { address: locker, abi: lockerAbi, functionName: "activeLocks" },
-          { address: locker, abi: lockerAbi, functionName: "totalFeesCollected" },
-          { address: locker, abi: lockerAbi, functionName: "totalRewardsPaid" },
-          { address: locker, abi: lockerAbi, functionName: "rewardReserve" },
-          { address: TOKEN_ADDRESS, abi: erc20Abi, functionName: "balanceOf", args: [userAddr] },
-          { address: TOKEN_ADDRESS, abi: erc20Abi, functionName: "allowance", args: [userAddr, locker ?? ZERO_ADDR] },
+          { ...lck, functionName: "locksCount" },
+          { ...lck, functionName: "activeLocks" },
+          { ...lck, functionName: "totalFeesCollected" },
+          { ...lck, functionName: "totalRewardsPaid" },
+          { ...lck, functionName: "rewardReserve" },
+          { ...tok, functionName: "balanceOf", args: [userAddr] },
+          { ...tok, functionName: "allowance", args: [userAddr, locker ?? ZERO_ADDR] },
         ]
       : [],
     query: { enabled, refetchInterval: 15_000 },
   });
 
   const lockIdsRead = useReadContract({
+    chainId: MAINNET_CHAIN_ID,
     address: locker,
     abi: lockerAbi,
     functionName: "userLockIds",
@@ -108,8 +115,8 @@ export function useLockerData() {
     contracts:
       locker && ids.length > 0
         ? ids.flatMap((id) => [
-            { address: locker, abi: lockerAbi, functionName: "getLock", args: [id] } as const,
-            { address: locker, abi: lockerAbi, functionName: "isUnlockable", args: [id] } as const,
+            { ...lck, functionName: "getLock", args: [id] } as const,
+            { ...lck, functionName: "isUnlockable", args: [id] } as const,
           ])
         : [],
     query: { enabled: enabled && ids.length > 0, refetchInterval: 15_000 },
@@ -190,14 +197,16 @@ export function useLockTokenInfo(tokenAddress?: string): TokenInfo {
   const token = (valid ? (normalized as `0x${string}`) : ZERO_ADDR) as `0x${string}`;
   const userAddr = (address ?? ZERO_ADDR) as `0x${string}`;
 
+  const tok = { address: token, abi: erc20Abi, chainId: MAINNET_CHAIN_ID } as const;
+
   const reads = useReadContracts({
     allowFailure: true,
     contracts: valid
       ? [
-          { address: token, abi: erc20Abi, functionName: "decimals" },
-          { address: token, abi: erc20Abi, functionName: "symbol" },
-          { address: token, abi: erc20Abi, functionName: "balanceOf", args: [userAddr] },
-          { address: token, abi: erc20Abi, functionName: "allowance", args: [userAddr, LOCKER_ADDRESS ?? ZERO_ADDR] },
+          { ...tok, functionName: "decimals" },
+          { ...tok, functionName: "symbol" },
+          { ...tok, functionName: "balanceOf", args: [userAddr] },
+          { ...tok, functionName: "allowance", args: [userAddr, LOCKER_ADDRESS ?? ZERO_ADDR] },
         ]
       : [],
     query: { enabled: valid, refetchInterval: 15_000 },

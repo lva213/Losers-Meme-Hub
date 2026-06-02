@@ -12,6 +12,11 @@ export const STAKING_ADDRESS =
 export const TOKEN_DECIMALS = 18;
 export const SECONDS_PER_YEAR = 365 * 24 * 60 * 60;
 
+// Monad mainnet chain id. All contracts live here, so read hooks pin to this
+// chain — otherwise a visitor with no wallet (or a wallet on another chain)
+// reads an address that has no contract and the UI shows all zeros.
+export const MAINNET_CHAIN_ID = 143;
+
 // ---------------------------------------------------------------------------
 // Losers Locker (LosersTokenTimeLock)
 // ---------------------------------------------------------------------------

@@ -13,6 +13,7 @@ import {
   TOKEN_DECIMALS,
   stakingAbi,
   erc20Abi,
+  MAINNET_CHAIN_ID,
 } from "@/lib/contracts";
 import { useToast } from "@/hooks/use-toast";
 
@@ -27,7 +28,7 @@ const ACTION_LABEL: Record<ActionKind, { pending: string; ok: string }> = {
 };
 
 // Monad mainnet
-const REQUIRED_CHAIN_ID = 143;
+const REQUIRED_CHAIN_ID = MAINNET_CHAIN_ID;
 
 /**
  * Wraps wagmi's write + receipt hooks to expose ergonomic helpers for the
