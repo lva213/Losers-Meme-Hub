@@ -210,10 +210,14 @@ contract LosersRewardStreamer is Ownable, ReentrancyGuard {
     // ---------------------------------------------------------------------
 
     /// @notice Rescue ERC-20 tokens accidentally sent to this forwarder.
-    ///         (Reward funds normally live in the stream + staking pool, not here,
-    ///         so this only ever touches strays.)
+    /// @dev The $LOSERS reward/stream asset is explicitly NOT rescuable: any
+    ///      $LOSERS balance here (streamed or manually sent) can ONLY leave via
+    ///      poke() -> notifyRewardAmount. This preserves the core trustless
+    ///      invariant that funds flow stream -> staking pool and can never be
+    ///      diverted by the admin. Other (stray) tokens can be recovered.
     function rescueERC20(address _token, address to, uint256 amount) external onlyOwner {
         require(to != address(0), "Zero to");
+        require(_token != address(token), "Cannot rescue reward token");
         IERC20(_token).safeTransfer(to, amount);
     }
 

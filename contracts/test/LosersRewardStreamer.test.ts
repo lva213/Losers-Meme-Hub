@@ -169,14 +169,37 @@ describe("LosersRewardStreamer", () => {
       await expect(streamer.connect(outsider).execOnStaking(data)).to.be.reverted;
     });
 
-    it("lets the admin rescue stray ERC-20 tokens", async () => {
-      await token.connect(team).transfer(await streamer.getAddress(), PARSE("10"));
-      await streamer.connect(admin).setStreamId(0); // avoid auto-forward
+    it("lets the admin rescue stray (non-reward) ERC-20 tokens", async () => {
+      const Stray = await ethers.getContractFactory("MockERC20");
+      const stray = (await Stray.deploy("Stray", "STRY")) as unknown as MockERC20;
+      await stray.mint(await streamer.getAddress(), PARSE("10"));
+
       await streamer.connect(admin).rescueERC20(
-        await token.getAddress(),
+        await stray.getAddress(),
         team.address,
         PARSE("10"),
       );
+      expect(await stray.balanceOf(team.address)).to.equal(PARSE("10"));
+    });
+
+    it("forbids rescuing the reward token, so funds can't be diverted", async () => {
+      // Park reward tokens on the streamer (as a stream withdrawal or manual send would).
+      await token.connect(team).transfer(await streamer.getAddress(), PARSE("500"));
+
+      // Admin cannot pull the reward token out — it can only leave via poke().
+      await expect(
+        streamer.connect(admin).rescueERC20(
+          await token.getAddress(),
+          admin.address,
+          PARSE("500"),
+        ),
+      ).to.be.revertedWith("Cannot rescue reward token");
+
+      // The parked balance can still only flow into the staking reward pool.
+      await streamer.connect(admin).setStreamId(0); // isolate the parked balance
+      const poolBefore = await staking.rewardPoolBalance();
+      await streamer.connect(keeper).poke();
+      expect((await staking.rewardPoolBalance()) - poolBefore).to.equal(PARSE("500"));
     });
   });
 });

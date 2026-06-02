@@ -29,10 +29,20 @@ export const STREAMER_ADDRESS =
     ? (RAW_STREAMER_ADDR as `0x${string}`)
     : undefined;
 
-// Sablier stream id whose recipient is the streamer (for display/link only).
+// Sablier stream id whose recipient is the streamer (for display/link and the
+// live withdrawable read). Falls back to VITE_SABLIER_STREAM_ID when set.
 const RAW_STREAM_ID = (import.meta.env.VITE_SABLIER_STREAM_ID as string | undefined)?.trim();
 export const SABLIER_STREAM_ID =
   RAW_STREAM_ID && /^\d+$/.test(RAW_STREAM_ID) ? RAW_STREAM_ID : undefined;
+
+// Sablier Flow contract on Monad mainnet (holds the reward stream). Override via
+// VITE_SABLIER_FLOW_ADDRESS if Sablier redeploys.
+const RAW_FLOW_ADDR = (import.meta.env.VITE_SABLIER_FLOW_ADDRESS as string | undefined)?.trim();
+export const SABLIER_FLOW_ADDRESS = (
+  RAW_FLOW_ADDR && /^0x[0-9a-fA-F]{40}$/.test(RAW_FLOW_ADDR)
+    ? RAW_FLOW_ADDR
+    : "0x95004df5abe86a246664d8f5fb2683f24df768d1"
+) as `0x${string}`;
 
 // MonadExplorer address page (always-valid fallback link target).
 export const explorerAddressUrl = (addr: string) =>
@@ -177,4 +187,18 @@ export const stakingAbi = [
   { type: "function", name: "startCooldown", stateMutability: "nonpayable", inputs: [{ type: "uint256" }], outputs: [] },
   { type: "function", name: "withdraw", stateMutability: "nonpayable", inputs: [], outputs: [] },
   { type: "function", name: "getReward", stateMutability: "nonpayable", inputs: [], outputs: [] },
+] as const;
+
+// LosersRewardStreamer forwarder reads (live config the page surfaces).
+export const streamerAbi = [
+  { type: "function", name: "streamId", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "minTopUp", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
+] as const;
+
+// Minimal Sablier Flow read surface for showing live stream status/rate.
+export const sablierFlowAbi = [
+  { type: "function", name: "withdrawableAmountOf", stateMutability: "view", inputs: [{ type: "uint256" }], outputs: [{ type: "uint128" }] },
+  // Per-second streaming rate (18-decimal fixed point in Sablier Flow).
+  { type: "function", name: "getRatePerSecond", stateMutability: "view", inputs: [{ type: "uint256" }], outputs: [{ type: "uint128" }] },
+  { type: "function", name: "isPaused", stateMutability: "view", inputs: [{ type: "uint256" }], outputs: [{ type: "bool" }] },
 ] as const;

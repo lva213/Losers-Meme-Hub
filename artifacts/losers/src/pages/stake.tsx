@@ -11,6 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useStakingStats } from "@/hooks/use-staking-stats";
 import { useStakingActions } from "@/hooks/use-staking-actions";
 import { TOKEN_DECIMALS, STREAMER_ADDRESS, sablierStreamUrl } from "@/lib/contracts";
+import { useStreamStatus } from "@/hooks/use-stream-status";
 import {
   Lock,
   TrendingUp,
@@ -819,33 +820,69 @@ function RewardPoolStrip({ stats }: { stats: ReturnType<typeof useStakingStats> 
           />
         </div>
 
-        {STREAMER_ADDRESS && (
-          <div className="mt-4 pt-4 border-t border-border/60 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest text-secondary">
-                <CircleDot className="w-2.5 h-2.5 animate-pulse" />
-                Auto-funded
-              </span>
-              <span className="text-xs text-muted-foreground">
-                Rewards are topped up trustlessly from a public{" "}
-                <span className="text-foreground font-semibold">Sablier</span> stream — anyone can trigger it, no team wallet required.
-              </span>
-            </div>
-            {sablierStreamUrl && (
-              <a
-                href={sablierStreamUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="shrink-0 inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-widest text-primary hover:underline"
-              >
-                View stream
-                <ExternalLink className="w-3 h-3" />
-              </a>
-            )}
-          </div>
-        )}
+        {STREAMER_ADDRESS && <SablierStreamRow />}
       </CardContent>
     </Card>
+  );
+}
+
+// Live "auto-funded via Sablier" surfacing. Reads the configured stream's
+// status/rate on-chain and renders it; degrades gracefully (static copy only)
+// when the stream id isn't set yet or the reads haven't resolved.
+function SablierStreamRow() {
+  const stream = useStreamStatus();
+
+  const perDay = stream.ratePerSec * 86400;
+  const statusLabel = !stream.hasStream
+    ? "Stream not set yet"
+    : stream.paused
+      ? "Stream paused by sender"
+      : stream.ratePerSec > 0
+        ? `Streaming ${fmt(perDay, perDay < 1 ? 4 : 2)} /day`
+        : "Stream active";
+
+  return (
+    <div className="mt-4 pt-4 border-t border-border/60 flex flex-col sm:flex-row sm:items-start gap-3">
+      <div className="flex items-start gap-2 min-w-0 flex-1">
+        <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest text-secondary shrink-0 mt-0.5">
+          <CircleDot className={`w-2.5 h-2.5 ${stream.paused ? "" : "animate-pulse"}`} />
+          Auto-funded
+        </span>
+        <div className="min-w-0">
+          <p className="text-xs text-muted-foreground">
+            Rewards are topped up trustlessly from a public{" "}
+            <span className="text-foreground font-semibold">Sablier</span> stream — anyone can trigger it, no team wallet required.
+          </p>
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px]">
+            <span className={stream.paused ? "text-destructive" : "text-foreground"}>
+              {statusLabel}
+            </span>
+            {stream.hasStream && (
+              <span className="text-muted-foreground">
+                Queued:{" "}
+                <span className="text-foreground tabular-nums">
+                  {fmt(stream.withdrawable, stream.withdrawable < 1 ? 4 : 0)} $LOSERS
+                </span>
+              </span>
+            )}
+            {stream.streamId && (
+              <span className="text-muted-foreground">Stream #{stream.streamId}</span>
+            )}
+          </div>
+        </div>
+      </div>
+      {sablierStreamUrl && (
+        <a
+          href={sablierStreamUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="shrink-0 inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-widest text-primary hover:underline"
+        >
+          View stream
+          <ExternalLink className="w-3 h-3" />
+        </a>
+      )}
+    </div>
   );
 }
 
