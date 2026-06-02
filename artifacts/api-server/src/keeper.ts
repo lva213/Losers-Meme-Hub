@@ -125,6 +125,24 @@ const PERIOD_LAPSE_WARNING_MS = parseFlooredMs(
 // keeper's own cadence.
 const HEALTH_CHECK_INTERVAL_MS = Math.max(60_000, Math.min(KEEPER_INTERVAL_MS, 60 * 60 * 1000));
 
+// How long the keeper can stay in an alerting state (warning/stalled) before the
+// chat webhook gets a reminder ping. The initial alert fires on the transition;
+// this re-sends a reminder on this cadence while the incident is unresolved so a
+// hours-long stall doesn't get scrolled past and forgotten. Reminders can only
+// land on a health-check tick, so the effective floor is HEALTH_CHECK_INTERVAL_MS.
+// Defaulted to 3h and floored at 60s; a malformed value falls back to the default.
+const DEFAULT_REALERT_INTERVAL_MS = 3 * 60 * 60 * 1000;
+const REALERT_INTERVAL_MS = (() => {
+  const raw = process.env["KEEPER_REALERT_INTERVAL_MS"];
+  if (!raw) return DEFAULT_REALERT_INTERVAL_MS;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < 60_000) {
+    logger.warn({ raw }, `KEEPER_REALERT_INTERVAL_MS invalid (need >= 60000ms) — using default ${DEFAULT_REALERT_INTERVAL_MS}ms.`);
+    return DEFAULT_REALERT_INTERVAL_MS;
+  }
+  return Math.floor(n);
+})();
+
 // Optional chat webhook (Slack/Discord incoming webhook URL) for keeper alerts.
 // When unset, alerting stays log-only (the team's primary signal is still the
 // error-level logs). Validated to an http(s) URL so a typo fails loudly at boot
@@ -177,6 +195,12 @@ let lastErrorAt: number | null = null;
 // we notify on state transitions (ok -> warning/stalled and back) rather than on
 // every health-check tick.
 let lastNotifiedStatus: KeeperStatus | null = null;
+// When the keeper first entered its current (continuous) unhealthy run, and when
+// we last pinged the webhook about it. These drive the periodic re-alert: while
+// the keeper stays unhealthy, a reminder is re-sent every REALERT_INTERVAL_MS and
+// reports total time unhealthy. Both reset to null on recovery.
+let unhealthySince: number | null = null;
+let lastAlertSentAt: number | null = null;
 
 type KeeperStatus = "ok" | "warning" | "stalled" | "disabled";
 
@@ -422,27 +446,74 @@ async function postWebhook(message: string): Promise<void> {
   }
 }
 
-// Notify the chat webhook only when the keeper's alerting status changes, so the
-// channel sees a message on each transition (ok -> warning/stalled and recovery)
-// rather than a repeat every health-check interval. No-op when no webhook is set.
+// Human-readable elapsed duration (e.g. "2h 5m", "45s") for re-alert messages.
+function formatDuration(ms: number): string {
+  const totalSec = Math.max(0, Math.round(ms / 1000));
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  const parts: string[] = [];
+  if (h > 0) parts.push(`${h}h`);
+  if (m > 0) parts.push(`${m}m`);
+  if (s > 0 || parts.length === 0) parts.push(`${s}s`);
+  return parts.join(" ");
+}
+
+// Notify the chat webhook about the keeper's alerting status. Two behaviours:
+//   1. Transitions — a message on each change (ok -> warning/stalled and recovery)
+//      rather than a repeat every health-check interval.
+//   2. Re-alerts — while the keeper stays unhealthy, a reminder is re-sent every
+//      REALERT_INTERVAL_MS (reporting total time unhealthy) so a long-running
+//      incident stays visible instead of being scrolled past after one message.
+// No-op when no webhook is set.
 async function notifyOnStatusChange(health: KeeperHealth): Promise<void> {
   if (!ALERT_WEBHOOK_URL) return;
   const status = health.status;
-  // Only track transitions between healthy and the two alerting states. We don't
-  // notify for "disabled" (keeper intentionally off) — just remember it so a later
-  // transition into an alerting state is still treated as a change.
-  if (status === lastNotifiedStatus) return;
+  const now = Date.now();
+  const isAlerting = status === "stalled" || status === "warning";
+
+  // Same status as last notified: no transition. While still in an alerting state,
+  // re-send a reminder once the re-alert interval has elapsed since the last ping.
+  if (status === lastNotifiedStatus) {
+    if (
+      isAlerting &&
+      unhealthySince !== null &&
+      lastAlertSentAt !== null &&
+      now - lastAlertSentAt >= REALERT_INTERVAL_MS
+    ) {
+      lastAlertSentAt = now;
+      const forStr = formatDuration(now - unhealthySince);
+      const prefix =
+        status === "stalled"
+          ? `🚨 $LOSERS reward-funding keeper STILL STALLED (unhealthy for ${forStr})`
+          : `⚠️ $LOSERS reward-funding keeper STILL in warning (unhealthy for ${forStr})`;
+      await postWebhook(`${prefix} — ${health.alerts.join("; ")}`);
+    }
+    return;
+  }
+
   const previous = lastNotifiedStatus;
   lastNotifiedStatus = status;
 
-  if (status === "stalled") {
-    await postWebhook(`🚨 $LOSERS reward-funding keeper STALLED — ${health.alerts.join("; ")}`);
-  } else if (status === "warning") {
-    await postWebhook(`⚠️ $LOSERS reward-funding keeper warning — ${health.alerts.join("; ")}`);
+  if (status === "stalled" || status === "warning") {
+    // Entering (or moving between) an alerting state. Anchor the unhealthy run at
+    // the first entry from a healthy state so re-alerts report total duration even
+    // if the keeper escalates warning -> stalled mid-incident.
+    if (previous !== "stalled" && previous !== "warning") {
+      unhealthySince = now;
+    }
+    lastAlertSentAt = now;
+    if (status === "stalled") {
+      await postWebhook(`🚨 $LOSERS reward-funding keeper STALLED — ${health.alerts.join("; ")}`);
+    } else {
+      await postWebhook(`⚠️ $LOSERS reward-funding keeper warning — ${health.alerts.join("; ")}`);
+    }
   } else if (
     (status === "ok" || status === "disabled") &&
     (previous === "stalled" || previous === "warning")
   ) {
+    unhealthySince = null;
+    lastAlertSentAt = null;
     await postWebhook(`✅ $LOSERS reward-funding keeper recovered — status is now ${status}.`);
   }
 }
