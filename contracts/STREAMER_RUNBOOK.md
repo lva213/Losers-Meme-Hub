@@ -225,8 +225,10 @@ streamed amount and the locker streamer holds 0 $LOSERS.
 
 | Item | Value |
 | --- | --- |
-| Locker streamer address | _not deployed yet_ |
-| Deploy tx | _—_ |
+| Locker streamer address | `0x46700E2FD855957A30eDb79AC99736EEE4a6308A` |
+| Deploy tx | `0xbc95c88201a37f03b0fd9e145d7f9e9afd540fbf455d8d9a7d8b495eadf996c6` |
 | Locker (owned target) | `0x44B59e2010d5a8ba435Fac21996dDF014a554Fb7` |
-| Stream id | _—_ |
-| Locker-ownership transfer tx | _—_ |
+| Stream id | _not set yet — create the Sablier stream, then `set-locker-stream-id:mainnet`_ |
+| Locker-ownership transfer tx | _not transferred yet — `transfer-locker-ownership:mainnet`_ |
+| Min top-up | `100` $LOSERS |
+| Admin/owner | `0xE9366730Ea892D15034d0791fc8B041f8dA6eDA1` (deployer) |
