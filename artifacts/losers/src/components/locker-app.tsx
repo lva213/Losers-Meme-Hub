@@ -85,18 +85,34 @@ function parseAmountWei(amount: string, decimals: number): bigint | null {
 function CreateLockForm({ onConfirmed }: { onConfirmed: () => void }) {
   const { isConnected } = useAccount();
   const [tokenAddress, setTokenAddress] = useState("");
+  // The token info/price is only pulled once the user confirms the address they
+  // typed (via the Confirm button or Enter), not live on every keystroke.
+  const [confirmedAddress, setConfirmedAddress] = useState("");
   const [amount, setAmount] = useState("");
   const [durationDays, setDurationDays] = useState<number>(LOCK_DURATIONS[1].days);
 
-  const tokenInfo = useLockTokenInfo(tokenAddress);
-  const tokenPrice = useTokenPrice(tokenAddress);
+  const tokenInfo = useLockTokenInfo(confirmedAddress);
+  const tokenPrice = useTokenPrice(confirmedAddress);
   const losersPrice = useTokenPrice(TOKEN_ADDRESS);
   const { global } = useLockerData();
   const actions = useLockerActions(onConfirmed);
 
   const normalized = tokenAddress.trim();
-  const validAddr = ADDR_RE.test(normalized);
-  const isLosersToken = validAddr && normalized.toLowerCase() === LOSERS_LOWER;
+  const validInput = ADDR_RE.test(normalized);
+  const validAddr = ADDR_RE.test(confirmedAddress);
+  const isConfirmed = validAddr && normalized.toLowerCase() === confirmedAddress.toLowerCase();
+  const isLosersToken = validAddr && confirmedAddress.toLowerCase() === LOSERS_LOWER;
+
+  const confirmAddress = () => {
+    if (validInput) setConfirmedAddress(normalized);
+  };
+  const onAddressChange = (value: string) => {
+    setTokenAddress(value);
+    // Editing the address invalidates a prior confirmation; require re-confirm.
+    if (confirmedAddress && value.trim().toLowerCase() !== confirmedAddress.toLowerCase()) {
+      setConfirmedAddress("");
+    }
+  };
 
   const tier = LOCK_DURATIONS.find((d) => d.days === durationDays) ?? LOCK_DURATIONS[1];
 
@@ -150,7 +166,7 @@ function CreateLockForm({ onConfirmed }: { onConfirmed: () => void }) {
       : "createLock";
 
   const blockedReason = (() => {
-    if (!validAddr) return "Enter a valid token address";
+    if (!validAddr) return validInput ? "Confirm the token address" : "Enter a valid token address";
     if (tokenInfo.isLoading || tokenPrice.isLoading || losersPrice.isLoading) return null;
     if (tokenPrice.unpriceable) return "unpriceable";
     if (!pricesReady) return "Fetching price…";
@@ -165,7 +181,7 @@ function CreateLockForm({ onConfirmed }: { onConfirmed: () => void }) {
 
   const onPrimary = () => {
     if (!amountWei || !feeWei) return;
-    const token = normalized as `0x${string}`;
+    const token = confirmedAddress as `0x${string}`;
     if (step === "approveToken") {
       void actions.approveToken(token, amountWei);
     } else if (step === "approveLosers") {
@@ -201,17 +217,24 @@ function CreateLockForm({ onConfirmed }: { onConfirmed: () => void }) {
       <div className="flex gap-2 mb-1">
         <input
           value={tokenAddress}
-          onChange={(e) => setTokenAddress(e.target.value)}
+          onChange={(e) => onAddressChange(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && validInput && !isConfirmed) {
+              e.preventDefault();
+              confirmAddress();
+            }
+          }}
           placeholder="0x… token contract address"
           spellCheck={false}
           className="flex-1 bg-background border border-border rounded-lg px-3 py-2.5 text-sm font-mono text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:border-primary/50"
         />
         <button
           type="button"
-          onClick={() => setTokenAddress(TOKEN_ADDRESS)}
-          className="shrink-0 text-xs font-semibold px-3 rounded-lg border border-border hover:border-primary/40 text-muted-foreground hover:text-foreground transition-colors"
+          onClick={confirmAddress}
+          disabled={!validInput || isConfirmed}
+          className="shrink-0 text-xs font-semibold px-3 rounded-lg border border-border hover:border-primary/40 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-border disabled:hover:text-muted-foreground"
         >
-          Use $LOSERS
+          {isConfirmed ? "Confirmed" : "Confirm"}
         </button>
       </div>
       {validAddr && (tokenInfo.symbol || tokenPrice.symbol) && !tokenPrice.unpriceable && (
