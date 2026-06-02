@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { classifyKeeperHealth, type KeeperHealthInputs } from "./keeper";
+import {
+  classifyKeeperHealth,
+  parseFlooredMs,
+  parseFlooredInt,
+  parseNonNegativeBigInt,
+  type KeeperHealthInputs,
+} from "./keeper";
 
 // Fixed reference clock so every case is deterministic.
 const NOW = 1_750_000_000_000;
@@ -145,5 +151,128 @@ describe("classifyKeeperHealth", () => {
     expect(result.status).toBe("stalled");
     // Both the stall alert and the lapse alert are surfaced.
     expect(result.alerts).toHaveLength(2);
+  });
+});
+
+// --- Env-var parsers ---------------------------------------------------------
+// These guard the keeper's config: a regression in the clamping logic could
+// silently disable stall detection or send malformed pokes, so each parser is
+// exercised across valid / missing / below-floor / malformed inputs.
+
+describe("parseFlooredMs", () => {
+  const FLOOR = 60_000;
+  const DEFAULT = 6 * 60 * 60 * 1000;
+  const NAME = "KEEPER_INTERVAL_MS";
+
+  it("accepts a valid value at or above the floor", () => {
+    expect(parseFlooredMs("120000", FLOOR, DEFAULT, NAME)).toBe(120_000);
+  });
+
+  it("accepts a value exactly at the floor", () => {
+    expect(parseFlooredMs("60000", FLOOR, DEFAULT, NAME)).toBe(FLOOR);
+  });
+
+  it("floors a fractional value down to an integer", () => {
+    expect(parseFlooredMs("90000.9", FLOOR, DEFAULT, NAME)).toBe(90_000);
+  });
+
+  it("uses the default when missing (undefined)", () => {
+    expect(parseFlooredMs(undefined, FLOOR, DEFAULT, NAME)).toBe(DEFAULT);
+  });
+
+  it("uses the default when empty", () => {
+    expect(parseFlooredMs("", FLOOR, DEFAULT, NAME)).toBe(DEFAULT);
+  });
+
+  it("clamps a below-floor value to the default", () => {
+    expect(parseFlooredMs("1000", FLOOR, DEFAULT, NAME)).toBe(DEFAULT);
+  });
+
+  it("clamps a negative value to the default", () => {
+    expect(parseFlooredMs("-120000", FLOOR, DEFAULT, NAME)).toBe(DEFAULT);
+  });
+
+  it("uses the default for a non-numeric value", () => {
+    expect(parseFlooredMs("soon", FLOOR, DEFAULT, NAME)).toBe(DEFAULT);
+  });
+
+  it("uses the default for a non-finite value", () => {
+    expect(parseFlooredMs("Infinity", FLOOR, DEFAULT, NAME)).toBe(DEFAULT);
+    expect(parseFlooredMs("NaN", FLOOR, DEFAULT, NAME)).toBe(DEFAULT);
+  });
+});
+
+describe("parseFlooredInt", () => {
+  const FLOOR = 2;
+  const DEFAULT = 3;
+  const NAME = "KEEPER_STALE_MULTIPLIER";
+
+  it("accepts a valid value above the floor", () => {
+    expect(parseFlooredInt("5", FLOOR, DEFAULT, NAME)).toBe(5);
+  });
+
+  it("accepts a value exactly at the floor", () => {
+    expect(parseFlooredInt("2", FLOOR, DEFAULT, NAME)).toBe(FLOOR);
+  });
+
+  it("floors a fractional value down to an integer", () => {
+    expect(parseFlooredInt("4.8", FLOOR, DEFAULT, NAME)).toBe(4);
+  });
+
+  it("uses the default when missing (undefined)", () => {
+    expect(parseFlooredInt(undefined, FLOOR, DEFAULT, NAME)).toBe(DEFAULT);
+  });
+
+  it("uses the default when empty", () => {
+    expect(parseFlooredInt("", FLOOR, DEFAULT, NAME)).toBe(DEFAULT);
+  });
+
+  it("clamps a below-floor value to the default", () => {
+    expect(parseFlooredInt("1", FLOOR, DEFAULT, NAME)).toBe(DEFAULT);
+  });
+
+  it("clamps a negative value to the default", () => {
+    expect(parseFlooredInt("-5", FLOOR, DEFAULT, NAME)).toBe(DEFAULT);
+  });
+
+  it("uses the default for a non-numeric value", () => {
+    expect(parseFlooredInt("many", FLOOR, DEFAULT, NAME)).toBe(DEFAULT);
+  });
+});
+
+describe("parseNonNegativeBigInt", () => {
+  const NAME = "KEEPER_POKE_VALUE_WEI";
+
+  it("accepts a valid non-negative integer", () => {
+    expect(parseNonNegativeBigInt("1000000000000000000", NAME)).toBe(10n ** 18n);
+  });
+
+  it("accepts zero", () => {
+    expect(parseNonNegativeBigInt("0", NAME)).toBe(0n);
+  });
+
+  it("trims surrounding whitespace", () => {
+    expect(parseNonNegativeBigInt("  42  ", NAME)).toBe(42n);
+  });
+
+  it("defaults to 0n when missing (undefined)", () => {
+    expect(parseNonNegativeBigInt(undefined, NAME)).toBe(0n);
+  });
+
+  it("defaults to 0n when empty or whitespace-only", () => {
+    expect(parseNonNegativeBigInt("", NAME)).toBe(0n);
+    expect(parseNonNegativeBigInt("   ", NAME)).toBe(0n);
+  });
+
+  it("defaults to 0n for a negative value", () => {
+    expect(parseNonNegativeBigInt("-1", NAME)).toBe(0n);
+  });
+
+  it("defaults to 0n for a fractional / non-integer value", () => {
+    expect(parseNonNegativeBigInt("1.5", NAME)).toBe(0n);
+  });
+
+  it("defaults to 0n for a non-numeric value", () => {
+    expect(parseNonNegativeBigInt("lots", NAME)).toBe(0n);
   });
 });

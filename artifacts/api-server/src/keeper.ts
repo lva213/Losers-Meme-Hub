@@ -27,49 +27,98 @@ import {
 
 const RPC_URL = process.env["MONAD_RPC_URL"] ?? "https://rpc.monad.xyz";
 
+// --- Env-var parsers (pure, unit-testable) -----------------------------------
+// These are extracted as small pure helpers so the parse/clamp/default rules can
+// be exercised deterministically without touching process.env. Each one logs a
+// warning and falls back to the default on a missing/malformed/below-floor value
+// rather than crashing the server at boot.
+
+/**
+ * Parse a millisecond duration env var that is floored at `floorMs` and falls
+ * back to `defaultMs` when missing, non-finite, or below the floor.
+ */
+export function parseFlooredMs(
+  raw: string | undefined,
+  floorMs: number,
+  defaultMs: number,
+  name: string,
+): number {
+  if (!raw) return defaultMs;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < floorMs) {
+    logger.warn({ raw }, `${name} invalid (need >= ${floorMs}ms) — using default ${defaultMs}ms.`);
+    return defaultMs;
+  }
+  return Math.floor(n);
+}
+
+/**
+ * Parse an integer env var that is floored at `floor` and falls back to
+ * `defaultVal` when missing, non-finite, or below the floor.
+ */
+export function parseFlooredInt(
+  raw: string | undefined,
+  floor: number,
+  defaultVal: number,
+  name: string,
+): number {
+  if (!raw) return defaultVal;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < floor) {
+    logger.warn({ raw }, `${name} invalid (need >= ${floor}) — using default ${defaultVal}.`);
+    return defaultVal;
+  }
+  return Math.floor(n);
+}
+
+/**
+ * Parse a non-negative integer (wei) env var. Falls back to 0n when missing,
+ * negative, or not a valid integer.
+ */
+export function parseNonNegativeBigInt(raw: string | undefined, name: string): bigint {
+  const trimmed = raw?.trim();
+  if (!trimmed) return 0n;
+  try {
+    const v = BigInt(trimmed);
+    if (v < 0n) throw new Error("negative");
+    return v;
+  } catch {
+    logger.warn({ raw: trimmed }, `${name} invalid (need a non-negative integer) — using 0.`);
+    return 0n;
+  }
+}
+
 // Poll cadence. Floored at 60s and defaulted to 6h; a malformed value falls
 // back to the default rather than crashing the server at boot.
 const DEFAULT_INTERVAL_MS = 6 * 60 * 60 * 1000;
-const KEEPER_INTERVAL_MS = (() => {
-  const raw = process.env["KEEPER_INTERVAL_MS"];
-  if (!raw) return DEFAULT_INTERVAL_MS;
-  const n = Number(raw);
-  if (!Number.isFinite(n) || n < 60_000) {
-    logger.warn({ raw }, `KEEPER_INTERVAL_MS invalid (need >= 60000ms) — using default ${DEFAULT_INTERVAL_MS}ms.`);
-    return DEFAULT_INTERVAL_MS;
-  }
-  return Math.floor(n);
-})();
+const KEEPER_INTERVAL_MS = parseFlooredMs(
+  process.env["KEEPER_INTERVAL_MS"],
+  60_000,
+  DEFAULT_INTERVAL_MS,
+  "KEEPER_INTERVAL_MS",
+);
 
 // How many missed cycles before the keeper is considered stalled. A cycle that
 // merely finds nothing to forward still counts as healthy, so this trips only
 // when the loop itself stops completing (crash, hung RPC, out-of-gas, etc.).
 // Defaulted to 3 and floored at 2 so a single slow/late cycle never alerts.
-const STALE_MULTIPLIER = (() => {
-  const raw = process.env["KEEPER_STALE_MULTIPLIER"];
-  if (!raw) return 3;
-  const n = Number(raw);
-  if (!Number.isFinite(n) || n < 2) {
-    logger.warn({ raw }, "KEEPER_STALE_MULTIPLIER invalid (need >= 2) — using default 3.");
-    return 3;
-  }
-  return Math.floor(n);
-})();
+const STALE_MULTIPLIER = parseFlooredInt(
+  process.env["KEEPER_STALE_MULTIPLIER"],
+  2,
+  3,
+  "KEEPER_STALE_MULTIPLIER",
+);
 
 // Warn when the staking reward period is within this window of lapsing while the
 // stream still has funds ready to forward — that combination means holders are
 // about to stop being funded even though money is sitting available. Default 24h.
 const DEFAULT_LAPSE_WARNING_MS = 24 * 60 * 60 * 1000;
-const PERIOD_LAPSE_WARNING_MS = (() => {
-  const raw = process.env["KEEPER_PERIOD_LAPSE_WARNING_MS"];
-  if (!raw) return DEFAULT_LAPSE_WARNING_MS;
-  const n = Number(raw);
-  if (!Number.isFinite(n) || n < 60_000) {
-    logger.warn({ raw }, `KEEPER_PERIOD_LAPSE_WARNING_MS invalid (need >= 60000ms) — using default ${DEFAULT_LAPSE_WARNING_MS}ms.`);
-    return DEFAULT_LAPSE_WARNING_MS;
-  }
-  return Math.floor(n);
-})();
+const PERIOD_LAPSE_WARNING_MS = parseFlooredMs(
+  process.env["KEEPER_PERIOD_LAPSE_WARNING_MS"],
+  60_000,
+  DEFAULT_LAPSE_WARNING_MS,
+  "KEEPER_PERIOD_LAPSE_WARNING_MS",
+);
 
 // Cadence of the health check / alert loop. Frequent enough to surface a stall
 // promptly, but never more often than once a minute, and never slower than the
@@ -96,18 +145,10 @@ const ALERT_WEBHOOK_URL = (() => {
 // Optional native value (MON) to send with each poke to cover the Sablier
 // withdraw fee, in wei. Default 0 — set if the stream's minimum fee is non-zero.
 // A malformed value falls back to 0 rather than crashing the server at boot.
-const KEEPER_POKE_VALUE_WEI = (() => {
-  const raw = process.env["KEEPER_POKE_VALUE_WEI"]?.trim();
-  if (!raw) return 0n;
-  try {
-    const v = BigInt(raw);
-    if (v < 0n) throw new Error("negative");
-    return v;
-  } catch {
-    logger.warn({ raw }, "KEEPER_POKE_VALUE_WEI invalid (need a non-negative integer) — using 0.");
-    return 0n;
-  }
-})();
+const KEEPER_POKE_VALUE_WEI = parseNonNegativeBigInt(
+  process.env["KEEPER_POKE_VALUE_WEI"],
+  "KEEPER_POKE_VALUE_WEI",
+);
 
 function resolveKey(): Hex | null {
   const raw = process.env["STREAMER_KEEPER_PRIVATE_KEY"]?.trim();
