@@ -2,11 +2,12 @@ import React from "react";
 import { Link } from "wouter";
 import {
   BookOpen, FileText, Code2, Shield, Coins, Clock, Lock, Download,
-  ExternalLink, Github, ScrollText, Layers, AlertTriangle, Boxes, Trophy,
+  ExternalLink, Github, ScrollText, Layers, AlertTriangle, Boxes, Trophy, Waves,
 } from "lucide-react";
 import { SiteNav } from "@/components/site-nav";
 import { SiteFooter } from "@/components/site-footer";
 import { Card, CardContent } from "@/components/ui/card";
+import { STREAMER_ADDRESS, sablierStreamUrl } from "@/lib/contracts";
 
 const TOKEN_ADDRESS    = "0x68f80416af610aa46d92b31f71B61671548a7777";
 const STAKING_ADDRESS  = "0x47b0Eaa85f13a985098260907dbe4688218d9d2B";
@@ -18,6 +19,7 @@ const sections = [
   { id: "overview",   label: "Overview",          icon: BookOpen },
   { id: "token",      label: "Token",             icon: Coins },
   { id: "staking",    label: "Staking Protocol",  icon: Lock },
+  { id: "funding",    label: "Reward Funding",    icon: Waves },
   { id: "locker",     label: "Locker Protocol",   icon: Boxes },
   { id: "fees",       label: "Fees & Cooldown",   icon: Clock },
   { id: "leaderboard", label: "Leaderboard & Directory", icon: Trophy },
@@ -111,9 +113,11 @@ export default function Docs() {
               $LOSERS reward reserve, returning 100% of locked tokens at unlock. That is the entire product.
             </P>
             <Callout>
-              The token contract is immutable. The staking contract is owned by a single EOA whose powers are limited
-              to setting fees (≤10%), the team wallet, the cooldown period, and the per-wallet cap. It cannot mint
-              tokens, drain principal, or pause user withdrawals.
+              The token contract is immutable. The staking contract is now owned by the <b>LosersRewardStreamer</b>{" "}
+              forwarder so rewards can be auto-funded trustlessly (see <a href="#funding" className="text-primary hover:underline">Reward Funding</a>).
+              The team's admin powers are unchanged and still bounded — through the forwarder it can only set fees
+              (≤10%), the team wallet, the cooldown period, and the per-wallet cap. It cannot mint tokens, drain
+              principal, or pause user withdrawals.
             </Callout>
           </Section>
 
@@ -175,6 +179,64 @@ export default function Docs() {
               is called, the amount is pro-rated over the remaining period and the period is extended to the
               configured duration (default: 7 days). Each user accrues a per-share index and can claim at any time.
             </P>
+          </Section>
+
+          {/* REWARD FUNDING */}
+          <Section id="funding" title="Reward Funding (Auto-funded via Sablier)" icon={Waves}>
+            <P>
+              The staking reward pool used to be topped up by hand — the team had to call{" "}
+              <Mono>notifyRewardAmount</Mono> whenever rewards needed refilling. That meant holders depended on
+              someone being awake to keep rewards flowing. That dependency is now gone.
+            </P>
+            <P>
+              The staking contract is owned by a small, <b>permissionless forwarder</b> called{" "}
+              <Mono>LosersRewardStreamer</Mono>. A public <b>Sablier Flow</b> stream releases $LOSERS to that
+              forwarder continuously over time. Anyone — you, a bot, a stranger — can call the forwarder's{" "}
+              <Mono>poke()</Mono> function. <Mono>poke()</Mono> pulls whatever $LOSERS the stream has released so far
+              and pushes it straight into the staking reward pool via <Mono>notifyRewardAmount</Mono>. No team wallet
+              is required, and there's nothing to trust about who triggers it.
+            </P>
+
+            <H3>How the funding loop works</H3>
+            <ol className="list-decimal pl-5 space-y-2 text-sm text-muted-foreground leading-relaxed">
+              <li>A Sablier Flow stream steadily releases $LOSERS to the streamer contract over time.</li>
+              <li>Anyone calls <Mono>poke()</Mono> on the streamer (it's permissionless and safe to call at any time — if nothing has streamed yet, it simply does nothing).</li>
+              <li><Mono>poke()</Mono> withdraws the queued $LOSERS from the stream and forwards it into the staking reward pool, which restarts the linear reward period.</li>
+              <li>Stakers' rewards keep accruing without anyone on the team lifting a finger.</li>
+            </ol>
+
+            <H3>What "trustless" means here</H3>
+            <ul className="space-y-2 text-sm text-muted-foreground leading-relaxed">
+              <li>• The reward token can <b>only</b> leave the streamer one way: <Mono>poke()</Mono> → staking reward pool. There is no function that lets anyone divert it elsewhere.</li>
+              <li>• The streamer's emergency token-rescue function explicitly <b>rejects</b> the $LOSERS reward token, so it can't be used as a backdoor.</li>
+              <li>• Any optional automation key (a keeper that pokes on a schedule) has <b>no</b> special powers beyond calling the same public <Mono>poke()</Mono> everyone else can call.</li>
+            </ul>
+
+            <Callout tone="warning">
+              <b>Important — "auto-funded" is not "guaranteed forever."</b> The reward stream uses{" "}
+              <b>Sablier Flow</b>, which is <b>sender-pausable</b>. Whoever created and funds the stream (the sender)
+              can <b>pause it, slow it, or stop topping it up</b> at any time. This is different from Sablier{" "}
+              <i>Lockup</i> streams, which are irrevocable. So while no one needs to be trusted to <i>deliver</i>{" "}
+              rewards that are already streaming, the ongoing supply of new rewards depends on the stream sender
+              continuing to fund it. If the stream is paused, the live status on the staking page will show
+              "Stream paused by sender."
+            </Callout>
+
+            {(sablierStreamUrl || STREAMER_ADDRESS) && (
+              <P>
+                You can verify all of this on-chain:{" "}
+                {sablierStreamUrl && (
+                  <>
+                    <a href={sablierStreamUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline inline-flex items-center gap-1">
+                      view the live stream / streamer <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </>
+                )}
+                {sablierStreamUrl && STREAMER_ADDRESS && ". "}
+                The live stream status, release rate, and queued amount are also shown on the{" "}
+                <Link href="/stake" className="text-primary hover:underline">staking page</Link>.
+              </P>
+            )}
           </Section>
 
           {/* LOCKER */}
@@ -277,8 +339,11 @@ export default function Docs() {
               <li>• Contract is verified on Sourcify.</li>
             </ul>
             <Callout>
-              The contract is owned by a single externally-owned account, not a multisig. This is disclosed up front.
-              A future migration to a multisig is on the table and would not require redeploying the staking contract.
+              The staking contract is owned by the <b>LosersRewardStreamer</b> forwarder, which is itself controlled by
+              a single externally-owned account (not a multisig). All admin powers still trace back to that one EOA, and
+              this is disclosed up front. The forwarder is reversible — ownership of staking can be handed back to a
+              normal wallet at any time — and a future migration to a multisig is on the table without redeploying the
+              staking contract.
             </Callout>
           </Section>
 
@@ -287,6 +352,9 @@ export default function Docs() {
             <AddressRow label="$LOSERS token"               address={TOKEN_ADDRESS} />
             <AddressRow label="LosersStaking"               address={STAKING_ADDRESS} />
             <AddressRow label="LosersTokenTimeLock (Locker)" address={LOCKER_ADDRESS} />
+            {STREAMER_ADDRESS && (
+              <AddressRow label="LosersRewardStreamer (reward auto-funder)" address={STREAMER_ADDRESS} />
+            )}
             <AddressRow label="Team wallet"                 address={TEAM_WALLET} />
             <P className="mt-6">
               All addresses are on Monad mainnet. Verify them on the explorer before approving any transaction. If a
@@ -326,6 +394,7 @@ export default function Docs() {
               <li>• Monad is a young L1. Network instability, reorgs, or RPC outages may affect transactions.</li>
               <li>• Liquidity is shallow. Slippage on large trades will be material.</li>
               <li>• Single-EOA admin: fees, cooldown, team wallet, and per-wallet cap can be changed within their bounds.</li>
+              <li>• Reward funding: rewards are auto-funded from a <b>Sablier Flow</b> stream, which is <b>sender-pausable</b> (not irrevocable). The stream's sender can pause, slow, or stop topping it up — "auto-funded" does not mean rewards are guaranteed forever. See <a href="#funding" className="text-primary hover:underline">Reward Funding</a>.</li>
               <li>• Locker: the 6% fee is charged up front and is non-refundable; locked tokens are time-locked and cannot be withdrawn before <Mono>unlockTime</Mono> under any circumstance.</li>
               <li>• Locker rewards are paid from a finite reserve — if it's depleted, you still get 100% of your locked tokens back but may receive a reduced or zero $LOSERS reward.</li>
               <li>• Locking does not vet the token itself. A lock proves tokens are time-locked; it is not an endorsement of the project that locked them.</li>
@@ -454,9 +523,13 @@ function CodeBlock({ children }: { children: React.ReactNode }) {
   );
 }
 
-function Callout({ children }: { children: React.ReactNode }) {
+function Callout({ children, tone = "default" }: { children: React.ReactNode; tone?: "default" | "warning" }) {
+  const toneClass =
+    tone === "warning"
+      ? "bg-destructive/5 border-destructive/30"
+      : "bg-primary/5 border-primary/30";
   return (
-    <div className="bg-primary/5 border border-primary/30 rounded-xl p-4 text-sm text-muted-foreground leading-relaxed">
+    <div className={`${toneClass} border rounded-xl p-4 text-sm text-muted-foreground leading-relaxed`}>
       {children}
     </div>
   );
