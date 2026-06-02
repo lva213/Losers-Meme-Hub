@@ -18,14 +18,20 @@ keeper. **Run the full sequence on Monad testnet first, then repeat on mainnet.*
   (`STAKING_ADDRESS`, `LOSERS_TOKEN_ADDRESS`). Mainnet defaults are baked into the
   scripts; for testnet export the testnet addresses.
 - A live **Sablier Flow** contract for that network (`SABLIER_FLOW_ADDRESS`).
-  **Reality check (verified on-chain, see `STREAMER_TESTNET_VERIFICATION.md`):**
-  Sablier's only canonical Monad deployment is **Flow v1.1.0 on testnet**
-  (`0xF59b5D34205718Fc18dCA35d7C4Fb9d6F14F077d`), and that address was **wiped by
-  a Monad testnet reset** — it has no code today. There is **no Monad mainnet
-  Flow** in `sablier-labs/deployments`. The `verify-streamer:testnet` script
-  therefore **deploys the genuine Sablier Flow v1.1.0 artifact itself** (vendored
-  under `scripts/sablier-artifacts/`) unless `SABLIER_FLOW_ADDRESS` points at a
-  live instance. Always confirm a real, code-bearing Flow address before a run.
+  **Reality check (verified on-chain):**
+  - **Mainnet:** Sablier Flow **v3.0** is live on Monad mainnet at
+    `0x95004df5abe86a246664d8f5fb2683f24df768d1` (chainId **143**, listed +
+    supported in the Sablier UI; canonical source:
+    docs.sablier.com/guides/flow/deployments → Monad). Confirmed on-chain on
+    2026-06-02 (`getCode` returns ~44.7KB of bytecode). v3.0 is **fee-bearing**
+    (see Gotchas — pre-fund the streamer or set `KEEPER_POKE_VALUE_WEI`).
+  - **Testnet:** Sablier's canonical testnet deploy was **Flow v1.1.0**
+    (`0xF59b5D34205718Fc18dCA35d7C4Fb9d6F14F077d`), but that address was **wiped by
+    a Monad testnet reset** — no code today. The `verify-streamer:testnet` script
+    therefore **deploys the genuine Sablier Flow v1.1.0 artifact itself** (vendored
+    under `scripts/sablier-artifacts/`) unless `SABLIER_FLOW_ADDRESS` points at a
+    live instance.
+  - Always `getCode` a Flow address before a run — never assume it has code.
 - For the keeper: `STREAMER_KEEPER_PRIVATE_KEY` (any funded key — it has no
   privileges beyond paying gas for `poke()`).
 
@@ -124,14 +130,17 @@ poke manually once to verify before relying on the loop.
 
 ## Mainnet cutover
 
-> **BLOCKER:** there is no Sablier Flow on Monad mainnet in the canonical
-> `sablier-labs/deployments` repo. Before cutover you must confirm an official
-> Monad-mainnet Flow address **and its version** (fee behavior differs), or
-> decide to self-deploy the genuine Flow artifact on mainnet (a separate, gated
-> decision). Re-run the verification against the exact mainnet Flow version.
+> **UNBLOCKED (2026-06-02):** Sablier Flow **v3.0** is live on Monad mainnet at
+> `0x95004df5abe86a246664d8f5fb2683f24df768d1` (chainId 143, confirmed on-chain).
+> No self-deploy needed — use this as `SABLIER_FLOW_ADDRESS`. Because v3.0 is
+> **fee-bearing**, the keeper must cover the native withdraw fee: pre-fund the
+> streamer with native MON or set `KEEPER_POKE_VALUE_WEI` ≥ minFee, otherwise
+> `poke()` forwards 0 instead of reverting.
 
-Repeat steps 1–5 with `:mainnet` and the baked-in mainnet defaults (override only
-`SABLIER_FLOW_ADDRESS`/`STREAM_ID`/`STREAMER_ADMIN` as needed). After step 1 also
-set the frontend env (`VITE_STREAMER_ADDRESS`, `VITE_SABLIER_STREAM_ID`, and
-`VITE_SABLIER_STREAM_URL` once the Sablier app URL is confirmed). Log the streamer
-address, stream id, and ownership-transfer tx in this file.
+Repeat steps 1–5 with `:mainnet` and the baked-in mainnet defaults, setting
+`SABLIER_FLOW_ADDRESS=0x95004df5abe86a246664d8f5fb2683f24df768d1` (override
+`STREAM_ID`/`STREAMER_ADMIN` as needed). After step 1 also set the frontend env
+(`VITE_STREAMER_ADDRESS`, `VITE_SABLIER_STREAM_ID`; the "view stream" link is built
+correct-by-construction from the resolved stream id, so `VITE_SABLIER_STREAM_URL`
+is only an optional override). Log the streamer address, stream id, and
+ownership-transfer tx in this file.

@@ -19,21 +19,19 @@ earning — without anyone having to press a button every day. A small robot (th
 
 ---
 
-## Before you start (the one real blocker)
+## Before you start
 
-- [ ] **Confirm Sablier exists on Monad mainnet.** As of today, Sablier is **not**
-      live on Monad mainnet. You have two options, and you must pick one before
-      anything below will work:
-  - **Wait** for Sablier to officially launch on Monad mainnet, then use their
-    official address, **or**
-  - **Self-deploy** Sablier's official code to mainnet yourself (a separate,
-    deliberate decision — costs gas and means you're running it).
-- [ ] You know the **mainnet Sablier address** and its **version** (the version
-      changes a small fee detail — the team can handle it, just tell them which).
+- [x] **Sablier is live on Monad mainnet.** ✅ Confirmed (checked on-chain
+      2026-06-02). The official Sablier Flow contract is:
+      `0x95004df5abe86a246664d8f5fb2683f24df768d1` (version **v3.0**, chain ID 143).
+      You don't have to deploy anything Sablier-related yourself — just use this
+      address. **No more blocker.**
 - [ ] Your **team wallet** has enough MON (for gas) and enough $LOSERS (your full
       rewards budget to be streamed).
-
-If you can't check the first box, stop — there's nothing to "find" or fund yet.
+- [ ] A little **extra MON in the streamer** (or a small per-poke fee set) — this
+      Sablier version charges a tiny native fee to release funds, so the keeper
+      needs a bit of MON to cover it. (The team handles this in setup; just know
+      it's needed so funds actually flow.)
 
 ---
 
