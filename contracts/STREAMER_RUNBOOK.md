@@ -280,13 +280,45 @@ address), v2 needs its **own** streamer + Sablier stream. Sequence:
    with `LOCKER_ADDRESS=<v2>`), then **route the v2 fee** to the streamer
    (`set-locker-rewards-wallet:mainnet` with `STREAMER_ADDRESS=<v2-streamer>`).
 5. **Point the keeper** at the v2 streamer (`LOCKER_STREAMER_ADDRESS=<v2-streamer>`)
-   and **point the frontend** `VITE_LOCKER_ADDRESS` at the v2 locker. New locks go
-   to v2; v1 stays read-only for its remaining locks until they all mature.
+   and **point the frontend** `VITE_LOCKER_ADDRESS` at the v2 locker. Also set
+   `VITE_LOCKER_V1_ADDRESS=<v1-locker>` (so wallet holders can still unlock their
+   v1 locks), `LOCKER_ADDRESS=<v2-locker>` (server directory), and
+   `LOCKER_STREAMER_ADDRESS_V1=<v1-streamer>` (keeper keeps poking the v1 streamer
+   during the migration). New locks go to v2; v1 stays read-only for its remaining
+   locks until they all mature.
+6. **Migrate the production `lock_metadata` table** (separate prod DB). Lock ids
+   are not unique across locker deployments, so metadata is now namespaced by
+   `(locker_address, lock_id)`. The prod table predates this column and holds v1
+   rows keyed by `lock_id` only — backfill them to the v1 locker address before
+   the new schema's composite PK is applied, or v1 metadata will collide with
+   fresh v2 lock ids. Run against prod **before/with** the deploy (see the
+   `database` skill for prod access):
+
+   ```sql
+   ALTER TABLE lock_metadata ADD COLUMN locker_address text;
+   UPDATE lock_metadata SET locker_address = '<v1-locker-checksummed>'
+     WHERE locker_address IS NULL;
+   ALTER TABLE lock_metadata ALTER COLUMN locker_address SET NOT NULL;
+   ALTER TABLE lock_metadata DROP CONSTRAINT lock_metadata_pkey;
+   ALTER TABLE lock_metadata
+     ADD CONSTRAINT lock_metadata_pkey PRIMARY KEY (locker_address, lock_id);
+   ```
+
+   (The dev DB's `lock_metadata` was empty and was recreated by `db push`, so dev
+   needs no backfill.)
 
 ### Locker v2 deployment log
 
-| Item        | Value                                                       |
-| ----------- | ----------------------------------------------------------- |
-| v2 locker   | _not deployed yet — gated on user go-ahead_                 |
-| v2 streamer | _not deployed yet_                                          |
-| Penalty     | `2000` bps (20%), split `5000` bps (10% rewards / 10% team) |
+| Item         | Value                                                       |
+| ------------ | ----------------------------------------------------------- |
+| v2 locker    | `0x8A5d55D083d9eEe5B594Bbd2002c72994f8c37Ea`                |
+| v2 streamer  | `0x1e0567E5Cd0f8CFaD6241a625Ac1e98f8ED88c25` (STREAM_ID=0)  |
+| v1 locker    | `0x44B59e2010d5a8ba435Fac21996dDF014a554Fb7` (legacy)       |
+| v1 streamer  | `0x46700E2FD855957A30eDb79AC99736EEE4a6308A` (legacy)       |
+| Penalty      | `2000` bps (20%), split `5000` bps (10% rewards / 10% team) |
+| Owner/deploy | `0xE9366730Ea892D15034d0791fc8B041f8dA6eDA1`                |
+
+> **Still gated (user must do):** create + fund the v2 Sablier Flow stream
+> (recipient = v2 streamer, token = $LOSERS), then run
+> `STREAMER_ADDRESS=0x1e0567E5Cd0f8CFaD6241a625Ac1e98f8ED88c25 STREAM_ID=<id> … set-locker-stream-id:mainnet`.
+> Until then the v2 streamer has no stream and `poke()` is a safe no-op.

@@ -154,6 +154,17 @@ export const LOCKER_STREAMER_ADDRESS =
     ? getAddress(RAW_LOCKER_STREAMER)
     : undefined;
 
+// Legacy (v1) locker streamer. During the v1 -> v2 migration the keeper keeps
+// poking the old streamer too, so any fees still routed to the v1 locker's
+// reserve continue to flow and pre-existing v1 lockers' rewards stay funded.
+// Optional: unset once all v1 locks have been withdrawn.
+const RAW_LOCKER_STREAMER_V1 =
+  process.env["LOCKER_STREAMER_ADDRESS_V1"]?.trim();
+export const LOCKER_STREAMER_ADDRESS_V1 =
+  RAW_LOCKER_STREAMER_V1 && /^0x[0-9a-fA-F]{40}$/.test(RAW_LOCKER_STREAMER_V1)
+    ? getAddress(RAW_LOCKER_STREAMER_V1)
+    : undefined;
+
 export const streamerAbi = [
   {
     type: "function",

@@ -13,6 +13,7 @@ import {
   withRpcLimit,
   STREAMER_ADDRESS,
   LOCKER_STREAMER_ADDRESS,
+  LOCKER_STREAMER_ADDRESS_V1,
   streamerAbi,
   STAKING_ADDRESS,
   stakingReadAbi,
@@ -213,7 +214,7 @@ function resolveKey(): Hex | null {
 // The keeper pokes each configured streamer independently. "staking" carries the
 // extra reward-period-lapse warning logic; "locker" only has stall detection (its
 // reward reserve has no on-chain period to lapse). Built once from env at load.
-type TargetLabel = "staking" | "locker";
+type TargetLabel = "staking" | "locker" | "locker-v1";
 
 type PokeTarget = {
   label: TargetLabel;
@@ -226,6 +227,11 @@ const POKE_TARGETS: PokeTarget[] = [
     : []),
   ...(LOCKER_STREAMER_ADDRESS
     ? [{ label: "locker" as const, address: LOCKER_STREAMER_ADDRESS }]
+    : []),
+  // Legacy v1 locker streamer, poked during the migration window. Stall-only
+  // health (no on-chain period), same as the active locker target.
+  ...(LOCKER_STREAMER_ADDRESS_V1
+    ? [{ label: "locker-v1" as const, address: LOCKER_STREAMER_ADDRESS_V1 }]
     : []),
 ];
 

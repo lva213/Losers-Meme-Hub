@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { formatUnits, getAddress, recoverMessageAddress } from "viem";
 import { db, lockMetadataTable } from "@workspace/db";
 import {
@@ -131,6 +131,9 @@ async function buildDirectory(): Promise<LockDirectory> {
   );
   const tokenMeta = await readTokenMeta(uniqueTokens);
 
+  // Only this locker's metadata namespace — lock ids are not unique across
+  // locker deployments (v2 restarts numbering at 0), so a global read would
+  // surface stale v1 rows on unrelated v2 lock ids.
   const metaRows = await db
     .select({
       lockId: lockMetadataTable.lockId,
@@ -138,7 +141,8 @@ async function buildDirectory(): Promise<LockDirectory> {
       description: lockMetadataTable.description,
       imagePath: lockMetadataTable.imagePath,
     })
-    .from(lockMetadataTable);
+    .from(lockMetadataTable)
+    .where(eq(lockMetadataTable.lockerAddress, LOCKER_ADDRESS));
   const metaById = new Map(metaRows.map((m) => [m.lockId, m]));
 
   const nowSec = BigInt(Math.floor(Date.now() / 1000));
@@ -322,7 +326,12 @@ router.put("/locks/:lockId/metadata", async (req, res) => {
   const existing = await db
     .select({ lastIssuedAt: lockMetadataTable.lastIssuedAt })
     .from(lockMetadataTable)
-    .where(eq(lockMetadataTable.lockId, lockId))
+    .where(
+      and(
+        eq(lockMetadataTable.lockerAddress, LOCKER_ADDRESS),
+        eq(lockMetadataTable.lockId, lockId),
+      ),
+    )
     .limit(1);
   if (
     existing[0]?.lastIssuedAt != null &&
@@ -339,6 +348,7 @@ router.put("/locks/:lockId/metadata", async (req, res) => {
   await db
     .insert(lockMetadataTable)
     .values({
+      lockerAddress: LOCKER_ADDRESS,
       lockId,
       ownerAddress,
       name: cleanName,
@@ -347,7 +357,7 @@ router.put("/locks/:lockId/metadata", async (req, res) => {
       lastIssuedAt: issuedAt,
     })
     .onConflictDoUpdate({
-      target: lockMetadataTable.lockId,
+      target: [lockMetadataTable.lockerAddress, lockMetadataTable.lockId],
       set: {
         ownerAddress,
         name: cleanName,

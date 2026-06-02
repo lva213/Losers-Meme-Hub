@@ -111,7 +111,8 @@ export const sablierStreamUrl: string | undefined = sablierStreamUrlFor();
 // Losers Locker (LosersTokenTimeLock)
 // ---------------------------------------------------------------------------
 
-// Locker contract address — set VITE_LOCKER_ADDRESS once deployed on Monad.
+// ACTIVE locker contract — set VITE_LOCKER_ADDRESS to the v2 locker. This is the
+// contract new locks are created in and the one that supports early unlock.
 // When unset, the Locker page shows a "launching soon" preview instead of live data.
 const RAW_LOCKER_ADDR = (
   import.meta.env.VITE_LOCKER_ADDRESS as string | undefined
@@ -121,11 +122,30 @@ export const LOCKER_ADDRESS =
     ? (RAW_LOCKER_ADDR as `0x${string}`)
     : undefined;
 
+// LEGACY locker (v1) — the immutable original locker. New locks always go to the
+// active (v2) locker above, but holders with existing v1 locks must still be able
+// to see and unlock them, so we keep reading this address when set. v1 has no
+// early-unlock path; its locks only become withdrawable at maturity.
+const RAW_LOCKER_V1_ADDR = (
+  import.meta.env.VITE_LOCKER_V1_ADDRESS as string | undefined
+)?.trim();
+export const LOCKER_V1_ADDRESS =
+  RAW_LOCKER_V1_ADDR && /^0x[0-9a-fA-F]{40}$/.test(RAW_LOCKER_V1_ADDR)
+    ? (RAW_LOCKER_V1_ADDR as `0x${string}`)
+    : undefined;
+
 // Fee charged on the USD value of locked tokens, paid in $LOSERS (basis points).
 export const LOCK_FEE_BPS = 600; // 6%
 // Split of that fee: half to rewards, half to the team (i.e. 3% + 3% of value).
 export const LOCK_FEE_REWARDS_BPS = 300; // 3% of value
 export const LOCK_FEE_TEAM_BPS = 300; // 3% of value
+
+// Early-unlock penalty (v2 only): exit a lock before maturity and forfeit the
+// accrued reward, paying a penalty taken from the LOCKED principal. The penalty
+// is split 50/50 between the rewards streamer and the team wallet (10% + 10%).
+export const EARLY_UNLOCK_PENALTY_BPS = 2_000; // 20% of principal
+export const EARLY_UNLOCK_PENALTY_REWARDS_BPS = 1_000; // 10% to locker rewards
+export const EARLY_UNLOCK_PENALTY_TEAM_BPS = 1_000; // 10% to team
 
 // Selectable lock durations and their reward multipliers (reward = fee paid × multiplier).
 // Mirrors the on-chain default tiers in LosersTokenTimeLock; the contract owner can adjust.
@@ -276,6 +296,40 @@ export const lockerAbi = [
     stateMutability: "nonpayable",
     inputs: [{ type: "uint256" }],
     outputs: [],
+  },
+  // v2-only: early unlock (pre-maturity exit with a principal penalty). Calling
+  // these on the legacy v1 locker would revert, so the UI only invokes them on
+  // active (v2) locks.
+  {
+    type: "function",
+    name: "earlyUnlock",
+    stateMutability: "nonpayable",
+    inputs: [{ type: "uint256" }],
+    outputs: [],
+  },
+  {
+    type: "function",
+    name: "earlyUnlockQuote",
+    stateMutability: "view",
+    inputs: [{ type: "uint256" }],
+    outputs: [
+      { type: "uint256", name: "penalty" },
+      { type: "uint256", name: "returnedToOwner" },
+    ],
+  },
+  {
+    type: "function",
+    name: "earlyUnlockPenaltyBps",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ type: "uint16" }],
+  },
+  {
+    type: "function",
+    name: "penaltyRewardShareBps",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [{ type: "uint16" }],
   },
 ] as const;
 

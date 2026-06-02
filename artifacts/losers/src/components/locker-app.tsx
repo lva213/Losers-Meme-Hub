@@ -16,6 +16,7 @@ import {
   X,
   ImagePlus,
   Save,
+  Zap,
 } from "lucide-react";
 import {
   useGetLocks,
@@ -27,6 +28,9 @@ import {
   TOKEN_ADDRESS,
   LOCK_DURATIONS,
   LOCK_FEE_BPS,
+  EARLY_UNLOCK_PENALTY_BPS,
+  EARLY_UNLOCK_PENALTY_REWARDS_BPS,
+  EARLY_UNLOCK_PENALTY_TEAM_BPS,
   erc20Abi,
   MAINNET_CHAIN_ID,
 } from "@/lib/contracts";
@@ -443,32 +447,50 @@ function LockRow({
   meta,
   onUnlock,
   onEdit,
+  onToggleEarly,
   editing,
+  earlyOpen,
   hasDetails,
   busy,
 }: {
   lock: UserLock;
   meta: { symbol: string; decimals: number };
-  onUnlock: (id: number) => void;
+  onUnlock: () => void;
   onEdit: () => void;
+  onToggleEarly: () => void;
   editing: boolean;
+  earlyOpen: boolean;
   hasDetails: boolean;
   busy: boolean;
 }) {
   const amount = Number(formatUnits(lock.amount, meta.decimals));
   const reward = Number(formatUnits(lock.rewardEarned, 18));
+  const isLegacy = lock.version === 1;
+  // Early unlock is a v2-only, pre-maturity exit (matured locks just use Unlock).
+  const canEarlyUnlock =
+    lock.version === 2 && !lock.withdrawn && !lock.isUnlockable;
   return (
     <tr className="border-t border-border/60">
       <td className="px-4 py-3">
-        <a
-          href={`https://monadexplorer.com/address/${lock.token}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 font-semibold text-foreground hover:text-primary transition-colors"
-        >
-          {meta.symbol || shortAddr(lock.token)}
-          <ExternalLink className="w-3 h-3 opacity-60" />
-        </a>
+        <div className="flex items-center gap-2">
+          <a
+            href={`https://monadexplorer.com/address/${lock.token}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 font-semibold text-foreground hover:text-primary transition-colors"
+          >
+            {meta.symbol || shortAddr(lock.token)}
+            <ExternalLink className="w-3 h-3 opacity-60" />
+          </a>
+          {isLegacy && (
+            <span
+              className="shrink-0 text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded border border-border text-muted-foreground"
+              title="Created in the original (v1) locker. It can be unlocked at maturity; early unlock is not available."
+            >
+              Legacy
+            </span>
+          )}
+        </div>
       </td>
       <td className="px-4 py-3 text-right tabular-nums text-foreground">
         {fmt(amount)}
@@ -488,20 +510,38 @@ function LockRow({
       </td>
       <td className="px-4 py-3">
         <div className="flex items-center justify-end gap-2">
-          <button
-            onClick={onEdit}
-            className={`inline-flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-lg border transition-colors ${
-              editing
-                ? "border-primary text-primary"
-                : "border-border text-muted-foreground hover:text-foreground hover:border-primary/40"
-            }`}
-            title="Add a photo, name, and description for the public directory"
-          >
-            <Pencil className="w-3 h-3" /> {hasDetails ? "Edit" : "Add details"}
-          </button>
+          {/* Public-directory metadata only exists for active (v2) locks. */}
+          {lock.version === 2 && (
+            <button
+              onClick={onEdit}
+              className={`inline-flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-lg border transition-colors ${
+                editing
+                  ? "border-primary text-primary"
+                  : "border-border text-muted-foreground hover:text-foreground hover:border-primary/40"
+              }`}
+              title="Add a photo, name, and description for the public directory"
+            >
+              <Pencil className="w-3 h-3" />{" "}
+              {hasDetails ? "Edit" : "Add details"}
+            </button>
+          )}
+          {canEarlyUnlock && (
+            <button
+              onClick={onToggleEarly}
+              disabled={busy}
+              className={`inline-flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-lg border transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+                earlyOpen
+                  ? "border-destructive text-destructive"
+                  : "border-border text-muted-foreground hover:text-destructive hover:border-destructive/40"
+              }`}
+              title="Exit before maturity for a penalty"
+            >
+              <Zap className="w-3 h-3" /> Early unlock
+            </button>
+          )}
           {!lock.withdrawn && (
             <button
-              onClick={() => onUnlock(lock.id)}
+              onClick={onUnlock}
               disabled={!lock.isUnlockable || busy}
               className="text-xs font-bold px-3 py-1.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
@@ -511,6 +551,123 @@ function LockRow({
         </div>
       </td>
     </tr>
+  );
+}
+
+// Inline destructive confirm for an early (pre-maturity) unlock. Shows exactly
+// what the owner gets back vs. forfeits before they sign.
+function EarlyUnlockConfirm({
+  lock,
+  meta,
+  onConfirm,
+  onCancel,
+  busy,
+}: {
+  lock: UserLock;
+  meta: { symbol: string; decimals: number };
+  onConfirm: () => void;
+  onCancel: () => void;
+  busy: boolean;
+}) {
+  const sym = meta.symbol || "tokens";
+  const amount = lock.amount;
+  const penaltyWei = (amount * BigInt(EARLY_UNLOCK_PENALTY_BPS)) / 10_000n;
+  const returnedWei = amount - penaltyWei;
+  const rewardsWei =
+    (penaltyWei * BigInt(EARLY_UNLOCK_PENALTY_REWARDS_BPS)) /
+    BigInt(EARLY_UNLOCK_PENALTY_BPS);
+  const teamWei = penaltyWei - rewardsWei;
+  const reward = Number(formatUnits(lock.rewardEarned, 18));
+  const toN = (w: bigint) => Number(formatUnits(w, meta.decimals));
+  return (
+    <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-4">
+      <div className="flex items-center justify-between mb-3">
+        <div className="text-xs uppercase tracking-widest text-destructive flex items-center gap-2">
+          <AlertTriangle className="w-3.5 h-3.5" /> Early unlock — lock #
+          {lock.id}
+        </div>
+        <button
+          onClick={onCancel}
+          disabled={busy}
+          className="text-muted-foreground hover:text-foreground disabled:opacity-50"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+
+      <p className="text-xs text-muted-foreground mb-4 leading-relaxed">
+        This lock hasn't matured. Unlocking now costs a{" "}
+        <span className="text-destructive font-semibold">
+          {EARLY_UNLOCK_PENALTY_BPS / 100}% penalty
+        </span>{" "}
+        on your principal and{" "}
+        <span className="text-foreground font-semibold">
+          forfeits the accrued reward
+        </span>
+        . This can't be undone.
+      </p>
+
+      <div className="rounded-lg border border-border bg-background/60 p-3 space-y-2 text-sm mb-4">
+        <div className="flex justify-between">
+          <span className="text-muted-foreground">You receive</span>
+          <span className="text-foreground font-semibold tabular-nums">
+            {fmt(toN(returnedWei))} {sym}
+          </span>
+        </div>
+        <div className="flex justify-between">
+          <span className="text-muted-foreground">
+            Penalty ({EARLY_UNLOCK_PENALTY_BPS / 100}%)
+          </span>
+          <span className="text-destructive font-semibold tabular-nums">
+            −{fmt(toN(penaltyWei))} {sym}
+          </span>
+        </div>
+        <div className="flex justify-between text-xs text-muted-foreground/70">
+          <span className="pl-3">
+            → Locker rewards ({EARLY_UNLOCK_PENALTY_REWARDS_BPS / 100}%)
+          </span>
+          <span className="tabular-nums">
+            {fmt(toN(rewardsWei))} {sym}
+          </span>
+        </div>
+        <div className="flex justify-between text-xs text-muted-foreground/70">
+          <span className="pl-3">
+            → Team ({EARLY_UNLOCK_PENALTY_TEAM_BPS / 100}%)
+          </span>
+          <span className="tabular-nums">
+            {fmt(toN(teamWei))} {sym}
+          </span>
+        </div>
+        <div className="flex justify-between border-t border-border/60 pt-2">
+          <span className="text-muted-foreground">Reward forfeited</span>
+          <span className="text-muted-foreground line-through tabular-nums">
+            {fmt(reward)} $LOSERS
+          </span>
+        </div>
+      </div>
+
+      <div className="flex items-center justify-end gap-2">
+        <button
+          onClick={onCancel}
+          disabled={busy}
+          className="text-xs font-semibold px-4 py-2 rounded-lg border border-border text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
+        >
+          Cancel
+        </button>
+        <button
+          onClick={onConfirm}
+          disabled={busy}
+          className="inline-flex items-center gap-1.5 text-xs font-bold px-4 py-2 rounded-lg bg-destructive text-destructive-foreground hover:bg-destructive/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        >
+          {busy ? (
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+          ) : (
+            <Zap className="w-3.5 h-3.5" />
+          )}
+          Confirm early unlock
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -731,7 +888,9 @@ function YourLocks() {
   const { isConnected } = useAccount();
   const { locks, locksLoading, global } = useLockerData();
   const actions = useLockerActions(global.refetch);
-  const [editingId, setEditingId] = useState<number | null>(null);
+  // Keys are composite (version:id) because lock ids overlap across v1 and v2.
+  const [editingKey, setEditingKey] = useState<string | null>(null);
+  const [earlyKey, setEarlyKey] = useState<string | null>(null);
 
   // Off-chain metadata (name/description/image) for the directory, keyed by
   // lock id, so owners can prefill the edit form with what's already public.
@@ -817,7 +976,12 @@ function YourLocks() {
             </thead>
             <tbody>
               {locks.map((lock) => {
-                const metadata = metadataById.get(lock.id) ?? {
+                const rowKey = `${lock.version}:${lock.id}`;
+                // Directory metadata is keyed by id within the ACTIVE (v2) locker;
+                // legacy v1 locks have no public-directory entry.
+                const metadata = (lock.version === 2
+                  ? metadataById.get(lock.id)
+                  : undefined) ?? {
                   name: "",
                   description: "",
                   imageUrl: null,
@@ -826,31 +990,52 @@ function YourLocks() {
                   !!metadata.name ||
                   !!metadata.description ||
                   !!metadata.imageUrl;
+                const tokenMeta = metaByToken.get(lock.token.toLowerCase()) ?? {
+                  symbol: "",
+                  decimals: 18,
+                };
                 return (
-                  <React.Fragment key={lock.id}>
+                  <React.Fragment key={rowKey}>
                     <LockRow
                       lock={lock}
-                      meta={
-                        metaByToken.get(lock.token.toLowerCase()) ?? {
-                          symbol: "",
-                          decimals: 18,
-                        }
-                      }
-                      onUnlock={(id) => void actions.unlock(id)}
-                      onEdit={() =>
-                        setEditingId(editingId === lock.id ? null : lock.id)
-                      }
-                      editing={editingId === lock.id}
+                      meta={tokenMeta}
+                      onUnlock={() => void actions.unlock(lock.id, lock.locker)}
+                      onEdit={() => {
+                        setEarlyKey(null);
+                        setEditingKey(editingKey === rowKey ? null : rowKey);
+                      }}
+                      onToggleEarly={() => {
+                        setEditingKey(null);
+                        setEarlyKey(earlyKey === rowKey ? null : rowKey);
+                      }}
+                      editing={editingKey === rowKey}
+                      earlyOpen={earlyKey === rowKey}
                       hasDetails={hasDetails}
                       busy={actions.isBusy}
                     />
-                    {editingId === lock.id && (
+                    {editingKey === rowKey && (
                       <tr className="border-t border-border/60 bg-muted/10">
                         <td colSpan={6} className="px-4 py-4">
                           <EditLockForm
                             lockId={lock.id}
                             initial={metadata}
-                            onClose={() => setEditingId(null)}
+                            onClose={() => setEditingKey(null)}
+                          />
+                        </td>
+                      </tr>
+                    )}
+                    {earlyKey === rowKey && (
+                      <tr className="border-t border-border/60 bg-destructive/5">
+                        <td colSpan={6} className="px-4 py-4">
+                          <EarlyUnlockConfirm
+                            lock={lock}
+                            meta={tokenMeta}
+                            onConfirm={() => {
+                              void actions.earlyUnlock(lock.id);
+                              setEarlyKey(null);
+                            }}
+                            onCancel={() => setEarlyKey(null)}
+                            busy={actions.isBusy}
                           />
                         </td>
                       </tr>

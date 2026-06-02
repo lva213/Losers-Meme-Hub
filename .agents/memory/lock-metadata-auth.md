@@ -27,6 +27,18 @@ it's monotonic in practice; replays carry an old value and are rejected.
 **How to apply:** any new signed-mutation on this table must keep enforcing the
 monotonic `issuedAt` check; don't drop the column.
 
+## Metadata is namespaced per locker deployment
+Lock ids are an index into one locker contract's `locks` array, so they are NOT
+unique across deployments — the v2 locker restarts numbering at 0 and collides
+with v1 ids. `lock_metadata` is therefore keyed by `(locker_address, lock_id)`,
+and the directory read filters by the active `LOCKER_ADDRESS`.
+- **Why:** without the namespace, stale v1 metadata rows surface on unrelated v2
+  lock ids after a fresh-locker migration (architect flagged this on v2 launch).
+- **How to apply:** any new locker version must keep metadata scoped by locker
+  address; never read/write metadata by `lock_id` alone. On prod, a new locker
+  deploy needs the legacy rows backfilled to the old locker address (see
+  `contracts/STREAMER_RUNBOOK.md` v2 flow) before the composite PK applies.
+
 ## Image-preserve-on-resave
 Stored value is an `objectPath` (`/objects/...`); served URL is
 `/api/storage` + objectPath. On re-save the client converts the existing

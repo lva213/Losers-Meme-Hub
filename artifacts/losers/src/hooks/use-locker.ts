@@ -11,6 +11,7 @@ import {
 import { formatUnits } from "viem";
 import {
   LOCKER_ADDRESS,
+  LOCKER_V1_ADDRESS,
   TOKEN_ADDRESS,
   TOKEN_DECIMALS,
   MAINNET_CHAIN_ID,
@@ -46,6 +47,11 @@ export type LockerGlobal = {
 
 export type UserLock = {
   id: number;
+  // Which locker this lock lives in (active v2 or legacy v1) and its address, so
+  // unlock/early-unlock can target the right contract. Lock ids are per-contract
+  // and overlap across versions, so always key UI rows by version + id.
+  version: 1 | 2;
+  locker: `0x${string}`;
   token: `0x${string}`;
   amount: bigint;
   createdAt: number;
@@ -71,7 +77,7 @@ type RawLock = {
 
 export function useLockerData() {
   const { address } = useAccount();
-  const locker = LOCKER_ADDRESS;
+  const locker = LOCKER_ADDRESS; // active (v2) locker
   const enabled = !!locker;
   const userAddr = (address ?? ZERO_ADDR) as `0x${string}`;
 
@@ -88,6 +94,8 @@ export function useLockerData() {
     chainId: MAINNET_CHAIN_ID,
   } as const;
 
+  // Global stats and the create-lock allowance always reflect the ACTIVE (v2)
+  // locker — that's where new locks are created and rewards live.
   const globals = useReadContracts({
     allowFailure: true,
     contracts: locker
@@ -108,33 +116,71 @@ export function useLockerData() {
     query: { enabled, refetchInterval: 15_000 },
   });
 
-  const lockIdsRead = useReadContract({
-    chainId: MAINNET_CHAIN_ID,
-    address: locker,
-    abi: lockerAbi,
-    functionName: "userLockIds",
-    args: [userAddr],
-    query: { enabled: enabled && !!address, refetchInterval: 15_000 },
+  // The user's locks come from BOTH the active (v2) and legacy (v1) lockers, so
+  // holders can still see and unlock pre-existing v1 locks. v2 is listed first so
+  // it sorts/displays ahead of legacy locks.
+  const lockerList = useMemo<
+    { address: `0x${string}`; version: 1 | 2 }[]
+  >(() => {
+    const arr: { address: `0x${string}`; version: 1 | 2 }[] = [];
+    if (LOCKER_ADDRESS) arr.push({ address: LOCKER_ADDRESS, version: 2 });
+    if (LOCKER_V1_ADDRESS) arr.push({ address: LOCKER_V1_ADDRESS, version: 1 });
+    return arr;
+  }, []);
+
+  const lockIdsRead = useReadContracts({
+    allowFailure: true,
+    contracts: lockerList.map(
+      (l) =>
+        ({
+          address: l.address,
+          abi: lockerAbi,
+          chainId: MAINNET_CHAIN_ID,
+          functionName: "userLockIds",
+          args: [userAddr],
+        }) as const,
+    ),
+    query: {
+      enabled: enabled && !!address && lockerList.length > 0,
+      refetchInterval: 15_000,
+    },
   });
 
-  const ids = useMemo<bigint[]>(
-    () =>
-      Array.isArray(lockIdsRead.data)
-        ? [...(lockIdsRead.data as bigint[])]
-        : [],
-    [lockIdsRead.data],
-  );
+  // Flatten every (locker, version, id) the user owns across both contracts.
+  const entries = useMemo<
+    { locker: `0x${string}`; version: 1 | 2; id: bigint }[]
+  >(() => {
+    const d = lockIdsRead.data;
+    if (!d) return [];
+    const out: { locker: `0x${string}`; version: 1 | 2; id: bigint }[] = [];
+    lockerList.forEach((l, i) => {
+      const ids = d[i]?.result as bigint[] | undefined;
+      if (Array.isArray(ids))
+        for (const id of ids)
+          out.push({ locker: l.address, version: l.version, id });
+    });
+    return out;
+  }, [lockIdsRead.data, lockerList]);
 
   const lockReads = useReadContracts({
     allowFailure: true,
-    contracts:
-      locker && ids.length > 0
-        ? ids.flatMap((id) => [
-            { ...lck, functionName: "getLock", args: [id] } as const,
-            { ...lck, functionName: "isUnlockable", args: [id] } as const,
-          ])
-        : [],
-    query: { enabled: enabled && ids.length > 0, refetchInterval: 15_000 },
+    contracts: entries.flatMap((e) => [
+      {
+        address: e.locker,
+        abi: lockerAbi,
+        chainId: MAINNET_CHAIN_ID,
+        functionName: "getLock",
+        args: [e.id],
+      } as const,
+      {
+        address: e.locker,
+        abi: lockerAbi,
+        chainId: MAINNET_CHAIN_ID,
+        functionName: "isUnlockable",
+        args: [e.id],
+      } as const,
+    ]),
+    query: { enabled: enabled && entries.length > 0, refetchInterval: 15_000 },
   });
 
   const global = useMemo<LockerGlobal>(() => {
@@ -171,12 +217,15 @@ export function useLockerData() {
     const d = lockReads.data;
     if (!d) return [];
     const out: UserLock[] = [];
-    for (let i = 0; i < ids.length; i++) {
+    for (let i = 0; i < entries.length; i++) {
+      const e = entries[i];
       const raw = d[i * 2]?.result as RawLock | undefined;
       const unlockable = d[i * 2 + 1]?.result as boolean | undefined;
       if (!raw) continue;
       out.push({
-        id: Number(ids[i]),
+        id: Number(e.id),
+        version: e.version,
+        locker: e.locker,
         token: raw.token,
         amount: raw.amount,
         createdAt: Number(raw.createdAt),
@@ -193,7 +242,7 @@ export function useLockerData() {
       if (a.withdrawn !== b.withdrawn) return a.withdrawn ? 1 : -1;
       return a.unlockTime - b.unlockTime;
     });
-  }, [lockReads.data, ids]);
+  }, [lockReads.data, entries]);
 
   return {
     global,
@@ -271,13 +320,22 @@ export function useLockTokenInfo(tokenAddress?: string): TokenInfo {
 // Write actions (approve token / approve $LOSERS / create lock / unlock)
 // ---------------------------------------------------------------------------
 
-type ActionKind = "approveToken" | "approveLosers" | "createLock" | "unlock";
+type ActionKind =
+  | "approveToken"
+  | "approveLosers"
+  | "createLock"
+  | "unlock"
+  | "earlyUnlock";
 
 const ACTION_LABEL: Record<ActionKind, { pending: string; ok: string }> = {
   approveToken: { pending: "Approval submitted", ok: "Token approved" },
   approveLosers: { pending: "Approval submitted", ok: "$LOSERS fee approved" },
   createLock: { pending: "Lock submitted", ok: "Tokens locked" },
   unlock: { pending: "Unlock submitted", ok: "Tokens unlocked" },
+  earlyUnlock: {
+    pending: "Early unlock submitted",
+    ok: "Unlocked early — penalty applied",
+  },
 };
 
 export function useLockerActions(onConfirmed?: () => void) {
@@ -425,12 +483,27 @@ export function useLockerActions(onConfirmed?: () => void) {
     [run],
   );
 
+  // Unlock targets the lock's OWN contract (legacy v1 or active v2), since lock
+  // ids are per-contract. Defaults to the active locker when omitted.
   const unlock = useCallback(
-    (lockId: number) =>
+    (lockId: number, lockerAddress: `0x${string}` = LOCKER_ADDRESS!) =>
       run("unlock", {
-        address: LOCKER_ADDRESS!,
+        address: lockerAddress,
         abi: lockerAbi,
         functionName: "unlock",
+        args: [BigInt(lockId)],
+      }),
+    [run],
+  );
+
+  // Early unlock exists only on the active (v2) locker. Pre-maturity exit: the
+  // owner forfeits the accrued reward and pays a principal penalty.
+  const earlyUnlock = useCallback(
+    (lockId: number) =>
+      run("earlyUnlock", {
+        address: LOCKER_ADDRESS!,
+        abi: lockerAbi,
+        functionName: "earlyUnlock",
         args: [BigInt(lockId)],
       }),
     [run],
@@ -441,6 +514,7 @@ export function useLockerActions(onConfirmed?: () => void) {
     approveLosers,
     createLock,
     unlock,
+    earlyUnlock,
     pending,
     isConfirming,
     isBusy: pending !== null || isConfirming,
