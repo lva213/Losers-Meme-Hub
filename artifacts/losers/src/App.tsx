@@ -12,6 +12,7 @@ import Stake from "@/pages/stake";
 import Docs from "@/pages/docs";
 import Leaderboard from "@/pages/leaderboard";
 import Lore from "@/pages/lore";
+import Locker from "@/pages/locker";
 
 const queryClient = new QueryClient();
 
@@ -20,6 +21,7 @@ function Router() {
     <Switch>
       <Route path="/" component={Home} />
       <Route path="/stake" component={Stake} />
+      <Route path="/locker" component={Locker} />
       <Route path="/leaderboard" component={Leaderboard} />
       <Route path="/docs" component={Docs} />
       <Route path="/lore" component={Lore} />

@@ -28,6 +28,7 @@ export function SiteNav() {
   const navLinks = [
     { name: "Home", href: "/" },
     { name: "Stake", href: "/stake" },
+    { name: "Locker", href: "/locker" },
     { name: "Leaderboard", href: "/leaderboard" },
     { name: "Tokenomics", href: "/#tokenomics" },
     { name: "Roadmap", href: "/#roadmap" },
@@ -47,7 +48,7 @@ export function SiteNav() {
           </Link>
 
           {/* Desktop Nav Links */}
-          <div className="hidden md:flex items-center gap-8">
+          <div className="hidden md:flex items-center gap-4 lg:gap-6">
             {navLinks.map((link) => {
               const isActive = location === link.href || (location === "/" && link.href === "/");
               return link.href.startsWith("/#") ? (

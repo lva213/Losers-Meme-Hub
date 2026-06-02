@@ -1,0 +1,52 @@
+You are an expert Solidity + frontend developer helping me build "Losers Locker" on Monad.
+
+Project Goal:
+Build a simple token time-locking service where other meme projects can lock their tokens cheaply. When they lock tokens, they pay a 6% fee on the dollar value of what they’re locking. This fee is split 3% to rewards (paid in $LOSERS) and 3% to the team (paid in $LOSERS). Users also earn $LOSERS rewards based on how much and how long they lock.
+
+Current Scope (Phase 1 + start of Phase 2):
+
+1. Smart Contract
+- Contract name: LosersTokenTimeLock
+- Users can lock any ERC20 token for a chosen duration (30, 90, 180, or 365 days)
+- Take a fee equal to 6% of the USD value of the tokens being locked (paid in $LOSERS)
+- Split the fee: 3% goes toward rewards, 3% goes to the team wallet
+- Record lock details: token, amount, owner, unlock timestamp, duration, fee paid
+- Allow the owner to unlock after the time passes
+- Emit clear events (LockCreated, LockUnlocked)
+- Include view functions to read lock information
+- Keep the contract simple and low gas
+
+2. Rewards System (start simple)
+- Users should earn $LOSERS rewards for locking
+- Longer locks should earn higher rewards (example: 30 days = lower rate, 180+ days = higher rate)
+- Start with a clear and adjustable reward calculation
+
+3. Frontend
+- Clean interface to connect wallet and create a lock
+- Show the user exactly how much $LOSERS fee they need to pay (calculated from the USD value of tokens they want to lock)
+- Public dashboard that shows:
+  - All locks (visible to everyone)
+  - Basic stats (total locked, total locks, total $LOSERS rewards paid)
+  - Simple charts (locked value over time, rewards distributed, breakdown by duration)
+  - Table of locks with search/filter
+
+Project Structure:
+- Use Hardhat for the smart contract
+- Use React + Tailwind (or Next.js) for the frontend
+- Keep the code clean and well-commented
+
+Instructions - Build step by step in this exact order:
+
+Step 1: Create the smart contract with basic locking functionality, events, and the ability to take a fee in $LOSERS.
+
+Step 2: Add the fee logic (6% of locked USD value paid in $LOSERS). For now, the frontend will calculate the exact fee amount and pass it in.
+
+Step 3: Add a simple reward system so users earn $LOSERS based on lock amount and duration.
+
+Step 4: Build the frontend with wallet connection and the ability to create a lock (show the calculated $LOSERS fee clearly).
+
+Step 5: Build the public dashboard showing all locks, stats, and basic charts.
+
+After each step, explain what was built and ask what to do next.
+
+Start with Step 1 now.

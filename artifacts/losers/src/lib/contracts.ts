@@ -12,6 +12,102 @@ export const STAKING_ADDRESS =
 export const TOKEN_DECIMALS = 18;
 export const SECONDS_PER_YEAR = 365 * 24 * 60 * 60;
 
+// ---------------------------------------------------------------------------
+// Losers Locker (LosersTokenTimeLock)
+// ---------------------------------------------------------------------------
+
+// Locker contract address — set VITE_LOCKER_ADDRESS once deployed on Monad.
+// When unset, the Locker page shows a "launching soon" preview instead of live data.
+const RAW_LOCKER_ADDR = (import.meta.env.VITE_LOCKER_ADDRESS as string | undefined)?.trim();
+export const LOCKER_ADDRESS =
+  RAW_LOCKER_ADDR && /^0x[0-9a-fA-F]{40}$/.test(RAW_LOCKER_ADDR)
+    ? (RAW_LOCKER_ADDR as `0x${string}`)
+    : undefined;
+
+// Fee charged on the USD value of locked tokens, paid in $LOSERS (basis points).
+export const LOCK_FEE_BPS = 600; // 6%
+// Split of that fee: half to rewards, half to the team (i.e. 3% + 3% of value).
+export const LOCK_FEE_REWARDS_BPS = 300; // 3% of value
+export const LOCK_FEE_TEAM_BPS = 300; // 3% of value
+
+// Selectable lock durations and their reward multipliers (reward = fee paid × multiplier).
+// Mirrors the on-chain default tiers in LosersTokenTimeLock; the contract owner can adjust.
+export const LOCK_DURATIONS = [
+  { days: 30, label: "30 days", rewardBps: 2_500, rewardLabel: "0.25×" },
+  { days: 90, label: "90 days", rewardBps: 7_500, rewardLabel: "0.75×" },
+  { days: 180, label: "180 days", rewardBps: 15_000, rewardLabel: "1.5×" },
+  { days: 365, label: "365 days", rewardBps: 30_000, rewardLabel: "3×" },
+] as const;
+
+export const lockerAbi = [
+  // Global stats
+  { type: "function", name: "locksCount", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "activeLocks", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "totalFeesCollected", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "totalRewardsPaid", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "rewardReserve", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "teamWallet", stateMutability: "view", inputs: [], outputs: [{ type: "address" }] },
+  { type: "function", name: "rewardsWallet", stateMutability: "view", inputs: [], outputs: [{ type: "address" }] },
+  // Tier read: returns (enabled, rewardBps)
+  {
+    type: "function",
+    name: "tiers",
+    stateMutability: "view",
+    inputs: [{ type: "uint32" }],
+    outputs: [{ type: "bool", name: "enabled" }, { type: "uint16", name: "rewardBps" }],
+  },
+  // Lock reads
+  { type: "function", name: "userLockIds", stateMutability: "view", inputs: [{ type: "address" }], outputs: [{ type: "uint256[]" }] },
+  { type: "function", name: "isUnlockable", stateMutability: "view", inputs: [{ type: "uint256" }], outputs: [{ type: "bool" }] },
+  {
+    type: "function",
+    name: "getLock",
+    stateMutability: "view",
+    inputs: [{ type: "uint256" }],
+    outputs: [
+      {
+        type: "tuple",
+        components: [
+          { type: "address", name: "token" },
+          { type: "address", name: "owner" },
+          { type: "uint256", name: "amount" },
+          { type: "uint64", name: "createdAt" },
+          { type: "uint64", name: "unlockTime" },
+          { type: "uint32", name: "durationDays" },
+          { type: "uint256", name: "feePaid" },
+          { type: "uint256", name: "rewardEarned" },
+          { type: "bool", name: "withdrawn" },
+        ],
+      },
+    ],
+  },
+  {
+    type: "function",
+    name: "getLocks",
+    stateMutability: "view",
+    inputs: [{ type: "uint256" }, { type: "uint256" }],
+    outputs: [
+      {
+        type: "tuple[]",
+        components: [
+          { type: "address", name: "token" },
+          { type: "address", name: "owner" },
+          { type: "uint256", name: "amount" },
+          { type: "uint64", name: "createdAt" },
+          { type: "uint64", name: "unlockTime" },
+          { type: "uint32", name: "durationDays" },
+          { type: "uint256", name: "feePaid" },
+          { type: "uint256", name: "rewardEarned" },
+          { type: "bool", name: "withdrawn" },
+        ],
+      },
+    ],
+  },
+  // Writes
+  { type: "function", name: "createLock", stateMutability: "nonpayable", inputs: [{ type: "address" }, { type: "uint256" }, { type: "uint32" }, { type: "uint256" }], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "unlock", stateMutability: "nonpayable", inputs: [{ type: "uint256" }], outputs: [] },
+] as const;
+
 export const erc20Abi = [
   { type: "function", name: "balanceOf", stateMutability: "view", inputs: [{ type: "address" }], outputs: [{ type: "uint256" }] },
   { type: "function", name: "allowance", stateMutability: "view", inputs: [{ type: "address" }, { type: "address" }], outputs: [{ type: "uint256" }] },
