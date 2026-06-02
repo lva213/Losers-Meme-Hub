@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
-import { Copy, CheckCircle2, TrendingDown, Skull, Flame, Coins, Activity, Lock } from "lucide-react";
+import { Copy, CheckCircle2, TrendingDown, Skull, Flame, Coins, Activity, Lock, Boxes } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
 import { SiteNav } from "@/components/site-nav";
@@ -55,7 +55,7 @@ export default function Home() {
             className="max-w-2xl mx-auto mb-12"
           >
             <p className="text-lg md:text-xl font-mono text-muted-foreground leading-relaxed">
-              The official token for everyone who aped the wrong rug, missed the airdrop, and still comes back for more. Built blazing fast on <span className="text-primary font-bold">Monad</span> — now with staking, so you can lose money <em className="not-italic text-primary">and</em> earn it back.
+              The official token for everyone who aped the wrong rug, missed the airdrop, and still comes back for more. Built blazing fast on <span className="text-primary font-bold">Monad</span> — now with staking <em className="not-italic text-primary">and</em> a token locker, so you can lose money and earn it back.
             </p>
           </motion.div>
 
@@ -92,7 +92,7 @@ export default function Home() {
             <p className="text-muted-foreground font-mono text-lg max-w-2xl mx-auto">Embracing the permanent underperformance.</p>
           </div>
 
-          <div className="grid md:grid-cols-2 gap-6">
+          <div className="grid md:grid-cols-3 gap-6">
             <Card className="bg-card/50 border-border backdrop-blur-sm hover:border-primary/50 transition-colors">
               <CardContent className="p-8">
                 <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mb-6">
@@ -100,7 +100,19 @@ export default function Home() {
                 </div>
                 <h3 className="text-2xl font-bold mb-3 text-foreground">Stake &amp; Cope</h3>
                 <p className="font-mono text-muted-foreground leading-relaxed">
-                  Stake your bags, earn more bags. The only utility a $LOSER needs — passive income while we wait for the chart to recover (it won't).
+                  Stake your bags, earn more bags. Passive income while we wait for the chart to recover (it won't), fed by fees from everyone who panics before you.
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-card/50 border-border backdrop-blur-sm hover:border-primary/50 transition-colors">
+              <CardContent className="p-8">
+                <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mb-6">
+                  <Boxes className="w-6 h-6 text-primary" />
+                </div>
+                <h3 className="text-2xl font-bold mb-3 text-foreground">Lock &amp; Prove</h3>
+                <p className="font-mono text-muted-foreground leading-relaxed">
+                  The $LOSERS Locker time-locks any token on Monad. Pay a flat 6% in $LOSERS, earn rewards back, and prove on-chain you're not running — all in a public directory.
                 </p>
               </CardContent>
             </Card>
@@ -232,7 +244,7 @@ export default function Home() {
                 The Plan
               </h2>
               <p className="font-mono text-muted-foreground text-lg">
-                Five phases. No metaverse, no AI agent, no DAO vote on the color of the logo.
+                Six phases. No metaverse, no AI agent, no DAO vote on the color of the logo.
               </p>
             </div>
 
@@ -255,18 +267,24 @@ export default function Home() {
                   },
                   {
                     phase: "Phase 2",
+                    title: "The $LOSERS Locker",
+                    desc: "Time-lock any token on Monad for a fixed term, pay a flat 6% fee in $LOSERS, and earn rewards back. Every lock is published in a public directory with owner-editable metadata.",
+                    status: "done",
+                  },
+                  {
+                    phase: "Phase 3",
                     title: "Liquidity & Listings",
                     desc: "DEX aggregator integrations, price feeds, a basic on-chain analytics dashboard, and broader wallet support.",
                     status: "in-progress",
                   },
                   {
-                    phase: "Phase 3",
+                    phase: "Phase 4",
                     title: "Community Treasury",
                     desc: "Marketing, partnerships, and content funded by the 0.5% team fee. Proposals from anyone who actually holds bags.",
                     status: "planned",
                   },
                   {
-                    phase: "Phase 4",
+                    phase: "Phase 5",
                     title: "Whatever You Want",
                     desc: "We renounced control. The protocol keeps running. The community decides what comes next, or doesn't.",
                     status: "planned",

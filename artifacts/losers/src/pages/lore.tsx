@@ -142,6 +142,24 @@ export default function Lore() {
             can hog the whole game.
           </p>
 
+          <p>
+            Then, beside the temple, they dug a{" "}
+            <span className="text-foreground font-bold">vault</span> — the{" "}
+            <Loser plural /> Locker. Any project too cowardly to prove its diamond
+            hands could chain its tokens inside for a fixed term, pay the toll in{" "}
+            <Loser plural />, and earn a little back for staying honest.
+          </p>
+
+          <p className="flex items-center gap-3 text-foreground font-bold">
+            <Lock className="w-5 h-5 text-primary shrink-0" />
+            Locked in public. No hidden timer. No quiet exit.
+          </p>
+
+          <p>
+            Every chain is carved into the open <span className="text-foreground font-bold">Directory</span>,
+            so the whole world can see exactly who is going nowhere — and for how long.
+          </p>
+
           <div className="my-8 space-y-1.5 text-foreground font-bold">
             <p>There is no hard roadmap.</p>
             <p>No fake utility.</p>

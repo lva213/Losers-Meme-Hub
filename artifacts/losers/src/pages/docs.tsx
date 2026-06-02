@@ -2,7 +2,7 @@ import React from "react";
 import { Link } from "wouter";
 import {
   BookOpen, FileText, Code2, Shield, Coins, Clock, Lock, Download,
-  ExternalLink, Github, ScrollText, Layers, AlertTriangle,
+  ExternalLink, Github, ScrollText, Layers, AlertTriangle, Boxes, Trophy,
 } from "lucide-react";
 import { SiteNav } from "@/components/site-nav";
 import { SiteFooter } from "@/components/site-footer";
@@ -10,14 +10,17 @@ import { Card, CardContent } from "@/components/ui/card";
 
 const TOKEN_ADDRESS    = "0x68f80416af610aa46d92b31f71B61671548a7777";
 const STAKING_ADDRESS  = "0x47b0Eaa85f13a985098260907dbe4688218d9d2B";
+const LOCKER_ADDRESS   = "0x44B59e2010d5a8ba435Fac21996dDF014a554Fb7";
 const TEAM_WALLET      = "0x137068Ef43370AcE59dB28acFdf1F6130Ef74396";
-const EXPLORER         = "https://monadscan.com/address/";
+const EXPLORER         = "https://monadexplorer.com/address/";
 
 const sections = [
   { id: "overview",   label: "Overview",          icon: BookOpen },
   { id: "token",      label: "Token",             icon: Coins },
   { id: "staking",    label: "Staking Protocol",  icon: Lock },
+  { id: "locker",     label: "Locker Protocol",   icon: Boxes },
   { id: "fees",       label: "Fees & Cooldown",   icon: Clock },
+  { id: "leaderboard", label: "Leaderboard & Directory", icon: Trophy },
   { id: "security",   label: "Security",          icon: Shield },
   { id: "contracts",  label: "Contracts",         icon: Code2 },
   { id: "architecture", label: "Architecture",    icon: Layers },
@@ -90,14 +93,22 @@ export default function Docs() {
           {/* OVERVIEW */}
           <Section id="overview" title="Overview" icon={BookOpen}>
             <P>
-              $LOSERS is a fixed-supply ERC-20 memecoin and on-chain staking primitive deployed to Monad mainnet.
-              The premise is simple: most retail crypto participants lose money, so the protocol takes a small fee
-              on every entry and exit and pays it back, in real time, to the holders who stuck around.
+              $LOSERS is a fixed-supply ERC-20 memecoin deployed to Monad mainnet, paired with two on-chain
+              primitives: a <b>staking protocol</b> and a token <b>Locker</b>. The premise is simple — most retail
+              crypto participants lose money, so the protocol takes small fees and recycles them back to the
+              holders who stick around.
             </P>
             <P>
-              There is no inflation, no off-chain treasury, no governance, and no roadmap that requires you to trust
-              the team. The staking contract is a Synthetix-style reward distributor wrapped around two recycling
-              fees, a 5-day cooldown, and a per-wallet cap. That is the entire product.
+              <b>Staking</b> takes a fee on every entry and exit and streams it back to active stakers in real time.
+              The <b>Locker</b> (LosersTokenTimeLock) lets any project time-lock any ERC-20 for a fixed term, pay a
+              flat 6% fee in $LOSERS, and earn $LOSERS rewards back over the life of the lock — with every lock
+              published in a public directory so the whole chain can verify it.
+            </P>
+            <P>
+              There is no inflation, no off-chain treasury in the user-money path, and no governance that requires
+              you to trust the team. The staking contract is a Synthetix-style reward distributor wrapped around two
+              recycling fees, a 5-day cooldown, and a per-wallet cap. The Locker holds principal and a separate
+              $LOSERS reward reserve, returning 100% of locked tokens at unlock. That is the entire product.
             </P>
             <Callout>
               The token contract is immutable. The staking contract is owned by a single EOA whose powers are limited
@@ -164,6 +175,58 @@ export default function Docs() {
             </P>
           </Section>
 
+          {/* LOCKER */}
+          <Section id="locker" title="Locker Protocol" icon={Boxes}>
+            <P>
+              The $LOSERS Locker (<Mono>LosersTokenTimeLock</Mono>) is a standalone contract that time-locks any
+              ERC-20 on Monad for a fixed term and proves, on-chain, that the tokens aren't going anywhere. It's the
+              cheapest credible lock for meme projects on Monad: pay a flat 6% fee on the locked value in $LOSERS,
+              and earn $LOSERS rewards back over the life of the lock.
+            </P>
+
+            <H3>Lifecycle</H3>
+            <ol className="list-decimal pl-5 space-y-2 text-sm text-muted-foreground leading-relaxed">
+              <li><b>Pick</b> the token, amount, and a duration (30 / 90 / 180 / 365 days).</li>
+              <li><b>Approve</b> the locker to move that token, and approve $LOSERS for the fee.</li>
+              <li><b>createLock</b> — the locker pulls your tokens, collects the 6% fee in $LOSERS, and mints your lock.</li>
+              <li><b>withdraw</b> — after <Mono>unlockTime</Mono>, you receive 100% of your locked tokens plus any $LOSERS reward earned.</li>
+            </ol>
+
+            <H3>Fee & rewards</H3>
+            <KeyValue rows={[
+              ["Lock fee",        "6% of locked USD value, paid in $LOSERS"],
+              ["Fee split",       "3% → reward reserve · 3% → team wallet"],
+              ["Locked tokens",   "100% returned at unlock — never touched by fees"],
+              ["Reward",          "fee paid × duration multiplier, paid in $LOSERS from the reward reserve"],
+            ]} />
+
+            <H3>Reward multipliers by term</H3>
+            <KeyValue rows={[
+              ["30 days",  "0.25× the fee paid"],
+              ["90 days",  "0.75× the fee paid"],
+              ["180 days", "1.5× the fee paid"],
+              ["365 days", "3× the fee paid"],
+            ]} />
+            <P>
+              Multipliers mirror the contract's default tiers; the owner can enable, disable, or adjust tiers but
+              cannot touch locked principal. Rewards are paid from a finite $LOSERS reward reserve — if the reserve
+              ever runs short, the reward portion is capped at what's available, but your locked tokens are always
+              returned in full.
+            </P>
+
+            <H3>Public directory & owner-editable metadata</H3>
+            <P>
+              Every lock is listed in the public <Link href="/locks" className="text-primary hover:underline">Directory</Link>,
+              so anyone can verify a project's locked supply at a glance. The wallet that owns a lock can attach
+              metadata — a project name, a description, and a logo image — by signing a message with that wallet
+              (no gas; the edit is gated by the signature, so only the lock owner can change it).
+            </P>
+            <Callout>
+              The Locker keeps locked principal and the $LOSERS reward reserve strictly separate. Locked tokens are
+              returned in full at unlock; the only cost of locking is the up-front 6% fee.
+            </Callout>
+          </Section>
+
           {/* FEES */}
           <Section id="fees" title="Fees & Cooldown" icon={Clock}>
             <KeyValue rows={[
@@ -180,6 +243,24 @@ export default function Docs() {
               All fees are hard-capped at 10% by the contract. The owner can adjust within that ceiling but cannot
               exceed it. The team fee is the only fee that does not return to stakers — it covers infra, explorer
               fees, and basic operations.
+            </P>
+          </Section>
+
+          {/* LEADERBOARD & DIRECTORY */}
+          <Section id="leaderboard" title="Leaderboard & Directory" icon={Trophy}>
+            <P>
+              Two public, read-only views make the protocol's state legible without a wallet:
+            </P>
+            <ul className="space-y-2 text-sm text-muted-foreground leading-relaxed">
+              <li>• <b><Link href="/leaderboard" className="text-primary hover:underline">Stakers leaderboard</Link></b> — every staking wallet ranked by active stake, with an estimated daily yield computed from the live reward rate. Wallets link to MonadExplorer.</li>
+              <li>• <b><Link href="/locks" className="text-primary hover:underline">Lock directory</Link></b> — every lock created in the Locker, its token, amount, term, unlock status, and any owner-supplied metadata.</li>
+            </ul>
+            <P>
+              The staking contract has no on-chain enumeration of stakers, so a lightweight indexer backfills
+              <Mono>Staked</Mono> events into a roster and keeps a cursor at the chain head. The Locker does
+              enumerate its own locks on-chain, so the directory is read live straight from the contract. Either way,
+              live balances, yields, and lock state are always read fresh from chain at request time — the index only
+              answers "which wallets exist," never "how much," so displayed numbers track the contract.
             </P>
           </Section>
 
@@ -201,9 +282,10 @@ export default function Docs() {
 
           {/* CONTRACTS */}
           <Section id="contracts" title="Contracts" icon={Code2}>
-            <AddressRow label="$LOSERS token"      address={TOKEN_ADDRESS} />
-            <AddressRow label="LosersStaking"      address={STAKING_ADDRESS} />
-            <AddressRow label="Team wallet"        address={TEAM_WALLET} />
+            <AddressRow label="$LOSERS token"               address={TOKEN_ADDRESS} />
+            <AddressRow label="LosersStaking"               address={STAKING_ADDRESS} />
+            <AddressRow label="LosersTokenTimeLock (Locker)" address={LOCKER_ADDRESS} />
+            <AddressRow label="Team wallet"                 address={TEAM_WALLET} />
             <P className="mt-6">
               All addresses are on Monad mainnet. Verify them on the explorer before approving any transaction. If a
               link or screenshot disagrees with the values listed here, trust this page.
@@ -213,14 +295,25 @@ export default function Docs() {
           {/* ARCHITECTURE */}
           <Section id="architecture" title="Architecture" icon={Layers}>
             <P>
-              The frontend is a React + Vite app talking to Monad via wagmi + viem + RainbowKit. All chain reads are
-              batched through Multicall3 with retry and timeout tuning to dodge public-RPC rate limits. There is no
-              backend in the user-money path — your wallet talks directly to the contract.
+              The frontend is a React + Vite app talking to Monad via wagmi + viem + RainbowKit. There is no backend
+              in the user-money path — every stake, lock, and withdrawal is a direct wallet→contract transaction, so
+              the protocol keeps working even if our servers don't.
+            </P>
+            <P>
+              A small read-only service sits beside it purely to make on-chain state legible: it indexes staker
+              events for the leaderboard, reads the lock directory live from the Locker contract, and stores
+              signature-gated lock metadata (name, description, logo image). It never holds funds, never signs
+              transactions, and never reports balances — live amounts are always read straight from chain.
             </P>
             <CodeBlock>{`Browser (wagmi + viem)
    │
-   ├── reads  ── Multicall3 ──► LosersStaking + $LOSERS ERC-20
-   └── writes ─ wallet signer ─► LosersStaking (approve, stake, startCooldown, withdraw, getReward)`}</CodeBlock>
+   ├── reads  ──► LosersStaking · LosersTokenTimeLock · $LOSERS ERC-20   (live balances/state)
+   ├── writes ─ wallet signer ─► stake / startCooldown / withdraw / getReward · createLock / withdraw
+   │
+   └── read-only API service
+          ├── indexes Staked events → leaderboard roster
+          ├── reads LosersTokenTimeLock live → lock directory
+          └── stores signature-gated lock metadata (name, description, logo)`}</CodeBlock>
           </Section>
 
           {/* RISKS */}
@@ -231,6 +324,9 @@ export default function Docs() {
               <li>• Monad is a young L1. Network instability, reorgs, or RPC outages may affect transactions.</li>
               <li>• Liquidity is shallow. Slippage on large trades will be material.</li>
               <li>• Single-EOA admin: fees, cooldown, team wallet, and per-wallet cap can be changed within their bounds.</li>
+              <li>• Locker: the 6% fee is charged up front and is non-refundable; locked tokens are time-locked and cannot be withdrawn before <Mono>unlockTime</Mono> under any circumstance.</li>
+              <li>• Locker rewards are paid from a finite reserve — if it's depleted, you still get 100% of your locked tokens back but may receive a reduced or zero $LOSERS reward.</li>
+              <li>• Locking does not vet the token itself. A lock proves tokens are time-locked; it is not an endorsement of the project that locked them.</li>
               <li>• Past performance is not indicative of future performance. Most participants in this asset class lose money.</li>
             </ul>
           </Section>
@@ -253,6 +349,27 @@ export default function Docs() {
                 internal
               />
               <ResourceCard
+                title="Locker app"
+                desc="Time-lock any token, pay the fee in $LOSERS, earn rewards."
+                href="/locker"
+                icon={Boxes}
+                internal
+              />
+              <ResourceCard
+                title="Lock directory"
+                desc="Browse every lock and verify projects' locked supply."
+                href="/locks"
+                icon={Boxes}
+                internal
+              />
+              <ResourceCard
+                title="Stakers leaderboard"
+                desc="Wallets ranked by stake, with estimated daily yield."
+                href="/leaderboard"
+                icon={Trophy}
+                internal
+              />
+              <ResourceCard
                 title="Explorer — Token"
                 desc="$LOSERS ERC-20 on Monad mainnet."
                 href={`${EXPLORER}${TOKEN_ADDRESS}`}
@@ -262,6 +379,12 @@ export default function Docs() {
                 title="Explorer — Staking"
                 desc="LosersStaking contract on Monad mainnet."
                 href={`${EXPLORER}${STAKING_ADDRESS}`}
+                icon={ExternalLink}
+              />
+              <ResourceCard
+                title="Explorer — Locker"
+                desc="LosersTokenTimeLock contract on Monad mainnet."
+                href={`${EXPLORER}${LOCKER_ADDRESS}`}
                 icon={ExternalLink}
               />
               <ResourceCard
