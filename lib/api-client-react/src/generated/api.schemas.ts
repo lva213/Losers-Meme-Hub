@@ -20,6 +20,30 @@ export interface LeaderboardEntry {
   dailyYield: string;
 }
 
+export interface ApiError {
+  /** Human-readable error message. */
+  error: string;
+}
+
+export interface TokenPrice {
+  /** Token contract address (lowercased) the price is for. */
+  address: string;
+  /** Current USD price per token, as a decimal string. */
+  priceUsd: string;
+  /** Where the price came from ("dexscreener" or "nad.fun"). */
+  source: string;
+  /**
+     * Token symbol, when known.
+     * @nullable
+     */
+  symbol?: string | null;
+  /**
+     * Token decimals, when known.
+     * @nullable
+     */
+  decimals?: number | null;
+}
+
 export interface Leaderboard {
   entries: LeaderboardEntry[];
   /** Protocol-wide total staked in $LOSERS, as a decimal string. */

@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { SiteNav } from "@/components/site-nav";
 import { SiteFooter } from "@/components/site-footer";
+import { LockerWidget, useLockerLiveStats } from "@/components/locker-app";
 import {
   LOCKER_ADDRESS,
   LOCK_DURATIONS,
@@ -23,6 +24,11 @@ import {
 } from "@/lib/contracts";
 
 const isLive = !!LOCKER_ADDRESS;
+
+function compact(n: number) {
+  if (!Number.isFinite(n)) return "0";
+  return n.toLocaleString("en-US", { notation: "compact", maximumFractionDigits: 1 });
+}
 const feePct = LOCK_FEE_BPS / 100;
 const rewardsPct = LOCK_FEE_REWARDS_BPS / 100;
 const teamPct = LOCK_FEE_TEAM_BPS / 100;
@@ -51,6 +57,16 @@ const steps = [
 ];
 
 export default function Locker() {
+  const stats = useLockerLiveStats();
+  const liveStats = [
+    { label: "Total Locks", value: isLive ? compact(stats.locksCount) : "Soon", icon: Lock },
+    { label: "Active Locks", value: isLive ? compact(stats.activeLocks) : "Soon", icon: Clock },
+    {
+      label: "$LOSERS Rewards Paid",
+      value: isLive ? compact(stats.totalRewardsPaid) : "Soon",
+      icon: Gift,
+    },
+  ];
   return (
     <div className="min-h-screen bg-background text-foreground font-mono">
       <SiteNav />
@@ -72,12 +88,15 @@ export default function Locker() {
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <button
-              disabled={!isLive}
-              className="inline-flex items-center gap-2 bg-primary text-primary-foreground font-bold px-5 py-2.5 rounded-lg hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            <a
+              href={isLive ? "#create" : undefined}
+              aria-disabled={!isLive}
+              className={`inline-flex items-center gap-2 bg-primary text-primary-foreground font-bold px-5 py-2.5 rounded-lg transition-colors ${
+                isLive ? "hover:bg-primary/90" : "opacity-50 cursor-not-allowed pointer-events-none"
+              }`}
             >
               <Lock className="w-4 h-4" /> {isLive ? "Create a lock" : "Launching soon"}
-            </button>
+            </a>
             <Link
               href="/docs"
               className="inline-flex items-center gap-2 bg-card border border-border text-foreground font-semibold px-5 py-2.5 rounded-lg hover:border-primary/40 transition-colors"
@@ -99,11 +118,7 @@ export default function Locker() {
       {/* Stats strip (preview until live) */}
       <section className="px-4 md:px-8 py-6 border-b border-border/50">
         <div className="max-w-5xl mx-auto grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {[
-            { label: "Total Value Locked", value: isLive ? "—" : "Soon", icon: Lock },
-            { label: "Active Locks", value: isLive ? "—" : "Soon", icon: Clock },
-            { label: "$LOSERS Rewards Paid", value: isLive ? "—" : "Soon", icon: Gift },
-          ].map((s) => (
+          {liveStats.map((s) => (
             <div key={s.label} className="bg-card border border-border rounded-lg px-5 py-4">
               <div className="text-xs uppercase tracking-widest text-muted-foreground mb-1 flex items-center gap-2">
                 <s.icon className="w-3.5 h-3.5" /> {s.label}
@@ -114,8 +129,24 @@ export default function Locker() {
         </div>
       </section>
 
+      {/* Interactive locker */}
+      {isLive && (
+        <section id="create" className="px-4 md:px-8 py-14 scroll-mt-24">
+          <div className="max-w-5xl mx-auto">
+            <h2 className="text-2xl md:text-3xl font-black uppercase tracking-tight mb-2">
+              Lock your tokens
+            </h2>
+            <p className="text-muted-foreground mb-8 max-w-2xl">
+              Pick a token, an amount, and a duration. We price it live and show your
+              exact $LOSERS fee before you confirm.
+            </p>
+            <LockerWidget />
+          </div>
+        </section>
+      )}
+
       {/* How it works */}
-      <section className="px-4 md:px-8 py-14">
+      <section className="px-4 md:px-8 py-14 border-t border-border/50">
         <div className="max-w-5xl mx-auto">
           <h2 className="text-2xl md:text-3xl font-black uppercase tracking-tight mb-2">
             How it works
@@ -277,12 +308,15 @@ export default function Locker() {
               : "The contract is being finalized and audited. Follow along and be first to lock when it goes live."}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3">
-            <button
-              disabled={!isLive}
-              className="inline-flex items-center gap-2 bg-primary text-primary-foreground font-bold px-6 py-3 rounded-lg hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            <a
+              href={isLive ? "#create" : undefined}
+              aria-disabled={!isLive}
+              className={`inline-flex items-center gap-2 bg-primary text-primary-foreground font-bold px-6 py-3 rounded-lg transition-colors ${
+                isLive ? "hover:bg-primary/90" : "opacity-50 cursor-not-allowed pointer-events-none"
+              }`}
             >
               <Lock className="w-4 h-4" /> {isLive ? "Create a lock" : "Launching soon"}
-            </button>
+            </a>
             <a
               href="https://t.me/+b7t2-IGR8oxjMjFh"
               target="_blank"

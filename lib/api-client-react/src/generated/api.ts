@@ -16,8 +16,10 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  ApiError,
   HealthStatus,
-  Leaderboard
+  Leaderboard,
+  TokenPrice
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -177,6 +179,85 @@ export function useGetLeaderboard<TData = Awaited<ReturnType<typeof getLeaderboa
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetLeaderboardQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetTokenPriceUrl = (address: string,) => {
+
+
+
+
+  return `/api/token-price/${address}`
+}
+
+/**
+ * Returns the current USD price for an ERC-20 token on Monad. Tries DexScreener first (DEX-listed / graduated tokens), then falls back to nad.fun's market data for bonding-curve tokens like $LOSERS. Responds 404 when no market price can be found (the token is unpriceable).
+
+ * @summary Token USD price
+ */
+export const getTokenPrice = async (address: string, options?: RequestInit): Promise<TokenPrice> => {
+
+  return customFetch<TokenPrice>(getGetTokenPriceUrl(address),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetTokenPriceQueryKey = (address: string,) => {
+    return [
+    `/api/token-price/${address}`
+    ] as const;
+    }
+
+
+export const getGetTokenPriceQueryOptions = <TData = Awaited<ReturnType<typeof getTokenPrice>>, TError = ErrorType<ApiError>>(address: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTokenPrice>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetTokenPriceQueryKey(address);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTokenPrice>>> = ({ signal }) => getTokenPrice(address, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(address), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTokenPrice>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetTokenPriceQueryResult = NonNullable<Awaited<ReturnType<typeof getTokenPrice>>>
+export type GetTokenPriceQueryError = ErrorType<ApiError>
+
+
+/**
+ * @summary Token USD price
+ */
+
+export function useGetTokenPrice<TData = Awaited<ReturnType<typeof getTokenPrice>>, TError = ErrorType<ApiError>>(
+ address: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTokenPrice>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetTokenPriceQueryOptions(address,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

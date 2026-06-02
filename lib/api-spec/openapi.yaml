@@ -12,6 +12,8 @@ tags:
     description: Health operations
   - name: leaderboard
     description: Staking leaderboard operations
+  - name: pricing
+    description: Token USD price operations
 paths:
   /healthz:
     get:
@@ -41,6 +43,36 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Leaderboard"
+  /token-price/{address}:
+    get:
+      operationId: getTokenPrice
+      tags: [pricing]
+      summary: Token USD price
+      description: >
+        Returns the current USD price for an ERC-20 token on Monad. Tries
+        DexScreener first (DEX-listed / graduated tokens), then falls back to
+        nad.fun's market data for bonding-curve tokens like $LOSERS. Responds
+        404 when no market price can be found (the token is unpriceable).
+      parameters:
+        - name: address
+          in: path
+          required: true
+          description: ERC-20 token contract address (0x-prefixed, 40 hex chars).
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Token price
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenPrice"
+        "404":
+          description: No market price available for this token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
 components:
   schemas:
     HealthStatus:
@@ -70,6 +102,36 @@ components:
         dailyYield:
           type: string
           description: Estimated reward emission to this wallet per day, in $LOSERS, as a decimal string.
+    ApiError:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          description: Human-readable error message.
+    TokenPrice:
+      type: object
+      required:
+        - address
+        - priceUsd
+        - source
+      properties:
+        address:
+          type: string
+          description: Token contract address (lowercased) the price is for.
+        priceUsd:
+          type: string
+          description: Current USD price per token, as a decimal string.
+        source:
+          type: string
+          description: Where the price came from ("dexscreener" or "nad.fun").
+        symbol:
+          type: ["string", "null"]
+          description: Token symbol, when known.
+        decimals:
+          type: ["integer", "null"]
+          description: Token decimals, when known.
     Leaderboard:
       type: object
       required:

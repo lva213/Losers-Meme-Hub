@@ -35,3 +35,21 @@ export const GetLeaderboardResponse = zod.object({
 })
 
 
+/**
+ * Returns the current USD price for an ERC-20 token on Monad. Tries DexScreener first (DEX-listed / graduated tokens), then falls back to nad.fun's market data for bonding-curve tokens like $LOSERS. Responds 404 when no market price can be found (the token is unpriceable).
+
+ * @summary Token USD price
+ */
+export const GetTokenPriceParams = zod.object({
+  "address": zod.coerce.string().describe('ERC-20 token contract address (0x-prefixed, 40 hex chars).')
+})
+
+export const GetTokenPriceResponse = zod.object({
+  "address": zod.string().describe('Token contract address (lowercased) the price is for.'),
+  "priceUsd": zod.string().describe('Current USD price per token, as a decimal string.'),
+  "source": zod.string().describe('Where the price came from (\"dexscreener\" or \"nad.fun\").'),
+  "symbol": zod.string().nullish().describe('Token symbol, when known.'),
+  "decimals": zod.number().nullish().describe('Token decimals, when known.')
+})
+
+

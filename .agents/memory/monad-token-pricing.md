@@ -18,3 +18,6 @@ Need: USD price of an arbitrary locked ERC20 AND of $LOSERS, to compute the Lock
 
 ## Recommendation
 Backend price endpoint in api-server (avoids CORS, lets us cache ~30s + rate-limit): try DexScreener first (broad coverage, graduated/V3), fall back to scanning nad.fun `/order/*` lists for V2/curve tokens like $LOSERS. Tokens with no market anywhere have no price → must reject or require manual USD entry. Frontend computes fee from these prices and passes `feeAmount` into createLock (fee is caller-trusted on-chain — see locker-contract.md).
+
+## DexScreener quirk (verified June 2026)
+- DexScreener's pair `priceUsd` is ALWAYS the **baseToken**'s USD price. When fetching by `/tokens/{addr}`, the target may appear as the QUOTE side of some pairs — those pairs' `priceUsd` is a DIFFERENT token's price. Filter to pairs where `baseToken.address === target` before reading `priceUsd`, or you'll charge the wrong fee.
