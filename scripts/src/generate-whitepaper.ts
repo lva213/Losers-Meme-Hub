@@ -169,9 +169,43 @@ P(
 doc.fillColor(FG).font("Helvetica-Bold").fontSize(11).text("Reward streaming").moveDown(0.2);
 P(
   "Rewards are distributed using the Synthetix StakingRewards pattern: a reward rate (tokens per second) is set when " +
-  "the team or any holder calls notifyRewardAmount(amount). The contract pro-rates the new amount over the remaining " +
-  "duration and resets the period to the configured duration (default: 7 days). Each user accrues a per-share index " +
-  "and can claim at any time without unstaking."
+  "notifyRewardAmount(amount) is called. The contract pro-rates the new amount over the remaining duration and resets " +
+  "the period to the configured duration (default: 7 days). Each user accrues a per-share index and can claim at any " +
+  "time without unstaking."
+);
+
+doc.fillColor(FG).font("Helvetica-Bold").fontSize(11).text("Auto-funded rewards (Sablier Flow)").moveDown(0.2);
+P(
+  "The reward pool used to be refilled by hand: the team had to call notifyRewardAmount whenever rewards ran low, so " +
+  "holders depended on someone being awake to keep rewards flowing. That dependency is gone. The staking contract is " +
+  "now owned by a small, permissionless forwarder called LosersRewardStreamer. A public Sablier Flow stream releases " +
+  "$LOSERS to that forwarder continuously over time, and anyone — you, a bot, a stranger — can call the forwarder's " +
+  "poke() function to push the streamed tokens into the reward pool. No team wallet is required, and there is nothing " +
+  "to trust about who triggers it."
+);
+Bullet([
+  "A Sablier Flow stream steadily releases $LOSERS to the streamer contract over time.",
+  "Anyone calls poke() on the streamer — it is permissionless and safe to call at any time; if nothing has streamed " +
+    "yet, it simply does nothing.",
+  "poke() withdraws the queued $LOSERS from the stream and forwards it into the staking reward pool via " +
+    "notifyRewardAmount, which restarts the linear reward period.",
+  "Stakers' rewards keep accruing without anyone on the team lifting a finger.",
+]);
+P(
+  "The design is trustless by construction: the reward token can only leave the streamer one way — poke() into the " +
+  "staking reward pool — and the streamer's emergency token-rescue function explicitly rejects the $LOSERS reward " +
+  "token, so it cannot be used as a backdoor. Any optional automation key (a keeper that pokes on a schedule) has no " +
+  "special powers beyond calling the same public poke() everyone else can."
+);
+doc.fillColor(RED).font("Helvetica-Bold").fontSize(10.5).text(
+  "Important — \u201cauto-funded\u201d is not \u201cguaranteed forever.\u201d", { lineGap: 2 }
+).moveDown(0.2);
+P(
+  "The reward stream uses Sablier Flow, which is sender-pausable. Whoever created and funds the stream (the sender) " +
+  "can pause it, slow it, or stop topping it up at any time. This is different from Sablier Lockup streams, which are " +
+  "irrevocable. So while no one needs to be trusted to deliver rewards that are already streaming, the ongoing supply " +
+  "of new rewards depends on the stream sender continuing to fund it. If the stream is paused, the live status on the " +
+  "staking page will show \u201cStream paused by sender.\u201d"
 );
 
 doc.fillColor(FG).font("Helvetica-Bold").fontSize(11).text("Cooldown").moveDown(0.2);
