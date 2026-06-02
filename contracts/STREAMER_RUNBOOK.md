@@ -208,16 +208,18 @@ start auto-funding locker rewards.
    ```
    Undo anytime via the forwarder's `transferLockerOwnership` (escape hatch).
 
-5. **Fund it** — anyone can `poke()` permissionlessly; point the keeper at this
-   forwarder too (it covers the v3.0 native withdraw fee the same way: pre-funded
-   native MON on the streamer or `KEEPER_POKE_VALUE_WEI`).
+5. **Fund it** — anyone can `poke()` permissionlessly. The api-server keeper pokes
+   this forwarder automatically once you set `LOCKER_STREAMER_ADDRESS=<locker-streamer>`
+   (it covers the v3.0 native withdraw fee the same way: pre-funded native MON on the
+   streamer or `KEEPER_POKE_VALUE_WEI`). Until then `poke()` can be called manually.
 
 **Pass criterion:** after a poke, the locker's `rewardReserve` rises by the
 streamed amount and the locker streamer holds 0 $LOSERS.
 
-> Note: the existing keeper currently pokes only the staking streamer. Wiring it to
-> also poke the locker streamer is a small follow-up to do once this is deployed;
-> until then `poke()` can be called by anyone (including manually).
+> The keeper pokes BOTH forwarders each cycle: staking via `STREAMER_ADDRESS` and the
+> locker via `LOCKER_STREAMER_ADDRESS`. Each is independent — one being unset or
+> failing never blocks the other — and `GET /api/keeper/status` reports per-target
+> health under `targets[]` plus `lockerStreamerAddress`.
 
 ### Locker streamer deployment log
 

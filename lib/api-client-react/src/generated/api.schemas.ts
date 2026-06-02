@@ -25,6 +25,54 @@ export interface ApiError {
   error: string;
 }
 
+export interface KeeperTarget {
+  /** Which reward pool this forwarder tops up — "staking" or "locker". */
+  label: string;
+  /** The streamer contract address the keeper pokes for this pool. */
+  streamerAddress: string;
+  /** This target's health — "ok", "warning", "stalled", or "disabled". */
+  status: string;
+  /** Reasons behind this target's warning/stalled status (label-prefixed; empty when healthy). */
+  alerts: string[];
+  /**
+     * ISO-8601 timestamp of the last completed poke cycle for this target.
+     * @nullable
+     */
+  lastCycleAt?: string | null;
+  /**
+     * ISO-8601 timestamp of the last poke that actually forwarded funds for this target.
+     * @nullable
+     */
+  lastForwardAt?: string | null;
+  /**
+     * Amount forwarded by the last successful poke for this target, in $LOSERS as a decimal string.
+     * @nullable
+     */
+  lastForwardAmount?: string | null;
+  /** Consecutive failed poke cycles for this target since its last success. */
+  consecutiveFailures: number;
+  /**
+     * Message of the most recent poke error for this target, when any.
+     * @nullable
+     */
+  lastError?: string | null;
+  /**
+     * ISO-8601 timestamp of the most recent poke error for this target, when any.
+     * @nullable
+     */
+  lastErrorAt?: string | null;
+  /**
+     * Amount the next poke would forward right now for this target, in $LOSERS as a decimal string.
+     * @nullable
+     */
+  pendingForward?: string | null;
+  /**
+     * ISO-8601 timestamp the reward period ends (staking only; null for the locker).
+     * @nullable
+     */
+  periodFinish?: string | null;
+}
+
 export interface KeeperStatus {
   /** Whether the keeper is configured to run (streamer address + key present). */
   configured: boolean;
@@ -38,10 +86,15 @@ export interface KeeperStatus {
      */
   keeperAddress?: string | null;
   /**
-     * LosersRewardStreamer address the keeper pokes, when configured.
+     * Staking LosersRewardStreamer address the keeper pokes, when configured. Mirrors the staking entry in `targets`.
      * @nullable
      */
   streamerAddress?: string | null;
+  /**
+     * Locker LosersLockerStreamer address the keeper pokes, when configured. Null until the locker streamer is deployed and set.
+     * @nullable
+     */
+  lockerStreamerAddress?: string | null;
   /** Configured poll cadence between poke cycles, in milliseconds. */
   intervalMs: number;
   /**
@@ -81,6 +134,8 @@ export interface KeeperStatus {
      * @nullable
      */
   pendingForward?: string | null;
+  /** Per-forwarder health for each configured poke target (staking and/or locker). */
+  targets?: KeeperTarget[];
   /** ISO-8601 timestamp when this status snapshot was computed. */
   checkedAt: string;
 }

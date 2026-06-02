@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { KeeperTarget } from './keeperTarget';
 
 export interface KeeperStatus {
   /** Whether the keeper is configured to run (streamer address + key present). */
@@ -19,10 +20,15 @@ export interface KeeperStatus {
      */
   keeperAddress?: string | null;
   /**
-     * LosersRewardStreamer address the keeper pokes, when configured.
+     * Staking LosersRewardStreamer address the keeper pokes, when configured. Mirrors the staking entry in `targets`.
      * @nullable
      */
   streamerAddress?: string | null;
+  /**
+     * Locker LosersLockerStreamer address the keeper pokes, when configured. Null until the locker streamer is deployed and set.
+     * @nullable
+     */
+  lockerStreamerAddress?: string | null;
   /** Configured poll cadence between poke cycles, in milliseconds. */
   intervalMs: number;
   /**
@@ -62,6 +68,8 @@ export interface KeeperStatus {
      * @nullable
      */
   pendingForward?: string | null;
+  /** Per-forwarder health for each configured poke target (staking and/or locker). */
+  targets?: KeeperTarget[];
   /** ISO-8601 timestamp when this status snapshot was computed. */
   checkedAt: string;
 }

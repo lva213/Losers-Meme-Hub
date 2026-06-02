@@ -144,6 +144,16 @@ export const STREAMER_ADDRESS =
     ? getAddress(RAW_STREAMER)
     : undefined;
 
+// LosersLockerStreamer forwarder (trustless Sablier -> locker reward-reserve
+// top-up). Independent of the staking streamer above — its own separate Sablier
+// stream funds the locker. Optional: when unset, the keeper just skips the locker
+// poke and only tops up staking. Shares the same ABI (poke/streamId/minTopUp).
+const RAW_LOCKER_STREAMER = process.env["LOCKER_STREAMER_ADDRESS"]?.trim();
+export const LOCKER_STREAMER_ADDRESS =
+  RAW_LOCKER_STREAMER && /^0x[0-9a-fA-F]{40}$/.test(RAW_LOCKER_STREAMER)
+    ? getAddress(RAW_LOCKER_STREAMER)
+    : undefined;
+
 export const streamerAbi = [
   {
     type: "function",

@@ -45,7 +45,8 @@ export const GetKeeperStatusResponse = zod.object({
   "status": zod.string().describe('Overall health — \"ok\", \"warning\", \"stalled\", or \"disabled\".'),
   "alerts": zod.array(zod.string()).describe('Human-readable reasons behind a warning\/stalled status (empty when healthy).'),
   "keeperAddress": zod.string().nullish().describe('Keeper wallet address paying gas for poke(), when configured.'),
-  "streamerAddress": zod.string().nullish().describe('LosersRewardStreamer address the keeper pokes, when configured.'),
+  "streamerAddress": zod.string().nullish().describe('Staking LosersRewardStreamer address the keeper pokes, when configured. Mirrors the staking entry in `targets`.'),
+  "lockerStreamerAddress": zod.string().nullish().describe('Locker LosersLockerStreamer address the keeper pokes, when configured. Null until the locker streamer is deployed and set.'),
   "intervalMs": zod.number().describe('Configured poll cadence between poke cycles, in milliseconds.'),
   "lastCycleAt": zod.string().nullish().describe('ISO-8601 timestamp of the last completed keeper cycle (success or no-op skip).'),
   "lastForwardAt": zod.string().nullish().describe('ISO-8601 timestamp of the last poke that actually forwarded funds.'),
@@ -55,6 +56,20 @@ export const GetKeeperStatusResponse = zod.object({
   "lastErrorAt": zod.string().nullish().describe('ISO-8601 timestamp of the most recent keeper cycle error.'),
   "periodFinish": zod.string().nullish().describe('ISO-8601 timestamp the staking reward period ends, read on-chain.'),
   "pendingForward": zod.string().nullish().describe('Amount the next poke would forward right now, in $LOSERS as a decimal string.'),
+  "targets": zod.array(zod.object({
+  "label": zod.string().describe('Which reward pool this forwarder tops up — \"staking\" or \"locker\".'),
+  "streamerAddress": zod.string().describe('The streamer contract address the keeper pokes for this pool.'),
+  "status": zod.string().describe('This target\'s health — \"ok\", \"warning\", \"stalled\", or \"disabled\".'),
+  "alerts": zod.array(zod.string()).describe('Reasons behind this target\'s warning\/stalled status (label-prefixed; empty when healthy).'),
+  "lastCycleAt": zod.string().nullish().describe('ISO-8601 timestamp of the last completed poke cycle for this target.'),
+  "lastForwardAt": zod.string().nullish().describe('ISO-8601 timestamp of the last poke that actually forwarded funds for this target.'),
+  "lastForwardAmount": zod.string().nullish().describe('Amount forwarded by the last successful poke for this target, in $LOSERS as a decimal string.'),
+  "consecutiveFailures": zod.number().describe('Consecutive failed poke cycles for this target since its last success.'),
+  "lastError": zod.string().nullish().describe('Message of the most recent poke error for this target, when any.'),
+  "lastErrorAt": zod.string().nullish().describe('ISO-8601 timestamp of the most recent poke error for this target, when any.'),
+  "pendingForward": zod.string().nullish().describe('Amount the next poke would forward right now for this target, in $LOSERS as a decimal string.'),
+  "periodFinish": zod.string().nullish().describe('ISO-8601 timestamp the reward period ends (staking only; null for the locker).')
+})).optional().describe('Per-forwarder health for each configured poke target (staking and\/or locker).'),
   "checkedAt": zod.string().describe('ISO-8601 timestamp when this status snapshot was computed.')
 })
 

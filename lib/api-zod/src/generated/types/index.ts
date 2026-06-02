@@ -10,6 +10,7 @@ export * from './apiError';
 export * from './errorEnvelope';
 export * from './healthStatus';
 export * from './keeperStatus';
+export * from './keeperTarget';
 export * from './leaderboard';
 export * from './leaderboardEntry';
 export * from './lockDirectory';

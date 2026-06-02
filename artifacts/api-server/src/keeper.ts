@@ -1,4 +1,10 @@
-import { createWalletClient, http, formatUnits, type Hex } from "viem";
+import {
+  createWalletClient,
+  http,
+  formatUnits,
+  type Hex,
+  type Address,
+} from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { logger } from "./lib/logger";
 import {
@@ -6,19 +12,25 @@ import {
   publicClient,
   withRpcLimit,
   STREAMER_ADDRESS,
+  LOCKER_STREAMER_ADDRESS,
   streamerAbi,
   STAKING_ADDRESS,
   stakingReadAbi,
   TOKEN_DECIMALS,
 } from "./lib/chain";
 
-// Trustless Sablier -> staking reward top-up keeper.
+// Trustless Sablier -> reward top-up keeper.
 //
-// The streamer's poke() is permissionless (anyone can call it) and can only ever
-// move funds from the public Sablier stream into the staking reward pool. This
-// keeper just pays gas to call it on a cadence so funding is automatic — the key
-// has NO special authority and can never divert funds. When the streamer address
-// or keeper key is not configured, the keeper stays off.
+// Each streamer's poke() is permissionless (anyone can call it) and can only ever
+// move funds from its public Sablier stream into the reward pool it forwards to.
+// This keeper just pays gas to call poke() on a cadence so funding is automatic —
+// the key has NO special authority and can never divert funds.
+//
+// There are two independent forwarders, each with its OWN Sablier stream:
+//   - "staking" — STREAMER_ADDRESS, tops up the staking reward pool.
+//   - "locker"  — LOCKER_STREAMER_ADDRESS, tops up the Losers Locker reward reserve.
+// Each is poked separately; one being unset or failing never affects the other.
+// When no streamer address (or no keeper key) is configured, the keeper stays off.
 
 const RPC_URL = process.env["MONAD_RPC_URL"] ?? "https://rpc.monad.xyz";
 
@@ -197,18 +209,56 @@ function resolveKey(): Hex | null {
   return k as Hex;
 }
 
+// --- Poke targets -------------------------------------------------------------
+// The keeper pokes each configured streamer independently. "staking" carries the
+// extra reward-period-lapse warning logic; "locker" only has stall detection (its
+// reward reserve has no on-chain period to lapse). Built once from env at load.
+type TargetLabel = "staking" | "locker";
+
+type PokeTarget = {
+  label: TargetLabel;
+  address: Address;
+};
+
+const POKE_TARGETS: PokeTarget[] = [
+  ...(STREAMER_ADDRESS
+    ? [{ label: "staking" as const, address: STREAMER_ADDRESS }]
+    : []),
+  ...(LOCKER_STREAMER_ADDRESS
+    ? [{ label: "locker" as const, address: LOCKER_STREAMER_ADDRESS }]
+    : []),
+];
+
 // --- Health state (in-memory) -------------------------------------------------
-// Tracks the keeper's recent activity so a stalled loop can be detected and
+// Tracks each target's recent activity so a stalled loop can be detected and
 // surfaced. Reset on process restart; combined with fresh on-chain reads in
 // getKeeperHealth().
+type TargetState = {
+  lastCycleAt: number | null;
+  lastForwardAt: number | null;
+  lastForwardAmountWei: bigint | null;
+  consecutiveFailures: number;
+  lastError: string | null;
+  lastErrorAt: number | null;
+};
+
+function freshTargetState(): TargetState {
+  return {
+    lastCycleAt: null,
+    lastForwardAt: null,
+    lastForwardAmountWei: null,
+    consecutiveFailures: 0,
+    lastError: null,
+    lastErrorAt: null,
+  };
+}
+
 const startedAt = Date.now();
 let keeperAccount: ReturnType<typeof privateKeyToAccount> | null = null;
-let lastCycleAt: number | null = null;
-let lastForwardAt: number | null = null;
-let lastForwardAmountWei: bigint | null = null;
-let consecutiveFailures = 0;
-let lastError: string | null = null;
-let lastErrorAt: number | null = null;
+const targetState = new Map<TargetLabel, TargetState>(
+  POKE_TARGETS.map((t) => [t.label, freshTargetState()]),
+);
+
 // Last keeper status pushed to the chat webhook. Used to de-duplicate alerts so
 // we notify on state transitions (ok -> warning/stalled and back) rather than on
 // every health-check tick.
@@ -222,12 +272,33 @@ let lastAlertSentAt: number | null = null;
 
 type KeeperStatus = "ok" | "warning" | "stalled" | "disabled";
 
+// Per-target health snapshot. The staking target additionally reports
+// periodFinish; the locker target leaves it null.
+export type KeeperTargetHealth = {
+  label: TargetLabel;
+  streamerAddress: string;
+  status: KeeperStatus;
+  alerts: string[];
+  lastCycleAt: string | null;
+  lastForwardAt: string | null;
+  lastForwardAmount: string | null;
+  consecutiveFailures: number;
+  lastError: string | null;
+  lastErrorAt: string | null;
+  pendingForward: string | null;
+  periodFinish: string | null;
+};
+
 export type KeeperHealth = {
   configured: boolean;
   status: KeeperStatus;
   alerts: string[];
   keeperAddress: string | null;
+  // Backward-compatible top-level fields mirror the STAKING target (the primary
+  // one). `lockerStreamerAddress` and the per-target `targets` array expose the
+  // full picture for both forwarders.
   streamerAddress: string | null;
+  lockerStreamerAddress: string | null;
   intervalMs: number;
   lastCycleAt: string | null;
   lastForwardAt: string | null;
@@ -237,6 +308,7 @@ export type KeeperHealth = {
   lastErrorAt: string | null;
   periodFinish: string | null;
   pendingForward: string | null;
+  targets: KeeperTargetHealth[];
   checkedAt: string;
 };
 
@@ -321,15 +393,17 @@ export function classifyKeeperHealth(
   return { status, alerts };
 }
 
-// Read-only simulation of poke(): returns how much the next poke would forward
-// right now (0 when nothing is streamed / below the dust threshold).
+// Read-only simulation of poke() for a given streamer: returns how much the next
+// poke would forward right now (0 when nothing is streamed / below the dust
+// threshold).
 async function simulateForward(
   account: ReturnType<typeof privateKeyToAccount>,
+  address: Address,
 ): Promise<{ forwarded: bigint; request: unknown }> {
   const { result, request } = await withRpcLimit(() =>
     publicClient.simulateContract({
       account,
-      address: STREAMER_ADDRESS!,
+      address,
       abi: streamerAbi,
       functionName: "poke",
       value: KEEPER_POKE_VALUE_WEI,
@@ -338,14 +412,13 @@ async function simulateForward(
   return { forwarded: result as bigint, request };
 }
 
-// Runs one poke cycle. Returns the amount forwarded (0 when skipped). Throws on
-// any RPC/tx failure so the caller can record it against health state.
+// Runs one poke cycle for a single target. Returns the amount forwarded (0 when
+// skipped). Throws on any RPC/tx failure so the caller can record it against that
+// target's health state.
 async function pokeOnce(
   account: ReturnType<typeof privateKeyToAccount>,
+  target: PokeTarget,
 ): Promise<bigint> {
-  const streamer = STREAMER_ADDRESS;
-  if (!streamer) return 0n;
-
   const walletClient = createWalletClient({
     account,
     chain: monadMainnet,
@@ -357,11 +430,14 @@ async function pokeOnce(
   });
 
   // Simulate first so we don't burn gas on a no-op (and to surface reverts).
-  const { forwarded, request } = await simulateForward(account);
+  const { forwarded, request } = await simulateForward(account, target.address);
 
   if (forwarded === 0n) {
     // Nothing streamed yet / below dust threshold — skip the tx to save gas.
-    logger.debug("keeper: poke would forward 0 — skipping tx this cycle.");
+    logger.debug(
+      { pool: target.label },
+      "keeper: poke would forward 0 — skipping tx this cycle.",
+    );
     return 0n;
   }
 
@@ -371,25 +447,37 @@ async function pokeOnce(
     ),
   );
   logger.info(
-    { hash, forwarded: formatUnits(forwarded, TOKEN_DECIMALS) },
-    "keeper: poke() submitted — topping up staking reward pool",
+    { hash, pool: target.label, forwarded: formatUnits(forwarded, TOKEN_DECIMALS) },
+    `keeper: poke() submitted — topping up ${target.label} reward pool`,
   );
   await withRpcLimit(() => publicClient.waitForTransactionReceipt({ hash }));
-  logger.info({ hash }, "keeper: poke() confirmed");
+  logger.info({ hash, pool: target.label }, "keeper: poke() confirmed");
   return forwarded;
 }
 
+// Worst-of aggregation: a single stalled target makes the whole keeper stalled,
+// a warning beats ok. Used to roll per-target statuses into one overall status.
+function worseStatus(a: KeeperStatus, b: KeeperStatus): KeeperStatus {
+  const rank: Record<KeeperStatus, number> = {
+    disabled: 0,
+    ok: 1,
+    warning: 2,
+    stalled: 3,
+  };
+  return rank[a] >= rank[b] ? a : b;
+}
+
 /**
- * Snapshot of keeper health: in-memory cycle history combined with best-effort
- * fresh on-chain reads. Safe to call regardless of whether the keeper is
- * configured (chain reads are skipped/tolerant when they can't run).
+ * Snapshot of keeper health: per-target in-memory cycle history combined with
+ * best-effort fresh on-chain reads, plus an aggregate roll-up. Safe to call
+ * regardless of whether the keeper is configured (chain reads are skipped/tolerant
+ * when they can't run).
  */
 export async function getKeeperHealth(): Promise<KeeperHealth> {
   const now = Date.now();
-  const configured = !!(STREAMER_ADDRESS && keeperAccount);
+  const configured = !!(POKE_TARGETS.length > 0 && keeperAccount);
 
-  // Best-effort on-chain reads — never let a transient RPC failure break the
-  // status response; just report nulls and rely on cycle history instead.
+  // Staking reward period — only relevant to the staking target's warning logic.
   let periodFinishSec: bigint | null = null;
   try {
     periodFinishSec = await withRpcLimit(() =>
@@ -403,26 +491,76 @@ export async function getKeeperHealth(): Promise<KeeperHealth> {
     logger.debug({ err }, "keeper health: periodFinish read failed");
   }
 
-  let pendingForwardWei: bigint | null = null;
-  if (configured && keeperAccount) {
-    try {
-      pendingForwardWei = (await simulateForward(keeperAccount)).forwarded;
-    } catch (err) {
-      logger.debug({ err }, "keeper health: poke simulate failed");
+  const targets: KeeperTargetHealth[] = [];
+  for (const target of POKE_TARGETS) {
+    const st = targetState.get(target.label) ?? freshTargetState();
+    const isStaking = target.label === "staking";
+
+    // Best-effort simulate — never let a transient RPC failure break the status
+    // response; report null and rely on cycle history instead.
+    let pendingForwardWei: bigint | null = null;
+    if (configured && keeperAccount) {
+      try {
+        pendingForwardWei = (
+          await simulateForward(keeperAccount, target.address)
+        ).forwarded;
+      } catch (err) {
+        logger.debug(
+          { err, pool: target.label },
+          "keeper health: poke simulate failed",
+        );
+      }
     }
+
+    const { status, alerts } = classifyKeeperHealth({
+      configured,
+      now,
+      startedAt,
+      lastCycleAt: st.lastCycleAt,
+      intervalMs: KEEPER_INTERVAL_MS,
+      staleMultiplier: STALE_MULTIPLIER,
+      periodLapseWarningMs: PERIOD_LAPSE_WARNING_MS,
+      // The reward-period lapse warning only applies to the staking pool; the
+      // locker reserve has no on-chain period, so it only gets stall detection.
+      periodFinishSec: isStaking ? periodFinishSec : null,
+      pendingForwardWei,
+    });
+
+    targets.push({
+      label: target.label,
+      streamerAddress: target.address,
+      status,
+      alerts: alerts.map((a) => `${target.label}: ${a}`),
+      lastCycleAt: toIso(st.lastCycleAt),
+      lastForwardAt: toIso(st.lastForwardAt),
+      lastForwardAmount:
+        st.lastForwardAmountWei === null
+          ? null
+          : formatUnits(st.lastForwardAmountWei, TOKEN_DECIMALS),
+      consecutiveFailures: st.consecutiveFailures,
+      lastError: st.lastError,
+      lastErrorAt: toIso(st.lastErrorAt),
+      pendingForward:
+        pendingForwardWei === null
+          ? null
+          : formatUnits(pendingForwardWei, TOKEN_DECIMALS),
+      periodFinish:
+        isStaking && periodFinishSec !== null
+          ? new Date(Number(periodFinishSec) * 1000).toISOString()
+          : null,
+    });
   }
 
-  const { status, alerts } = classifyKeeperHealth({
-    configured,
-    now,
-    startedAt,
-    lastCycleAt,
-    intervalMs: KEEPER_INTERVAL_MS,
-    staleMultiplier: STALE_MULTIPLIER,
-    periodLapseWarningMs: PERIOD_LAPSE_WARNING_MS,
-    periodFinishSec,
-    pendingForwardWei,
-  });
+  // Aggregate: overall status is the worst of all targets; alerts concatenate.
+  const status: KeeperStatus = configured
+    ? targets.reduce<KeeperStatus>((acc, t) => worseStatus(acc, t.status), "ok")
+    : "disabled";
+  const alerts = targets.flatMap((t) => t.alerts);
+
+  // Backward-compatible top-level fields mirror the staking target (the primary
+  // one), falling back to the first configured target if staking isn't set.
+  const primary =
+    targets.find((t) => t.label === "staking") ?? targets[0] ?? null;
 
   return {
     configured,
@@ -430,24 +568,17 @@ export async function getKeeperHealth(): Promise<KeeperHealth> {
     alerts,
     keeperAddress: keeperAccount?.address ?? null,
     streamerAddress: STREAMER_ADDRESS ?? null,
+    lockerStreamerAddress: LOCKER_STREAMER_ADDRESS ?? null,
     intervalMs: KEEPER_INTERVAL_MS,
-    lastCycleAt: toIso(lastCycleAt),
-    lastForwardAt: toIso(lastForwardAt),
-    lastForwardAmount:
-      lastForwardAmountWei === null
-        ? null
-        : formatUnits(lastForwardAmountWei, TOKEN_DECIMALS),
-    consecutiveFailures,
-    lastError,
-    lastErrorAt: toIso(lastErrorAt),
-    periodFinish:
-      periodFinishSec === null
-        ? null
-        : new Date(Number(periodFinishSec) * 1000).toISOString(),
-    pendingForward:
-      pendingForwardWei === null
-        ? null
-        : formatUnits(pendingForwardWei, TOKEN_DECIMALS),
+    lastCycleAt: primary?.lastCycleAt ?? null,
+    lastForwardAt: primary?.lastForwardAt ?? null,
+    lastForwardAmount: primary?.lastForwardAmount ?? null,
+    consecutiveFailures: primary?.consecutiveFailures ?? 0,
+    lastError: primary?.lastError ?? null,
+    lastErrorAt: primary?.lastErrorAt ?? null,
+    periodFinish: primary?.periodFinish ?? null,
+    pendingForward: primary?.pendingForward ?? null,
+    targets,
     checkedAt: new Date(now).toISOString(),
   };
 }
@@ -586,16 +717,50 @@ async function runHealthCheck(): Promise<void> {
   }
 }
 
+// Pokes a single target and records the outcome against its health state. Each
+// target is independent: one throwing never prevents the others from being poked.
+async function tickTarget(
+  account: ReturnType<typeof privateKeyToAccount>,
+  target: PokeTarget,
+): Promise<void> {
+  const st = targetState.get(target.label) ?? freshTargetState();
+  targetState.set(target.label, st);
+  try {
+    const forwarded = await pokeOnce(account, target);
+    st.lastCycleAt = Date.now();
+    st.consecutiveFailures = 0;
+    st.lastError = null;
+    st.lastErrorAt = null;
+    if (forwarded > 0n) {
+      st.lastForwardAt = st.lastCycleAt;
+      st.lastForwardAmountWei = forwarded;
+    }
+  } catch (err) {
+    st.consecutiveFailures += 1;
+    st.lastError = err instanceof Error ? err.message : String(err);
+    st.lastErrorAt = Date.now();
+    logger.warn(
+      { err, pool: target.label, consecutiveFailures: st.consecutiveFailures },
+      "keeper: poke cycle failed (will retry next interval)",
+    );
+  }
+}
+
 /**
- * Start the background keeper loop. No-op (logs why) unless both the streamer
- * address and a keeper private key are configured.
+ * Start the background keeper loop. No-op (logs why) unless at least one streamer
+ * address and a keeper private key are configured. Pokes every configured target
+ * (staking and/or locker) each tick.
  */
 export function startKeeperLoop(): void {
   const key = resolveKey();
-  if (!STREAMER_ADDRESS || !key) {
+  if (POKE_TARGETS.length === 0 || !key) {
     logger.info(
-      { hasStreamer: !!STREAMER_ADDRESS, hasKey: !!key },
-      "keeper: not configured (need STREAMER_ADDRESS + STREAMER_KEEPER_PRIVATE_KEY) — staying off.",
+      {
+        hasStreamer: !!STREAMER_ADDRESS,
+        hasLockerStreamer: !!LOCKER_STREAMER_ADDRESS,
+        hasKey: !!key,
+      },
+      "keeper: not configured (need STREAMER_ADDRESS and/or LOCKER_STREAMER_ADDRESS + STREAMER_KEEPER_PRIVATE_KEY) — staying off.",
     );
     return;
   }
@@ -605,31 +770,20 @@ export function startKeeperLoop(): void {
   logger.info(
     {
       keeper: account.address,
-      streamer: STREAMER_ADDRESS,
+      targets: POKE_TARGETS.map((t) => ({
+        pool: t.label,
+        streamer: t.address,
+      })),
       intervalMs: KEEPER_INTERVAL_MS,
     },
     "keeper: started",
   );
 
+  // Poke every configured target each tick, sequentially so they share the RPC
+  // rate limiter cleanly. Each target tracks its own health independently.
   const tick = async () => {
-    try {
-      const forwarded = await pokeOnce(account);
-      lastCycleAt = Date.now();
-      consecutiveFailures = 0;
-      lastError = null;
-      lastErrorAt = null;
-      if (forwarded > 0n) {
-        lastForwardAt = lastCycleAt;
-        lastForwardAmountWei = forwarded;
-      }
-    } catch (err) {
-      consecutiveFailures += 1;
-      lastError = err instanceof Error ? err.message : String(err);
-      lastErrorAt = Date.now();
-      logger.warn(
-        { err, consecutiveFailures },
-        "keeper: poke cycle failed (will retry next interval)",
-      );
+    for (const target of POKE_TARGETS) {
+      await tickTarget(account, target);
     }
   };
 
