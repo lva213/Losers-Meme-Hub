@@ -36,6 +36,30 @@ export const GetLeaderboardResponse = zod.object({
 
 
 /**
+ * Health of the trustless reward-funding keeper that periodically calls the streamer's poke() to top up the staking reward pool. Combines the keeper's in-memory cycle history with fresh on-chain reads so the team can spot a stalled keeper or a reward period about to lapse while the stream still has funds to forward.
+
+ * @summary Reward-funding keeper status
+ */
+export const GetKeeperStatusResponse = zod.object({
+  "configured": zod.boolean().describe('Whether the keeper is configured to run (streamer address + key present).'),
+  "status": zod.string().describe('Overall health — \"ok\", \"warning\", \"stalled\", or \"disabled\".'),
+  "alerts": zod.array(zod.string()).describe('Human-readable reasons behind a warning\/stalled status (empty when healthy).'),
+  "keeperAddress": zod.string().nullish().describe('Keeper wallet address paying gas for poke(), when configured.'),
+  "streamerAddress": zod.string().nullish().describe('LosersRewardStreamer address the keeper pokes, when configured.'),
+  "intervalMs": zod.number().describe('Configured poll cadence between poke cycles, in milliseconds.'),
+  "lastCycleAt": zod.string().nullish().describe('ISO-8601 timestamp of the last completed keeper cycle (success or no-op skip).'),
+  "lastForwardAt": zod.string().nullish().describe('ISO-8601 timestamp of the last poke that actually forwarded funds.'),
+  "lastForwardAmount": zod.string().nullish().describe('Amount forwarded by the last successful poke, in $LOSERS as a decimal string.'),
+  "consecutiveFailures": zod.number().describe('Number of consecutive failed keeper cycles since the last success.'),
+  "lastError": zod.string().nullish().describe('Message of the most recent keeper cycle error, when any.'),
+  "lastErrorAt": zod.string().nullish().describe('ISO-8601 timestamp of the most recent keeper cycle error.'),
+  "periodFinish": zod.string().nullish().describe('ISO-8601 timestamp the staking reward period ends, read on-chain.'),
+  "pendingForward": zod.string().nullish().describe('Amount the next poke would forward right now, in $LOSERS as a decimal string.'),
+  "checkedAt": zod.string().describe('ISO-8601 timestamp when this status snapshot was computed.')
+})
+
+
+/**
  * Returns the current USD price for an ERC-20 token on Monad. Tries DexScreener first (DEX-listed / graduated tokens), then falls back to nad.fun's market data for bonding-curve tokens like $LOSERS. Responds 404 when no market price can be found (the token is unpriceable).
 
  * @summary Token USD price

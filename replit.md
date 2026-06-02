@@ -37,6 +37,7 @@ _Replace the heading above with the project's name, and this line with one sente
 - Staker discovery runs two ways: (1) a background loop (`startIndexerLoop` in `indexer.ts`, started at server boot, every `INDEXER_INTERVAL_MS` ms, default 2000) that keeps advancing the cursor whenever the process is awake, and (2) a request-driven advance on each cache-missed `GET /api/leaderboard`. The background loop is what keeps the roster current — the request-driven advance alone (≤ once per 15s cache TTL, only when traffic exists) drifts far behind Monad's fast blocks on a low-traffic site, hiding newly-staked wallets. Live balances are always read fresh, so existing stakers are never stale; only brand-new stakers wait for the cursor to reach their block.
 - `GET /api/leaderboard` is cached in-memory (~15s TTL) with single-flight dedup so concurrent visitors don't each trigger a full chain read.
 - Wallet links open to `https://monadexplorer.com/address/{addr}` (user choice).
+- The reward-funding keeper (`artifacts/api-server/src/keeper.ts`) tracks in-memory cycle history and runs a health-check loop that emits a log-based alert (`logger.error` when stalled, `logger.warn` when a reward period is about to lapse while the stream still has funds to forward). The same snapshot is served at `GET /api/keeper/status` for on-demand inspection. Tunables: `KEEPER_STALE_MULTIPLIER` (default 3), `KEEPER_PERIOD_LAPSE_WARNING_MS` (default 24h).
 
 ## Product
 

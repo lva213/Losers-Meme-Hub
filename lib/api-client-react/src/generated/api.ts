@@ -23,6 +23,7 @@ import type {
   ApiError,
   ErrorEnvelope,
   HealthStatus,
+  KeeperStatus,
   Leaderboard,
   LockDirectory,
   LockMetadata,
@@ -189,6 +190,85 @@ export function useGetLeaderboard<TData = Awaited<ReturnType<typeof getLeaderboa
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetLeaderboardQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetKeeperStatusUrl = () => {
+
+
+
+
+  return `/api/keeper/status`
+}
+
+/**
+ * Health of the trustless reward-funding keeper that periodically calls the streamer's poke() to top up the staking reward pool. Combines the keeper's in-memory cycle history with fresh on-chain reads so the team can spot a stalled keeper or a reward period about to lapse while the stream still has funds to forward.
+
+ * @summary Reward-funding keeper status
+ */
+export const getKeeperStatus = async ( options?: RequestInit): Promise<KeeperStatus> => {
+
+  return customFetch<KeeperStatus>(getGetKeeperStatusUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetKeeperStatusQueryKey = () => {
+    return [
+    `/api/keeper/status`
+    ] as const;
+    }
+
+
+export const getGetKeeperStatusQueryOptions = <TData = Awaited<ReturnType<typeof getKeeperStatus>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getKeeperStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetKeeperStatusQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getKeeperStatus>>> = ({ signal }) => getKeeperStatus({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getKeeperStatus>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetKeeperStatusQueryResult = NonNullable<Awaited<ReturnType<typeof getKeeperStatus>>>
+export type GetKeeperStatusQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Reward-funding keeper status
+ */
+
+export function useGetKeeperStatus<TData = Awaited<ReturnType<typeof getKeeperStatus>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getKeeperStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetKeeperStatusQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

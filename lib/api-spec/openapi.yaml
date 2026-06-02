@@ -12,6 +12,8 @@ tags:
     description: Health operations
   - name: leaderboard
     description: Staking leaderboard operations
+  - name: keeper
+    description: Reward-funding keeper health operations
   - name: pricing
     description: Token USD price operations
   - name: locks
@@ -47,6 +49,24 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Leaderboard"
+  /keeper/status:
+    get:
+      operationId: getKeeperStatus
+      tags: [keeper]
+      summary: Reward-funding keeper status
+      description: >
+        Health of the trustless reward-funding keeper that periodically calls
+        the streamer's poke() to top up the staking reward pool. Combines the
+        keeper's in-memory cycle history with fresh on-chain reads so the team
+        can spot a stalled keeper or a reward period about to lapse while the
+        stream still has funds to forward.
+      responses:
+        "200":
+          description: Keeper status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KeeperStatus"
   /token-price/{address}:
     get:
       operationId: getTokenPrice
@@ -280,6 +300,63 @@ components:
         error:
           type: string
           description: Human-readable error message.
+    KeeperStatus:
+      type: object
+      required:
+        - configured
+        - status
+        - alerts
+        - intervalMs
+        - consecutiveFailures
+        - checkedAt
+      properties:
+        configured:
+          type: boolean
+          description: Whether the keeper is configured to run (streamer address + key present).
+        status:
+          type: string
+          description: Overall health — "ok", "warning", "stalled", or "disabled".
+        alerts:
+          type: array
+          items:
+            type: string
+          description: Human-readable reasons behind a warning/stalled status (empty when healthy).
+        keeperAddress:
+          type: ["string", "null"]
+          description: Keeper wallet address paying gas for poke(), when configured.
+        streamerAddress:
+          type: ["string", "null"]
+          description: LosersRewardStreamer address the keeper pokes, when configured.
+        intervalMs:
+          type: integer
+          description: Configured poll cadence between poke cycles, in milliseconds.
+        lastCycleAt:
+          type: ["string", "null"]
+          description: ISO-8601 timestamp of the last completed keeper cycle (success or no-op skip).
+        lastForwardAt:
+          type: ["string", "null"]
+          description: ISO-8601 timestamp of the last poke that actually forwarded funds.
+        lastForwardAmount:
+          type: ["string", "null"]
+          description: Amount forwarded by the last successful poke, in $LOSERS as a decimal string.
+        consecutiveFailures:
+          type: integer
+          description: Number of consecutive failed keeper cycles since the last success.
+        lastError:
+          type: ["string", "null"]
+          description: Message of the most recent keeper cycle error, when any.
+        lastErrorAt:
+          type: ["string", "null"]
+          description: ISO-8601 timestamp of the most recent keeper cycle error.
+        periodFinish:
+          type: ["string", "null"]
+          description: ISO-8601 timestamp the staking reward period ends, read on-chain.
+        pendingForward:
+          type: ["string", "null"]
+          description: Amount the next poke would forward right now, in $LOSERS as a decimal string.
+        checkedAt:
+          type: string
+          description: ISO-8601 timestamp when this status snapshot was computed.
     TokenPrice:
       type: object
       required:
