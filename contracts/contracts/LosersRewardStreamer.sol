@@ -6,17 +6,31 @@ import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import "@openzeppelin/contracts/access/Ownable.sol";
 import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
-/// @dev Minimal slice of the Sablier Flow v3.0 interface this contract relies on.
+/// @dev Minimal slice of the Sablier Flow interface this contract relies on.
 ///      Full interface: https://github.com/sablier-labs/flow
+///
+///      This slice is intentionally compatible across Flow versions:
+///        - Monad testnet runs Flow v1.1.0 (no native withdraw fee; withdrawMax
+///          returns (withdrawnAmount, protocolFeeAmount)).
+///        - Newer fee-bearing versions (v2.0+/v3.0) add `calculateMinFeeWei` and
+///          require `msg.value` to cover a per-stream native withdraw fee.
+///      `withdrawMax` is declared returning a single `uint128`: the ABI decoder
+///      reads only the first return word (`withdrawnAmount`) and ignores any
+///      extra words, so this works on both arities. The native fee is resolved
+///      defensively via a low-level staticcall (see `_minFeeWei`) so a Flow that
+///      lacks `calculateMinFeeWei` is treated as fee-free instead of reverting.
 interface ISablierFlow {
     /// @notice Withdraws the entire withdrawable amount of `streamId` to `to`.
-    /// @dev Payable: `msg.value` must cover the per-stream minimum withdraw fee (wei).
+    /// @dev Payable: on fee-bearing Flow versions `msg.value` must cover the
+    ///      per-stream minimum withdraw fee (wei); on v1.1.0 no fee is required.
     function withdrawMax(uint256 streamId, address to) external payable returns (uint128 withdrawnAmount);
 
     /// @notice Amount the recipient can currently withdraw, in token decimals.
     function withdrawableAmountOf(uint256 streamId) external view returns (uint128 withdrawableAmount);
 
     /// @notice Minimum native fee (wei) required to withdraw from `streamId`.
+    /// @dev Absent on Flow v1.1.0 — resolved via low-level staticcall so its
+    ///      absence is treated as a zero fee rather than reverting poke().
     function calculateMinFeeWei(uint256 streamId) external view returns (uint256 minFeeWei);
 }
 
@@ -141,7 +155,7 @@ contract LosersRewardStreamer is Ownable, ReentrancyGuard {
             return 0;
         }
 
-        uint256 fee = flow.calculateMinFeeWei(streamId);
+        uint256 fee = _minFeeWei();
         if (address(this).balance < fee) {
             // Not enough native to pay the withdraw fee — skip rather than revert,
             // so existing balance can still be forwarded by poke().
@@ -155,6 +169,21 @@ contract LosersRewardStreamer is Ownable, ReentrancyGuard {
             emit StreamPullSkipped("withdraw reverted");
             return 0;
         }
+    }
+
+    /// @dev Resolve the native withdraw fee for `streamId` defensively.
+    ///      Flow v1.1.0 (Monad testnet) has no `calculateMinFeeWei`; calling a
+    ///      missing selector would return empty data and revert on decode. Using
+    ///      a low-level staticcall lets us treat an absent/failed lookup as a
+    ///      zero fee instead of bricking the permissionless poke().
+    function _minFeeWei() internal view returns (uint256) {
+        (bool ok, bytes memory ret) = address(flow).staticcall(
+            abi.encodeWithSelector(ISablierFlow.calculateMinFeeWei.selector, streamId)
+        );
+        if (ok && ret.length >= 32) {
+            return abi.decode(ret, (uint256));
+        }
+        return 0;
     }
 
     // ---------------------------------------------------------------------

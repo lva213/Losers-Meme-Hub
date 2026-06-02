@@ -21,6 +21,7 @@
     "set-stream-id:mainnet": "hardhat run scripts/set-stream-id.ts --network monadMainnet",
     "transfer-staking-ownership:testnet": "hardhat run scripts/transfer-staking-ownership.ts --network monadTestnet",
     "transfer-staking-ownership:mainnet": "hardhat run scripts/transfer-staking-ownership.ts --network monadMainnet",
+    "verify-streamer:testnet": "hardhat run scripts/verify-streamer-testnet.ts --network monadTestnet",
     "verify:testnet": "hardhat verify --network monadTestnet",
     "verify:mainnet": "hardhat verify --network monadMainnet"
   },

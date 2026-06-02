@@ -1,11 +1,19 @@
 import { HardhatUserConfig } from "hardhat/config";
 import "@nomicfoundation/hardhat-toolbox";
 
-const PRIVATE_KEY = process.env.DEPLOYER_PRIVATE_KEY?.trim();
-const accounts =
-  PRIVATE_KEY && /^(0x)?[0-9a-fA-F]{64}$/.test(PRIVATE_KEY)
-    ? [PRIVATE_KEY.startsWith("0x") ? PRIVATE_KEY : `0x${PRIVATE_KEY}`]
-    : [];
+function accountsFrom(raw: string | undefined): string[] {
+  const k = raw?.trim();
+  if (!k || !/^(0x)?[0-9a-fA-F]{64}$/.test(k)) return [];
+  return [k.startsWith("0x") ? k : `0x${k}`];
+}
+
+// Mainnet uses the production deployer/owner key. Testnet prefers a dedicated
+// testnet key (TESTNET_DEPLOYER_PRIVATE_KEY) so the mainnet owner key is never
+// needed for testnet rehearsals; falls back to DEPLOYER_PRIVATE_KEY if unset.
+const mainnetAccounts = accountsFrom(process.env.DEPLOYER_PRIVATE_KEY);
+const testnetAccounts = accountsFrom(
+  process.env.TESTNET_DEPLOYER_PRIVATE_KEY ?? process.env.DEPLOYER_PRIVATE_KEY,
+);
 
 const config: HardhatUserConfig = {
   solidity: {
@@ -24,12 +32,12 @@ const config: HardhatUserConfig = {
     monadTestnet: {
       url: process.env.MONAD_TESTNET_RPC ?? "https://testnet-rpc.monad.xyz",
       chainId: 10143,
-      accounts,
+      accounts: testnetAccounts,
     },
     monadMainnet: {
       url: process.env.MONAD_MAINNET_RPC ?? "https://rpc.monad.xyz",
       chainId: 143,
-      accounts,
+      accounts: mainnetAccounts,
     },
   },
   etherscan: {
