@@ -21,6 +21,7 @@ import {
 import {
   useVestingGlobal,
   useMyVesting,
+  useMyCreatedVesting,
   useAllVesting,
   useVestTokenInfo,
   useVestingActions,
@@ -93,6 +94,8 @@ function CreateVestingForm({ onConfirmed }: { onConfirmed: () => void }) {
   const [beneficiary, setBeneficiary] = useState("");
   const [durationMonths, setDurationMonths] = useState<number>(VESTING_DURATIONS[2].months);
   const [cliffMonths, setCliffMonths] = useState<string>("0");
+  const [startMode, setStartMode] = useState<"now" | "later">("now");
+  const [startDate, setStartDate] = useState<string>(""); // datetime-local value
 
   const tokenInfo = useVestTokenInfo(confirmedAddress);
   const tokenPrice = useTokenPrice(confirmedAddress);
@@ -124,6 +127,17 @@ function CreateVestingForm({ onConfirmed }: { onConfirmed: () => void }) {
   const beneficiaryValid = ADDR_RE.test(beneficiary.trim());
   const cliffNum = Math.max(0, Math.floor(Number(cliffMonths) || 0));
   const cliffValid = cliffNum <= durationMonths;
+
+  // Start time: "now" → 0 (contract treats 0 as block.timestamp); "later" → the
+  // chosen datetime as unix seconds (must be in the future).
+  const startSeconds = (() => {
+    if (startMode === "now") return 0;
+    if (!startDate) return -1; // not yet chosen
+    const ms = new Date(startDate).getTime();
+    if (!Number.isFinite(ms)) return -1;
+    return Math.floor(ms / 1000);
+  })();
+  const startValid = startMode === "now" || (startSeconds > Math.floor(Date.now() / 1000));
 
   // Fee math: 6% of vested USD value, paid in $LOSERS.
   const usdValue = amountWei && tokenPrice.priceUsd ? amountNum * tokenPrice.priceUsd : 0;
@@ -164,6 +178,7 @@ function CreateVestingForm({ onConfirmed }: { onConfirmed: () => void }) {
     if (!pricesReady) return "Fetching price…";
     if (!amountWei) return "Enter an amount";
     if (!beneficiaryValid) return "Enter a beneficiary address";
+    if (!startValid) return startMode === "later" && !startDate ? "Pick a start date" : "Start must be in the future";
     if (!cliffValid) return "Cliff can't exceed the duration";
     if (!feeWei) return "Amount too small to price";
     if (insufficientTokenBalance) return `Not enough ${tokenInfo.symbol ?? "tokens"}`;
@@ -186,7 +201,7 @@ function CreateVestingForm({ onConfirmed }: { onConfirmed: () => void }) {
         token,
         beneficiary.trim() as `0x${string}`,
         amountWei,
-        0n, // start now
+        BigInt(startSeconds < 0 ? 0 : startSeconds), // 0 = start now
         BigInt(cliffNum * MONTH_SECONDS),
         BigInt(durationMonths * MONTH_SECONDS),
         feeWei,
@@ -311,6 +326,35 @@ function CreateVestingForm({ onConfirmed }: { onConfirmed: () => void }) {
         <div className="text-xs text-destructive mb-2">Not a valid address.</div>
       )}
 
+      {/* Start time */}
+      <label className="block text-xs uppercase tracking-widest text-muted-foreground mb-1.5 mt-3">
+        Start
+      </label>
+      <div className="grid grid-cols-2 gap-2 mb-2">
+        {(["now", "later"] as const).map((m) => (
+          <button
+            key={m}
+            type="button"
+            onClick={() => setStartMode(m)}
+            className={`rounded-lg border px-2 py-2 text-center text-sm font-bold transition-colors ${
+              startMode === m
+                ? "border-primary bg-primary/10 text-foreground"
+                : "border-border text-muted-foreground hover:border-primary/40"
+            }`}
+          >
+            {m === "now" ? "Start now" : "Future date"}
+          </button>
+        ))}
+      </div>
+      {startMode === "later" && (
+        <input
+          type="datetime-local"
+          value={startDate}
+          onChange={(e) => setStartDate(e.target.value)}
+          className="w-full bg-background border border-border rounded-lg px-3 py-2.5 text-sm font-mono text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:border-primary/50 mb-1"
+        />
+      )}
+
       {/* Duration + cliff */}
       <label className="block text-xs uppercase tracking-widest text-muted-foreground mb-1.5 mt-3">
         Vesting duration
@@ -343,7 +387,7 @@ function CreateVestingForm({ onConfirmed }: { onConfirmed: () => void }) {
         className="w-full bg-background border border-border rounded-lg px-3 py-2.5 text-sm font-mono text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:border-primary/50 mb-1"
       />
       <p className="text-xs text-muted-foreground/70 mb-4">
-        Linear vesting starts now over {durationMonths} months
+        Linear vesting {startMode === "later" && startDate ? `starts ${new Date(startDate).toLocaleString()}` : "starts now"} over {durationMonths} months
         {cliffNum > 0 ? `, with nothing releasable for the first ${cliffNum} month${cliffNum > 1 ? "s" : ""}.` : "."}
       </p>
 
@@ -514,14 +558,90 @@ function MyVestingPanel({ refreshKey }: { refreshKey: number }) {
   );
 }
 
+// Schedules the connected wallet created (read-only — only the beneficiary can claim).
+function MyCreatedVestingPanel({ refreshKey }: { refreshKey: number }) {
+  const { isConnected } = useAccount();
+  const { schedules, isLoading, refetch } = useMyCreatedVesting();
+  const metaByToken = useTokenMetaMap(useMemo(() => schedules.map((s) => s.token), [schedules]));
+
+  React.useEffect(() => {
+    if (refreshKey > 0) refetch();
+  }, [refreshKey, refetch]);
+
+  if (!isConnected) return null;
+  if (isLoading) {
+    return (
+      <div className="bg-card border border-border rounded-2xl p-6 flex items-center gap-2 text-sm text-muted-foreground">
+        <Loader2 className="w-4 h-4 animate-spin" /> Loading grants you created…
+      </div>
+    );
+  }
+  if (schedules.length === 0) {
+    return (
+      <div className="bg-card border border-border rounded-2xl p-6 text-sm text-muted-foreground">
+        You haven't created any vesting grants yet.
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      {schedules.map((s) => {
+        const meta = metaByToken.get(s.token.toLowerCase()) ?? { symbol: "", decimals: 18 };
+        const total = Number(formatUnits(s.total, meta.decimals));
+        const released = Number(formatUnits(s.released, meta.decimals));
+        const done = s.released >= s.total;
+        return (
+          <div key={s.id} className="bg-card border border-border rounded-2xl p-5">
+            <div className="flex items-start justify-between gap-4 mb-3">
+              <div>
+                <a
+                  href={`https://monadexplorer.com/address/${s.token}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-semibold text-foreground hover:text-primary transition-colors"
+                >
+                  {meta.symbol || shortAddr(s.token)} <ExternalLink className="w-3 h-3 opacity-60" />
+                </a>
+                <div className="text-xs text-muted-foreground mt-0.5">
+                  To{" "}
+                  <a
+                    href={`https://monadexplorer.com/address/${s.beneficiary}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-foreground transition-colors"
+                  >
+                    {shortAddr(s.beneficiary)}
+                  </a>{" "}
+                  · {fmt(released)} / {fmt(total)} {meta.symbol} vested · ends {fmtDate(s.end)}
+                </div>
+              </div>
+              {done ? (
+                <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                  <CheckCircle2 className="w-3.5 h-3.5" /> Fully released
+                </span>
+              ) : (
+                <span className="text-xs text-primary font-semibold">Vesting</span>
+              )}
+            </div>
+            <ScheduleProgress s={s} />
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Public directory of all schedules
 // ---------------------------------------------------------------------------
 
 function VestingDirectory() {
-  const { schedules, isLoading } = useAllVesting();
+  const [page, setPage] = useState(0);
+  const { schedules, isLoading, total, pageCount, pageSize } = useAllVesting(page);
   const metaByToken = useTokenMetaMap(useMemo(() => schedules.map((s) => s.token), [schedules]));
 
+  // Sort within the current page only (each page is an on-chain slice).
   const rows = useMemo(
     () => [...schedules].sort((a, b) => b.createdAt - a.createdAt),
     [schedules],
@@ -534,11 +654,12 @@ function VestingDirectory() {
       </div>
     );
   }
-  if (rows.length === 0) {
+  if (total === 0) {
     return <div className="text-sm text-muted-foreground">No vesting schedules created yet.</div>;
   }
 
   return (
+    <div className="space-y-3">
     <div className="overflow-x-auto rounded-xl border border-border">
       <table className="w-full text-sm">
         <thead>
@@ -599,6 +720,35 @@ function VestingDirectory() {
         </tbody>
       </table>
     </div>
+    {pageCount > 1 && (
+      <div className="flex items-center justify-between text-xs text-muted-foreground">
+        <span>
+          Showing {page * pageSize + 1}–{Math.min((page + 1) * pageSize, total)} of {total}
+        </span>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setPage((p) => Math.max(0, p - 1))}
+            disabled={page === 0}
+            className="px-3 py-1.5 rounded-lg border border-border hover:border-primary/40 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          >
+            Prev
+          </button>
+          <span className="tabular-nums">
+            {page + 1} / {pageCount}
+          </span>
+          <button
+            type="button"
+            onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
+            disabled={page >= pageCount - 1}
+            className="px-3 py-1.5 rounded-lg border border-border hover:border-primary/40 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    )}
+    </div>
   );
 }
 
@@ -619,6 +769,10 @@ export function VestingWidget() {
             <Gift className="w-4 h-4" /> Your vesting
           </div>
           <MyVestingPanel refreshKey={refreshKey} />
+          <div className="flex items-center gap-2 text-xs uppercase tracking-widest text-primary mb-4 mt-8">
+            <Gift className="w-4 h-4" /> Created by you
+          </div>
+          <MyCreatedVestingPanel refreshKey={refreshKey} />
         </div>
       </div>
 

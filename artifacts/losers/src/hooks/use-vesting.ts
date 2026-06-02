@@ -130,8 +130,10 @@ function decode(id: number, raw: RawSchedule, releasable: bigint): VestingSchedu
   };
 }
 
-// The schedules where the connected wallet is the beneficiary (what they can claim).
-export function useMyVesting() {
+// Internal: load the connected wallet's schedules via one of the address-indexed
+// id lists (`beneficiaryScheduleIds` for claimable grants, `creatorScheduleIds`
+// for grants the wallet created), then hydrate each schedule + live releasable.
+function useVestingByRole(role: "beneficiaryScheduleIds" | "creatorScheduleIds") {
   const { address } = useAccount();
   const vesting = VESTING_ADDRESS;
   const enabled = !!vesting && !!address;
@@ -140,7 +142,7 @@ export function useMyVesting() {
   const idsRead = useReadContract({
     address: vesting,
     abi: vestingAbi,
-    functionName: "beneficiaryScheduleIds",
+    functionName: role,
     args: [userAddr],
     query: { enabled, refetchInterval: 15_000 },
   });
@@ -188,31 +190,64 @@ export function useMyVesting() {
   return { schedules, isLoading: idsRead.isLoading || reads.isLoading, refetch };
 }
 
-// The full public directory of schedules (paginated read).
-export function useAllVesting(limit = 100) {
+// The schedules where the connected wallet is the beneficiary (what they can claim).
+export function useMyVesting() {
+  return useVestingByRole("beneficiaryScheduleIds");
+}
+
+// The schedules the connected wallet created (its outgoing grants).
+export function useMyCreatedVesting() {
+  return useVestingByRole("creatorScheduleIds");
+}
+
+// The full public directory of schedules, read on-chain in pages of `pageSize`.
+export function useAllVesting(page = 0, pageSize = 25) {
   const vesting = VESTING_ADDRESS;
   const enabled = !!vesting;
+  const offset = page * pageSize;
 
-  const page = useReadContract({
+  const countRead = useReadContract({
+    address: vesting,
+    abi: vestingAbi,
+    functionName: "schedulesCount",
+    query: { enabled, refetchInterval: 30_000 },
+  });
+  const total = Number((countRead.data as bigint | undefined) ?? 0n);
+
+  const pageRead = useReadContract({
     address: vesting,
     abi: vestingAbi,
     functionName: "getSchedules",
-    args: [0n, BigInt(limit)],
-    query: { enabled, refetchInterval: 30_000 },
+    args: [BigInt(offset), BigInt(pageSize)],
+    query: { enabled: enabled && total > 0, refetchInterval: 30_000 },
   });
 
   const rawList = useMemo<RawSchedule[]>(
-    () => (Array.isArray(page.data) ? (page.data as RawSchedule[]) : []),
-    [page.data],
+    () => (Array.isArray(pageRead.data) ? (pageRead.data as RawSchedule[]) : []),
+    [pageRead.data],
   );
 
   const schedules = useMemo<VestingSchedule[]>(
-    // releasable is recomputed client-side for the directory (cheap, avoids N reads).
-    () => rawList.map((raw, i) => decode(i, raw, computeReleasable(raw))),
-    [rawList],
+    // Schedule id is the absolute index (offset + position); releasable is
+    // recomputed client-side for the directory (cheap, avoids N extra reads).
+    () => rawList.map((raw, i) => decode(offset + i, raw, computeReleasable(raw))),
+    [rawList, offset],
   );
 
-  return { schedules, isLoading: page.isLoading, refetch: () => void page.refetch() };
+  const refetch = useCallback(() => {
+    void countRead.refetch();
+    void pageRead.refetch();
+  }, [countRead, pageRead]);
+
+  return {
+    schedules,
+    total,
+    pageSize,
+    page,
+    pageCount: pageSize > 0 ? Math.ceil(total / pageSize) : 0,
+    isLoading: countRead.isLoading || pageRead.isLoading,
+    refetch,
+  };
 }
 
 // Client-side mirror of the contract's vesting math, for the directory view.
