@@ -33,12 +33,17 @@ async function loadCursor(): Promise<bigint> {
 }
 
 async function saveCursor(lastBlock: bigint): Promise<void> {
+  // Monotonic: never move the cursor backwards. Guards against a slower
+  // instance (or a re-scan) overwriting a newer cursor with an older value,
+  // which would otherwise trigger redundant re-scans.
   await db
     .insert(indexerStateTable)
     .values({ key: INDEXER_KEY, lastBlock: Number(lastBlock) })
     .onConflictDoUpdate({
       target: indexerStateTable.key,
-      set: { lastBlock: Number(lastBlock) },
+      set: {
+        lastBlock: sql`GREATEST(${indexerStateTable.lastBlock}, ${Number(lastBlock)})`,
+      },
     });
 }
 
@@ -121,4 +126,27 @@ export async function advanceIndexer(): Promise<void> {
       inflight = null;
     });
   return inflight;
+}
+
+// Background catch-up loop. The request-driven advance alone only moves the
+// cursor on cache-missed leaderboard requests (≤ once per cache TTL), which is
+// not enough to keep pace with Monad's fast blocks on a low-traffic site — the
+// cursor drifts far behind the head and newly-staked wallets stay invisible.
+// This timer keeps advancing the cursor whenever the process is awake, so the
+// roster stays current. On an always-on (Reserved VM) deployment it stays at
+// the head; on Autoscale it catches up quickly whenever an instance is serving.
+// `advanceIndexer` collapses overlap, so a slow run never stacks ticks.
+let loopStarted = false;
+export function startIndexerLoop(): void {
+  if (loopStarted) return;
+  loopStarted = true;
+  const parsed = Number(process.env["INDEXER_INTERVAL_MS"] ?? "2000");
+  // Guard against a misconfigured value spinning a tight loop.
+  const intervalMs = Number.isFinite(parsed) && parsed >= 250 ? parsed : 2000;
+  const tick = async () => {
+    await advanceIndexer();
+    setTimeout(tick, intervalMs).unref();
+  };
+  setTimeout(tick, 0).unref();
+  logger.info({ intervalMs }, "indexer background loop started");
 }
