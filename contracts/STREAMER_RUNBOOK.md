@@ -244,3 +244,49 @@ streamed amount and the locker streamer holds 0 $LOSERS.
 > the locker reward reserve on each `poke()`. The 3% team cut still goes to the
 > team wallet (`feeRewardShareBps = 5000`). Re-point anytime via
 > `set-locker-rewards-wallet:mainnet` (uses `execOnLocker`).
+
+## Locker v2 (early unlock) — deployment flow
+
+`LosersTokenTimeLockV2` is the same fee/tier/reward model as v1 plus an
+`earlyUnlock(lockId)` path: exiting before maturity forfeits the accrued reward
+and pays an `earlyUnlockPenaltyBps` penalty (default **20%**) on the principal,
+taken **in the locked token** and split by `penaltyRewardShareBps` (default
+**50/50** → 10% to `rewardsWallet`, 10% to `teamWallet`). For $LOSERS locks the
+rewards cut flows to the locker streamer and compounds into the reserve via
+`poke()`; for other tokens it accrues at `rewardsWallet` (recoverable). The
+reward reserve is never touched by an early exit. The live v1 locker is
+immutable, so v2 is a fresh deploy — existing v1 locks mature on v1 unchanged.
+
+Because the current locker streamer's `locker` is immutable (bound to the v1
+address), v2 needs its **own** streamer + Sablier stream. Sequence:
+
+1. **Deploy v2:**
+
+   ```
+   LOSERS_TOKEN_ADDRESS=<losers> \
+     pnpm --filter @workspace/contracts run deploy-locker-v2:mainnet
+   ```
+
+2. **Deploy a v2-bound streamer** (note `LOCKER_ADDRESS` override):
+
+   ```
+   LOCKER_ADDRESS=<v2-locker> STREAM_ID=<id-or-0> \
+     pnpm --filter @workspace/contracts run deploy-locker-streamer:mainnet
+   ```
+
+3. **Create a Sablier Flow stream** (recipient = the v2 streamer), then
+   `STREAMER_ADDRESS=<v2-streamer> STREAM_ID=<id> ... set-locker-stream-id:mainnet`.
+4. **Transfer v2 ownership to its streamer** (`transfer-locker-ownership:mainnet`
+   with `LOCKER_ADDRESS=<v2>`), then **route the v2 fee** to the streamer
+   (`set-locker-rewards-wallet:mainnet` with `STREAMER_ADDRESS=<v2-streamer>`).
+5. **Point the keeper** at the v2 streamer (`LOCKER_STREAMER_ADDRESS=<v2-streamer>`)
+   and **point the frontend** `VITE_LOCKER_ADDRESS` at the v2 locker. New locks go
+   to v2; v1 stays read-only for its remaining locks until they all mature.
+
+### Locker v2 deployment log
+
+| Item        | Value                                                       |
+| ----------- | ----------------------------------------------------------- |
+| v2 locker   | _not deployed yet — gated on user go-ahead_                 |
+| v2 streamer | _not deployed yet_                                          |
+| Penalty     | `2000` bps (20%), split `5000` bps (10% rewards / 10% team) |

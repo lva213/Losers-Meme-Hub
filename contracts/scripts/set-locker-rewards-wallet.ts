@@ -71,7 +71,9 @@ async function main() {
     return;
   }
 
-  const data = locker.interface.encodeFunctionData("setRewardsWallet", [target]);
+  const data = locker.interface.encodeFunctionData("setRewardsWallet", [
+    target,
+  ]);
   const tx = await streamer.execOnLocker(data);
   console.log(`\nexecOnLocker(setRewardsWallet) tx: ${tx.hash}`);
   await tx.wait();
