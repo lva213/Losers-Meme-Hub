@@ -94,15 +94,14 @@ const EMOJIS = [
   "🌈",
 ];
 
-// Mirror the server's link rule so we can warn before asking for a signature.
-const LINK_RE = new RegExp(
-  [
-    "(https?:|ftp:|mailto:)",
-    "|(\\bwww\\.[^\\s]+)",
-    "|(\\b[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.(?:com|net|org|io|xyz|app|co|me|gg|fun|finance|fi|to|ru|cn|info|biz|link|click|live|online|site|store|tech|dev|sh|gl|ly|tk|ml|ga|cf|tv|cc|ws|vip|pro|club|wtf|lol|win|cash|money|exchange|markets|trade|swap|wallet)\\b(?:[/?#][^\\s]*)?)",
-  ].join(""),
-  "i",
-);
+// Mirror of the server's link rule so we can warn before asking for a
+// signature. The server is authoritative; this is purely UX. A general
+// `host.tld` detector (TLD = 2+ letters) — hex addresses, decimals, and
+// abbreviations (U.S., a.m.) are NOT flagged.
+// MUST stay byte-identical to LINK_RE in
+// artifacts/api-server/src/routes/locks.ts.
+const LINK_RE =
+  /(?:\b(?:https?|ftp|mailto):)|(?:\bwww\.)|(?:\b[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.[a-z]{2,24}\b)/i;
 
 function containsLink(text: string): boolean {
   return LINK_RE.test(text);

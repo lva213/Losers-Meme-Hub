@@ -403,18 +403,17 @@ export function buildCommentMessage(params: {
 }
 
 // Reject anything that looks like a link/URL in user text — the comment box is
-// for words + GIFs, not a spam/phishing surface. Catches explicit schemes,
-// `www.`, bare `host.tld[/...]`, and `user@host.tld`. GIFs come only from the
-// trusted provider via the picker, never from pasted links.
-const LINK_RE = new RegExp(
-  [
-    "(https?:|ftp:|mailto:)", // explicit schemes
-    "|(\\bwww\\.[^\\s]+)", // www.
-    // bare domains: token.tld optionally followed by a path/query
-    "|(\\b[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.(?:com|net|org|io|xyz|app|co|me|gg|fun|finance|fi|to|ru|cn|info|biz|link|click|live|online|site|store|tech|dev|sh|gl|ly|tk|ml|ga|cf|tv|cc|ws|vip|pro|club|wtf|lol|win|cash|money|exchange|markets|trade|swap|wallet)\\b(?:[/?#][^\\s]*)?)",
-  ].join(""),
-  "i",
-);
+// for words + GIFs, not a spam/phishing surface. This is a GENERAL domain
+// detector (any `host.tld` where the TLD is 2+ letters), not a curated TLD
+// list, so novel TLDs (.ai, .gg, .lol, …) can't slip through. A 2-letter
+// minimum alphabetic TLD means hex addresses (`0x…`, no dots), decimals
+// (`1.5`, `100.000`), and abbreviations (`U.S.`, `a.m.`, `e.g.`) are NOT
+// flagged. GIFs come only from the trusted provider via the picker.
+//
+// MUST stay in sync with the client mirror in
+// artifacts/losers/src/pages/locks.tsx (server is authoritative; client is UX).
+const LINK_RE =
+  /(?:\b(?:https?|ftp|mailto):)|(?:\bwww\.)|(?:\b[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.[a-z]{2,24}\b)/i;
 
 function containsLink(text: string): boolean {
   return LINK_RE.test(text);
