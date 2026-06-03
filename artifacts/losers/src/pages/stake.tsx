@@ -1056,7 +1056,12 @@ function SablierStreamRow() {
           <p className="text-xs text-muted-foreground">
             Rewards are topped up trustlessly from a public{" "}
             <span className="text-foreground font-semibold">Sablier</span>{" "}
-            stream — anyone can trigger it, no team wallet required.
+            stream — anyone can trigger it, no team wallet required. 2-year
+            schedule:{" "}
+            <span className="text-foreground tabular-nums">
+              30M → 20M staking · 30M → 30M locker
+            </span>
+            .
           </p>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px]">
             <span

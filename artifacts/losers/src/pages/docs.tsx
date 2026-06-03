@@ -319,6 +319,23 @@ export default function Docs() {
               page will show "Stream paused by sender."
             </Callout>
 
+            <H3>Reward distribution schedule</H3>
+            <P>
+              The project has committed a fixed 2-year reward budget across both
+              the staking pool and the Locker reward reserve, distributed via
+              separate Sablier Flow streams. The full schedule is publicly
+              verifiable on-chain.
+            </P>
+            <KeyValue
+              rows={[
+                ["Year 1 — Staking", "30,000,000 $LOSERS"],
+                ["Year 1 — Locker", "30,000,000 $LOSERS"],
+                ["Year 2 — Staking", "20,000,000 $LOSERS"],
+                ["Year 2 — Locker", "30,000,000 $LOSERS"],
+                ["Total (2 years)", "110,000,000 $LOSERS"],
+              ]}
+            />
+
             {(sablierStreamUrl || STREAMER_ADDRESS) && (
               <P>
                 You can verify all of this on-chain:{" "}
