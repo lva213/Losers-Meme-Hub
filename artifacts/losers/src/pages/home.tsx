@@ -172,7 +172,7 @@ export default function Home() {
                 </h3>
                 <p className="font-mono text-muted-foreground leading-relaxed">
                   Our portfolios are already ash, so we're burning 104M tokens
-                  (32% of the project bucket) and renouncing ownership.
+                  (10.4% of total supply) and renouncing ownership.
                 </p>
               </CardContent>
             </Card>
@@ -259,7 +259,7 @@ export default function Home() {
               <CardContent className="p-8">
                 <Activity className="w-9 h-9 text-primary mx-auto mb-5" />
                 <div className="text-5xl font-black text-foreground mb-2">
-                  675M
+                  636M
                 </div>
                 <div className="font-mono font-medium text-muted-foreground uppercase tracking-widest text-sm">
                   Public Circulating
@@ -270,7 +270,7 @@ export default function Home() {
               <CardContent className="p-8">
                 <Lock className="w-9 h-9 text-primary mx-auto mb-5" />
                 <div className="text-5xl font-black text-foreground mb-2">
-                  325M
+                  364M
                 </div>
                 <div className="font-mono font-medium text-muted-foreground uppercase tracking-widest text-sm">
                   Project Bucket (LP)
@@ -285,7 +285,7 @@ export default function Home() {
                 Project bucket allocation
               </div>
               <div className="font-mono text-xs text-muted-foreground">
-                325,000,000 $LOSERS · 32.5% of total supply
+                364,000,000 $LOSERS · 36.4% of total supply
               </div>
             </div>
             <div className="space-y-3">
@@ -293,28 +293,28 @@ export default function Home() {
                 {
                   label: "Staking Rewards",
                   amount: "100,000,000",
-                  pct: 30.8,
+                  pct: 10.0,
                   note: "Self-funding staking pool",
                   color: "bg-primary",
                 },
                 {
                   label: "Liquidity Lock",
                   amount: "100,000,000",
-                  pct: 30.8,
+                  pct: 10.0,
                   note: "Project LP, locked on-chain",
                   color: "bg-primary/60",
                 },
                 {
                   label: "Burn",
                   amount: "104,000,000",
-                  pct: 32.0,
+                  pct: 10.4,
                   note: "Removed from circulation, forever",
                   color: "bg-secondary",
                 },
                 {
                   label: "Team Wallet",
-                  amount: "21,000,000",
-                  pct: 6.5,
+                  amount: "60,000,000",
+                  pct: 6.0,
                   note: "Long-term aligned, public address",
                   color: "bg-secondary/60",
                 },
@@ -351,8 +351,8 @@ export default function Home() {
               ))}
             </div>
             <p className="font-mono text-xs text-muted-foreground/70 text-center mt-6">
-              1,000,000,000 total · 675M held by the public · 325M held &
-              deployed by the project · Dev allocation removed · Mint authority
+              1,000,000,000 total · 636M held by the public · 364M held by the
+              project & team · Dev allocation removed · Mint authority
               renounced
             </p>
             <p className="font-mono text-xs text-muted-foreground/50 text-center mt-2">
@@ -387,7 +387,7 @@ export default function Home() {
                   {
                     phase: "Phase 0",
                     title: "Launch on Monad",
-                    desc: "Mint 1B supply, seed 325M into the project bucket, burn 104M, renounce mint authority. The contract speaks for itself.",
+                    desc: "Mint 1B supply, seed 325M into the project bucket at launch, burn 104M, renounce mint authority. The contract speaks for itself.",
                     status: "done",
                   },
                   {

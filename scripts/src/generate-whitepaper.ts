@@ -161,9 +161,10 @@ Bullet([
 H2("3. Token");
 P(
   "$LOSERS is a standard ERC-20 with no transfer fees, no rebasing, and no minting authority. Total supply is " +
-    "1,000,000,000 tokens, minted in full at deployment. Of that, 675M circulates publicly and 325M was acquired by " +
-    "the team at launch to seed liquidity and fund the protocol. That 325M project bucket is what powers the rest of " +
-    "this document.",
+    "1,000,000,000 tokens, minted in full at deployment. Of that, 636M circulates publicly and 364M is held by the " +
+    "project and team — the original 325M was acquired at launch to seed liquidity and fund the protocol, and the team " +
+    "has since grown its stake to 6% of total supply via open-market buys. That project bucket is what powers the rest " +
+    "of this document.",
 );
 Mono(
   [
@@ -171,8 +172,8 @@ Mono(
     "Symbol               : LOSERS",
     "Decimals             : 18",
     "Total Supply         : 1,000,000,000",
-    "Public Circulating   : 675,000,000  (67.5%)",
-    "Project Bucket (LP)  : 325,000,000  (32.5%)",
+    "Public Circulating   : 636,000,000  (63.6%)",
+    "Project Bucket (LP)  : 364,000,000  (36.4%)",
     "Mint Authority       : renounced",
     "Transfer Tax         : 0%",
   ].join("\n"),
@@ -183,19 +184,20 @@ doc
   .fillColor(FG)
   .font("Helvetica-Bold")
   .fontSize(11)
-  .text("Project bucket allocation (325M)")
+  .text("Project bucket allocation (364M)")
   .moveDown(0.2);
 P(
-  "Percentages below are relative to the 325M project bucket, not the 1B total supply. An earlier dev allocation has " +
-    "been removed; the bucket now funds staking rewards, locked liquidity, the burn, and the team only.",
+  "Percentages below are relative to the 1B total supply. The original 325M project bucket was seeded at launch; the " +
+    "team has since grown its stake to 6% of supply via open-market buys. An earlier dev allocation has been removed; " +
+    "the bucket now funds staking rewards, locked liquidity, the burn, and the team only.",
 );
 Mono(
   [
-    "Staking Rewards : 100,000,000  (30.8%)  — self-funding staking pool",
-    "Liquidity Lock  : 100,000,000  (30.8%)  — project LP, locked on-chain",
-    "Burn            : 104,000,000  (32.0%)  — removed from circulation, forever",
-    "Team Wallet     : 21,000,000   (6.5%)   — long-term aligned, public address",
-    "Total           : 325,000,000  (100%)",
+    "Staking Rewards : 100,000,000  (10.0%)  — self-funding staking pool",
+    "Liquidity Lock  : 100,000,000  (10.0%)  — project LP, locked on-chain",
+    "Burn            : 104,000,000  (10.4%)  — removed from circulation, forever",
+    "Team Wallet     : 60,000,000   (6.0%)   — long-term aligned, public address",
+    "Total           : 364,000,000  (36.4%)",
   ].join("\n"),
 );
 
@@ -389,7 +391,7 @@ P(
     "already exist on mainnet. Anything past that is community-driven.",
 );
 Bullet([
-  "Phase 0 — Launch on Monad. Mint 1B supply, seed 325M project bucket, burn 104M, renounce mint authority. (Done)",
+  "Phase 0 — Launch on Monad. Mint 1B supply, seed 325M project bucket at launch, burn 104M, renounce mint authority. (Done)",
   "Phase 1 — Staking goes live. Self-funding reward pool, 5-day cooldown, per-wallet cap. (Done)",
   "Phase 2 — The $LOSERS Locker. Time-lock any token for a flat 6% fee, earn rewards back, listed in a public directory. (Done)",
   "Phase 3 — Liquidity & exchange listings. Aggregator integrations, basic analytics dashboard. (In progress)",

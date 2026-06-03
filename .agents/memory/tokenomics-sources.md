@@ -15,6 +15,11 @@ When any supply/allocation/fee/cap number changes, update ALL of these or pages 
 
 **Why:** these figures are hardcoded copy in 5+ places (not a single source of truth), so a partial edit silently leaves contradictions. The whitepaper.pdf is a built binary — editing the generator alone does nothing until regenerated.
 
+## Allocation percentages are now % of TOTAL SUPPLY (not % of bucket)
+The bucket-allocation breakdown (home card rows, docs `Project bucket allocation` rows, whitepaper allocation table) used to be % of the project bucket and summed to 100%. They were switched to **% of the 1B total supply** so each row's % matches the headline framing and sums to the bucket's own supply-% (e.g. team 60M = 6%, bucket 364M = 36.4%). Keep ALL allocation rows on the same denominator — do not reintroduce mixed % of bucket vs % of supply.
+
+**Why:** the team grew holdings to 6% of supply via open-market buys (folded into the bucket per user choice), and "6%" only reads correctly as % of supply; mixing denominators in one list silently contradicts. Bucket total and the public/project split (public 636M / project+team 364M) move in lockstep with any team-holdings change.
+
 ## Known orphaned/stale doc
 - `artifacts/losers/public/reward-funding.html` is a standalone operational doc served statically but NOT linked anywhere in the site nav. It carries its own staking-reward tranche schedule (e.g. "80M reserved", 40M+40M tranches) that can drift from the canonical staking-rewards allocation. Updating its headline alone desyncs it from its internal tranche math — rework the whole schedule or leave it and flag to the user.
 

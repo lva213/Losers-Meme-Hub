@@ -157,35 +157,37 @@ export default function Docs() {
                 ["Symbol", "LOSERS"],
                 ["Decimals", "18"],
                 ["Total supply", "1,000,000,000"],
-                ["Public circulating", "675,000,000 (67.5%)"],
-                ["Project bucket (LP)", "325,000,000 (32.5%)"],
+                ["Public circulating", "636,000,000 (63.6%)"],
+                ["Project bucket (LP)", "364,000,000 (36.4%)"],
                 ["Mint authority", "Renounced"],
                 ["Transfer tax", "0%"],
                 ["Chain", "Monad mainnet"],
               ]}
             />
 
-            <H3>Project bucket allocation (325M)</H3>
+            <H3>Project bucket allocation (364M)</H3>
             <P>
-              The team acquired 325,000,000 $LOSERS to seed liquidity and fund
-              the protocol. That 325M is split as follows — percentages are
-              relative to the 325M bucket, not the 1B total supply. An earlier
-              dev allocation has been removed; the bucket now funds staking
-              rewards, locked liquidity, the burn, and the team only.
+              The project and team hold 364,000,000 $LOSERS combined. The
+              original 325M was acquired at launch to seed liquidity and fund
+              the protocol; the team has since grown its stake to 6% of total
+              supply (60M) through open-market buys. Percentages below are
+              relative to the 1B total supply. An earlier dev allocation has
+              been removed; the bucket now funds staking rewards, locked
+              liquidity, the burn, and the team only.
             </P>
             <KeyValue
               rows={[
                 [
                   "Staking Rewards",
-                  "100,000,000 (30.8%) — self-funding staking pool",
+                  "100,000,000 (10.0%) — self-funding staking pool",
                 ],
                 [
                   "Liquidity Lock",
-                  "100,000,000 (30.8%) — project LP, locked on-chain",
+                  "100,000,000 (10.0%) — project LP, locked on-chain",
                 ],
-                ["Burn", "104,000,000 (32.0%) — removed from circulation"],
-                ["Team Wallet", "21,000,000 (6.5%) — long-term aligned"],
-                ["Total", "325,000,000 (100%)"],
+                ["Burn", "104,000,000 (10.4%) — removed from circulation"],
+                ["Team Wallet", "60,000,000 (6.0%) — long-term aligned"],
+                ["Total", "364,000,000 (36.4%)"],
               ]}
             />
             <P>
