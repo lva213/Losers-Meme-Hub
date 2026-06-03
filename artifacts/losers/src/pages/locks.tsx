@@ -36,7 +36,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { SiteNav } from "@/components/site-nav";
 import { SiteFooter } from "@/components/site-footer";
 import { useToast } from "@/hooks/use-toast";
-import { TOKEN_ADDRESS } from "@/lib/contracts";
+import { TOKEN_ADDRESS, LOCKER_ADDRESS } from "@/lib/contracts";
 import { useTokenPrice } from "@/hooks/use-token-price";
 
 const EXPLORER = "https://monadexplorer.com/address/";
@@ -510,11 +510,23 @@ function LockDetailModal({
               <h3 className="font-bold text-foreground leading-tight line-clamp-2">
                 {title}
               </h3>
-              <span
-                className={`mt-1 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full border ${status.className}`}
-              >
-                <StatusIcon className="w-3 h-3" /> {status.text}
-              </span>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <span
+                  className={`inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full border ${status.className}`}
+                >
+                  <StatusIcon className="w-3 h-3" /> {status.text}
+                </span>
+                {LOCKER_ADDRESS && (
+                  <a
+                    href={`${EXPLORER}${LOCKER_ADDRESS}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-primary hover:underline"
+                  >
+                    Verify here <ExternalLink className="w-3 h-3" />
+                  </a>
+                )}
+              </div>
             </div>
           </div>
           <button
