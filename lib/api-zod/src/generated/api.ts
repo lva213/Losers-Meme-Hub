@@ -163,6 +163,7 @@ export const GetLockCommentsResponse = zod.object({
   "lockId": zod.number().describe('On-chain lock id this comment belongs to.'),
   "author": zod.string().describe('Wallet address that signed the comment (checksummed).'),
   "body": zod.string().describe('Comment text.'),
+  "gifUrl": zod.string().nullish().describe('Optional attached GIF URL (from a trusted GIF provider).'),
   "createdAt": zod.string().describe('ISO-8601 timestamp when the comment was posted.')
 })),
   "generatedAt": zod.string().describe('ISO-8601 timestamp when this snapshot was computed.')
@@ -183,7 +184,8 @@ export const postLockCommentBodyBodyMax = 500;
 
 
 export const PostLockCommentBody = zod.object({
-  "body": zod.string().min(1).max(postLockCommentBodyBodyMax).describe('Comment text (max 500 chars).'),
+  "body": zod.string().max(postLockCommentBodyBodyMax).describe('Comment text (max 500 chars). May be empty when a GIF is attached.\n'),
+  "gifUrl": zod.string().optional().describe('Optional GIF URL to attach. Must come from a trusted GIF provider (validated server-side); arbitrary links are rejected.\n'),
   "signature": zod.string().describe('Wallet signature over the canonical comment message.'),
   "issuedAt": zod.number().describe('Unix milliseconds the signature was issued (freshness check).')
 })
@@ -193,7 +195,29 @@ export const PostLockCommentResponse = zod.object({
   "lockId": zod.number().describe('On-chain lock id this comment belongs to.'),
   "author": zod.string().describe('Wallet address that signed the comment (checksummed).'),
   "body": zod.string().describe('Comment text.'),
+  "gifUrl": zod.string().nullish().describe('Optional attached GIF URL (from a trusted GIF provider).'),
   "createdAt": zod.string().describe('ISO-8601 timestamp when the comment was posted.')
+})
+
+
+/**
+ * Proxies a GIF search to the configured provider (GIPHY), returning results for the query or trending GIFs when the query is empty. The provider API key stays server-side; clients never see it.
+
+ * @summary Search GIFs
+ */
+export const SearchGifsQueryParams = zod.object({
+  "q": zod.coerce.string().optional().describe('Search text. When empty\/blank, trending GIFs are returned.'),
+  "limit": zod.coerce.number().optional().describe('Max results to return (server caps this).')
+})
+
+export const SearchGifsResponse = zod.object({
+  "gifs": zod.array(zod.object({
+  "id": zod.string().describe('Provider GIF id.'),
+  "url": zod.string().describe('Full GIF URL to attach to a comment and render.'),
+  "previewUrl": zod.string().describe('Smaller GIF URL for the picker grid.'),
+  "width": zod.number(),
+  "height": zod.number()
+}))
 })
 
 

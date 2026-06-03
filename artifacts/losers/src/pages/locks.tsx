@@ -16,6 +16,10 @@ import {
   Loader2,
   Wallet,
   Send,
+  Smile,
+  Image as ImageIcon,
+  Search,
+  DollarSign,
 } from "lucide-react";
 import {
   useGetLocks,
@@ -23,15 +27,94 @@ import {
   useGetLockComments,
   getGetLockCommentsQueryKey,
   usePostLockComment,
+  useSearchGifs,
+  getSearchGifsQueryKey,
   type LockEntry,
+  type Gif,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { SiteNav } from "@/components/site-nav";
 import { SiteFooter } from "@/components/site-footer";
 import { useToast } from "@/hooks/use-toast";
+import { TOKEN_ADDRESS } from "@/lib/contracts";
+import { useTokenPrice } from "@/hooks/use-token-price";
 
 const EXPLORER = "https://monadexplorer.com/address/";
 const MAX_COMMENT = 500;
+
+// A small built-in emoji set — no extra dependency, just enough to be fun.
+const EMOJIS = [
+  "😂",
+  "🤣",
+  "😭",
+  "💀",
+  "🔥",
+  "🚀",
+  "🌙",
+  "💎",
+  "🙌",
+  "👏",
+  "💪",
+  "🧠",
+  "👀",
+  "😎",
+  "🥲",
+  "😅",
+  "😤",
+  "🤡",
+  "🐂",
+  "🐻",
+  "📈",
+  "📉",
+  "💰",
+  "🤑",
+  "🫡",
+  "🤝",
+  "✅",
+  "❌",
+  "⚠️",
+  "💩",
+  "🎉",
+  "❤️",
+  "🧡",
+  "💛",
+  "💚",
+  "💙",
+  "💜",
+  "🖤",
+  "🤮",
+  "😤",
+  "🥳",
+  "😱",
+  "🤔",
+  "🫠",
+  "🙏",
+  "👑",
+  "⚡",
+  "🌈",
+];
+
+// Mirror the server's link rule so we can warn before asking for a signature.
+const LINK_RE = new RegExp(
+  [
+    "(https?:|ftp:|mailto:)",
+    "|(\\bwww\\.[^\\s]+)",
+    "|(\\b[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.(?:com|net|org|io|xyz|app|co|me|gg|fun|finance|fi|to|ru|cn|info|biz|link|click|live|online|site|store|tech|dev|sh|gl|ly|tk|ml|ga|cf|tv|cc|ws|vip|pro|club|wtf|lol|win|cash|money|exchange|markets|trade|swap|wallet)\\b(?:[/?#][^\\s]*)?)",
+  ].join(""),
+  "i",
+);
+
+function containsLink(text: string): boolean {
+  return LINK_RE.test(text);
+}
+
+function fmtUsd(n: number): string {
+  return n.toLocaleString("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: n < 1 ? 4 : 0,
+  });
+}
 
 function shortAddr(addr: string): string {
   return `${addr.slice(0, 6)}…${addr.slice(-4)}`;
@@ -93,6 +176,94 @@ function lockTitle(entry: LockEntry): string {
   );
 }
 
+function GifPicker({
+  onPick,
+  onClose,
+}: {
+  onPick: (gif: Gif) => void;
+  onClose: () => void;
+}) {
+  const [query, setQuery] = useState("");
+  const [debounced, setDebounced] = useState("");
+
+  React.useEffect(() => {
+    const t = setTimeout(() => setDebounced(query.trim()), 350);
+    return () => clearTimeout(t);
+  }, [query]);
+
+  const params = { q: debounced || undefined, limit: 24 };
+  const { data, isLoading, isError, error } = useSearchGifs(params, {
+    query: { queryKey: getSearchGifsQueryKey(params), staleTime: 60_000 },
+  });
+
+  const unconfigured = (error as { status?: number } | null)?.status === 503;
+  const gifs = data?.gifs ?? [];
+
+  return (
+    <div className="mt-2 rounded-lg border border-border bg-card p-2">
+      <div className="flex items-center gap-2 mb-2">
+        <div className="relative flex-1">
+          <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground/60" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search GIFs…"
+            autoFocus
+            className="w-full bg-background/60 border border-border rounded-md pl-7 pr-2 py-1.5 text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-primary/40"
+          />
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/40"
+          aria-label="Close GIF picker"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+
+      {unconfigured ? (
+        <p className="text-xs text-muted-foreground/70 py-4 text-center">
+          GIF search isn't available right now.
+        </p>
+      ) : isError ? (
+        <p className="text-xs text-destructive py-4 text-center">
+          Couldn't load GIFs. Try again.
+        </p>
+      ) : isLoading ? (
+        <div className="py-6 flex justify-center">
+          <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+        </div>
+      ) : gifs.length === 0 ? (
+        <p className="text-xs text-muted-foreground/70 py-4 text-center">
+          No GIFs found.
+        </p>
+      ) : (
+        <div className="grid grid-cols-3 gap-1.5 max-h-56 overflow-y-auto">
+          {gifs.map((g) => (
+            <button
+              key={g.id}
+              type="button"
+              onClick={() => onPick(g)}
+              className="block rounded-md overflow-hidden border border-transparent hover:border-primary/60 focus:outline-none focus:border-primary"
+            >
+              <img
+                src={g.previewUrl}
+                alt="GIF"
+                loading="lazy"
+                className="w-full h-20 object-cover bg-muted/40"
+              />
+            </button>
+          ))}
+        </div>
+      )}
+      <p className="text-[10px] text-muted-foreground/50 text-center mt-1.5">
+        Powered by GIPHY
+      </p>
+    </div>
+  );
+}
+
 function CommentComposer({ lockId }: { lockId: number }) {
   const { isConnected } = useAccount();
   const { signMessageAsync } = useSignMessage();
@@ -100,22 +271,42 @@ function CommentComposer({ lockId }: { lockId: number }) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [body, setBody] = useState("");
+  const [gif, setGif] = useState<Gif | null>(null);
+  const [showEmoji, setShowEmoji] = useState(false);
+  const [showGif, setShowGif] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const busy = submitting || postMutation.isPending;
   const trimmed = body.trim();
+  const canPost = (trimmed.length > 0 || gif !== null) && !busy;
+
+  const addEmoji = (emoji: string) => {
+    setBody((prev) => (prev + emoji).slice(0, MAX_COMMENT));
+  };
 
   const onPost = async () => {
-    if (trimmed.length === 0) return;
+    if (trimmed.length === 0 && !gif) return;
+
+    if (containsLink(trimmed)) {
+      toast({
+        title: "Links aren't allowed",
+        description: "Keep comments link-free — use a GIF or just words.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setSubmitting(true);
     try {
       const issuedAt = Date.now();
+      const gifUrl = gif?.url ?? "";
       // MUST match the server's buildCommentMessage exactly (raw, un-trimmed).
       const message = [
         "$LOSERS Locker — Post comment",
         "",
         `Lock ID: ${lockId}`,
         `Comment: ${body}`,
+        `GIF: ${gifUrl}`,
         `Issued At: ${issuedAt}`,
       ].join("\n");
 
@@ -123,13 +314,16 @@ function CommentComposer({ lockId }: { lockId: number }) {
 
       await postMutation.mutateAsync({
         lockId,
-        data: { body, signature, issuedAt },
+        data: { body, gifUrl: gifUrl || undefined, signature, issuedAt },
       });
 
       await queryClient.invalidateQueries({
         queryKey: getGetLockCommentsQueryKey(lockId),
       });
       setBody("");
+      setGif(null);
+      setShowEmoji(false);
+      setShowGif(false);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Please try again.";
       toast({
@@ -172,13 +366,85 @@ function CommentComposer({ lockId }: { lockId: number }) {
         rows={3}
         className="w-full resize-none bg-transparent text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none"
       />
+
+      {gif && (
+        <div className="relative inline-block mt-1 mb-2">
+          <img
+            src={gif.previewUrl}
+            alt="Selected GIF"
+            className="max-h-28 rounded-lg border border-border"
+          />
+          <button
+            type="button"
+            onClick={() => setGif(null)}
+            className="absolute -top-2 -right-2 bg-card border border-border rounded-full p-0.5 text-muted-foreground hover:text-foreground"
+            aria-label="Remove GIF"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {showEmoji && (
+        <div className="mt-2 rounded-lg border border-border bg-card p-2 grid grid-cols-8 gap-1 max-h-40 overflow-y-auto">
+          {EMOJIS.map((e) => (
+            <button
+              key={e}
+              type="button"
+              onClick={() => addEmoji(e)}
+              className="text-xl leading-none rounded-md p-1 hover:bg-muted/50"
+            >
+              {e}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {showGif && (
+        <GifPicker
+          onPick={(g) => {
+            setGif(g);
+            setShowGif(false);
+          }}
+          onClose={() => setShowGif(false)}
+        />
+      )}
+
       <div className="flex items-center justify-between mt-2">
-        <span className="text-[11px] text-muted-foreground/60 tabular-nums">
-          {body.length}/{MAX_COMMENT}
-        </span>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => {
+              setShowEmoji((v) => !v);
+              setShowGif(false);
+            }}
+            className={`p-1.5 rounded-md hover:bg-muted/50 transition-colors ${
+              showEmoji ? "text-primary" : "text-muted-foreground"
+            }`}
+            aria-label="Add emoji"
+          >
+            <Smile className="w-5 h-5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setShowGif((v) => !v);
+              setShowEmoji(false);
+            }}
+            className={`p-1.5 rounded-md hover:bg-muted/50 transition-colors ${
+              showGif ? "text-primary" : "text-muted-foreground"
+            }`}
+            aria-label="Add GIF"
+          >
+            <ImageIcon className="w-5 h-5" />
+          </button>
+          <span className="text-[11px] text-muted-foreground/60 tabular-nums ml-1">
+            {body.length}/{MAX_COMMENT}
+          </span>
+        </div>
         <button
           onClick={onPost}
-          disabled={busy || trimmed.length === 0}
+          disabled={!canPost}
           className="inline-flex items-center gap-2 bg-primary text-primary-foreground font-bold px-4 py-2 rounded-lg text-sm hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {busy ? (
@@ -371,9 +637,19 @@ function LockDetailModal({
                         {timeAgo(c.createdAt)}
                       </span>
                     </div>
-                    <p className="text-sm text-foreground/90 whitespace-pre-wrap break-words">
-                      {c.body}
-                    </p>
+                    {c.body && (
+                      <p className="text-sm text-foreground/90 whitespace-pre-wrap break-words">
+                        {c.body}
+                      </p>
+                    )}
+                    {c.gifUrl && (
+                      <img
+                        src={c.gifUrl}
+                        alt="GIF"
+                        loading="lazy"
+                        className="mt-2 max-h-48 rounded-lg border border-border/60"
+                      />
+                    )}
                   </li>
                 ))}
               </ul>
@@ -392,9 +668,19 @@ export default function Locks() {
     query: { queryKey: getGetLocksQueryKey(), refetchInterval: 30_000 },
   });
   const [activeLock, setActiveLock] = useState<LockEntry | null>(null);
+  const { priceUsd } = useTokenPrice(TOKEN_ADDRESS);
 
   const entries = data?.entries ?? [];
   const activeCount = entries.filter((e) => !e.withdrawn).length;
+
+  // Sum of $LOSERS still locked (active locks of the $LOSERS token only).
+  const lockedLosers = entries.reduce((sum, e) => {
+    if (e.withdrawn) return sum;
+    if (e.token.toLowerCase() !== TOKEN_ADDRESS.toLowerCase()) return sum;
+    const n = Number(e.amount);
+    return Number.isFinite(n) ? sum + n : sum;
+  }, 0);
+  const lockedUsd = priceUsd !== null ? lockedLosers * priceUsd : null;
 
   return (
     <div className="min-h-screen bg-background text-foreground font-mono">
@@ -437,13 +723,24 @@ export default function Locks() {
 
       {/* Stats strip */}
       <section className="px-4 md:px-8 py-6 border-b border-border/50">
-        <div className="max-w-5xl mx-auto grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="max-w-5xl mx-auto grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="bg-card border border-border rounded-lg px-5 py-4">
             <div className="text-xs uppercase tracking-widest text-muted-foreground mb-1">
               Total Locks
             </div>
             <div className="text-2xl font-black text-foreground">
               {data ? data.count : "—"}
+            </div>
+          </div>
+          <div className="bg-card border border-border rounded-lg px-5 py-4">
+            <div className="flex items-center gap-1 text-xs uppercase tracking-widest text-muted-foreground mb-1">
+              <DollarSign className="w-3.5 h-3.5" /> Total Locked in USD
+            </div>
+            <div className="text-2xl font-black text-foreground">
+              {data && lockedUsd !== null ? fmtUsd(lockedUsd) : "—"}
+            </div>
+            <div className="text-xs text-muted-foreground mt-0.5 tabular-nums">
+              {data ? `${fmtAmount(String(lockedLosers))} $LOSERS` : "—"}
             </div>
           </div>
           <div className="bg-card border border-border rounded-lg px-5 py-4">

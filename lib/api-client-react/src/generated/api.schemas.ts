@@ -283,6 +283,8 @@ export interface LockComment {
   author: string;
   /** Comment text. */
   body: string;
+  /** Optional attached GIF URL (from a trusted GIF provider). */
+  gifUrl?: string | null;
   /** ISO-8601 timestamp when the comment was posted. */
   createdAt: string;
 }
@@ -297,15 +299,33 @@ export interface LockCommentList {
 
 export interface LockCommentCreate {
   /**
-     * Comment text (max 500 chars).
-     * @minLength 1
+     * Comment text (max 500 chars). May be empty when a GIF is attached.
+
      * @maxLength 500
      */
   body: string;
+  /** Optional GIF URL to attach. Must come from a trusted GIF provider (validated server-side); arbitrary links are rejected.
+   */
+  gifUrl?: string;
   /** Wallet signature over the canonical comment message. */
   signature: string;
   /** Unix milliseconds the signature was issued (freshness check). */
   issuedAt: number;
+}
+
+export interface Gif {
+  /** Provider GIF id. */
+  id: string;
+  /** Full GIF URL to attach to a comment and render. */
+  url: string;
+  /** Smaller GIF URL for the picker grid. */
+  previewUrl: string;
+  width: number;
+  height: number;
+}
+
+export interface GifList {
+  gifs: Gif[];
 }
 
 export interface UploadUrlRequest {
@@ -337,4 +357,15 @@ export interface UploadUrlResponse {
 export interface ErrorEnvelope {
   error: string;
 }
+
+export type SearchGifsParams = {
+/**
+ * Search text. When empty/blank, trending GIFs are returned.
+ */
+q?: string;
+/**
+ * Max results to return (server caps this).
+ */
+limit?: number;
+};
 

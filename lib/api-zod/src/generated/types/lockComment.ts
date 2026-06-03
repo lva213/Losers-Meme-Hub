@@ -15,6 +15,8 @@ export interface LockComment {
   author: string;
   /** Comment text. */
   body: string;
+  /** Optional attached GIF URL (from a trusted GIF provider). */
+  gifUrl?: string | null;
   /** ISO-8601 timestamp when the comment was posted. */
   createdAt: string;
 }

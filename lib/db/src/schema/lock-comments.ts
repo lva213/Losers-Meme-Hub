@@ -25,6 +25,9 @@ export const lockCommentsTable = pgTable(
     // Checksummed wallet address recovered from the comment signature.
     authorAddress: text("author_address").notNull(),
     body: text("body").notNull(),
+    // Optional GIF attached to the comment. Only ever a URL from a trusted GIF
+    // provider (GIPHY) — validated server-side — never an arbitrary user link.
+    gifUrl: text("gif_url"),
     // Unix-ms `issuedAt` from the signed message (kept for freshness/audit).
     issuedAt: bigint("issued_at", { mode: "number" }).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })

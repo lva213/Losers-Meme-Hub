@@ -221,6 +221,41 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /gifs/search:
+    get:
+      operationId: searchGifs
+      tags: [gifs]
+      summary: Search GIFs
+      description: >
+        Proxies a GIF search to the configured provider (GIPHY), returning
+        results for the query or trending GIFs when the query is empty. The
+        provider API key stays server-side; clients never see it.
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: Search text. When empty/blank, trending GIFs are returned.
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          description: Max results to return (server caps this).
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: GIF results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GifList"
+        "503":
+          description: GIF search is not configured on the server
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /storage/uploads/request-url:
     post:
       tags: [Storage]
@@ -661,6 +696,10 @@ components:
         body:
           type: string
           description: Comment text.
+        gifUrl:
+          type: string
+          nullable: true
+          description: Optional attached GIF URL (from a trusted GIF provider).
         createdAt:
           type: string
           description: ISO-8601 timestamp when the comment was posted.
@@ -690,15 +729,51 @@ components:
       properties:
         body:
           type: string
-          minLength: 1
           maxLength: 500
-          description: Comment text (max 500 chars).
+          description: >
+            Comment text (max 500 chars). May be empty when a GIF is attached.
+        gifUrl:
+          type: string
+          description: >
+            Optional GIF URL to attach. Must come from a trusted GIF provider
+            (validated server-side); arbitrary links are rejected.
         signature:
           type: string
           description: Wallet signature over the canonical comment message.
         issuedAt:
           type: integer
           description: Unix milliseconds the signature was issued (freshness check).
+    Gif:
+      type: object
+      required:
+        - id
+        - url
+        - previewUrl
+        - width
+        - height
+      properties:
+        id:
+          type: string
+          description: Provider GIF id.
+        url:
+          type: string
+          description: Full GIF URL to attach to a comment and render.
+        previewUrl:
+          type: string
+          description: Smaller GIF URL for the picker grid.
+        width:
+          type: integer
+        height:
+          type: integer
+    GifList:
+      type: object
+      required:
+        - gifs
+      properties:
+        gifs:
+          type: array
+          items:
+            $ref: "#/components/schemas/Gif"
     UploadUrlRequest:
       type: object
       required: [name, size, contentType]

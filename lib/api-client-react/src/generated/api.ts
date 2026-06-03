@@ -22,6 +22,7 @@ import type {
 import type {
   ApiError,
   ErrorEnvelope,
+  GifList,
   HealthStatus,
   KeeperStatus,
   Leaderboard,
@@ -31,6 +32,7 @@ import type {
   LockDirectory,
   LockMetadata,
   LockMetadataUpdate,
+  SearchGifsParams,
   TokenPrice,
   UploadUrlRequest,
   UploadUrlResponse
@@ -668,6 +670,92 @@ export const usePostLockComment = <TError = ErrorType<ApiError>,
       > => {
       return useMutation(getPostLockCommentMutationOptions(options));
     }
+
+export const getSearchGifsUrl = (params?: SearchGifsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/gifs/search?${stringifiedParams}` : `/api/gifs/search`
+}
+
+/**
+ * Proxies a GIF search to the configured provider (GIPHY), returning results for the query or trending GIFs when the query is empty. The provider API key stays server-side; clients never see it.
+
+ * @summary Search GIFs
+ */
+export const searchGifs = async (params?: SearchGifsParams, options?: RequestInit): Promise<GifList> => {
+
+  return customFetch<GifList>(getSearchGifsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSearchGifsQueryKey = (params?: SearchGifsParams,) => {
+    return [
+    `/api/gifs/search`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getSearchGifsQueryOptions = <TData = Awaited<ReturnType<typeof searchGifs>>, TError = ErrorType<ApiError>>(params?: SearchGifsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof searchGifs>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSearchGifsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof searchGifs>>> = ({ signal }) => searchGifs(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof searchGifs>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type SearchGifsQueryResult = NonNullable<Awaited<ReturnType<typeof searchGifs>>>
+export type SearchGifsQueryError = ErrorType<ApiError>
+
+
+/**
+ * @summary Search GIFs
+ */
+
+export function useSearchGifs<TData = Awaited<ReturnType<typeof searchGifs>>, TError = ErrorType<ApiError>>(
+ params?: SearchGifsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof searchGifs>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getSearchGifsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
 
 export const getRequestUploadUrlUrl = () => {
 

@@ -9,6 +9,7 @@ import {
   GetLockCommentsResponse,
   PostLockCommentBody,
   PostLockCommentResponse,
+  SearchGifsResponse,
 } from "@workspace/api-zod";
 import {
   publicClient,
@@ -388,6 +389,7 @@ router.put("/locks/:lockId/metadata", async (req, res) => {
 export function buildCommentMessage(params: {
   lockId: number;
   body: string;
+  gifUrl: string;
   issuedAt: number;
 }): string {
   return [
@@ -395,8 +397,41 @@ export function buildCommentMessage(params: {
     "",
     `Lock ID: ${params.lockId}`,
     `Comment: ${params.body}`,
+    `GIF: ${params.gifUrl}`,
     `Issued At: ${params.issuedAt}`,
   ].join("\n");
+}
+
+// Reject anything that looks like a link/URL in user text — the comment box is
+// for words + GIFs, not a spam/phishing surface. Catches explicit schemes,
+// `www.`, bare `host.tld[/...]`, and `user@host.tld`. GIFs come only from the
+// trusted provider via the picker, never from pasted links.
+const LINK_RE = new RegExp(
+  [
+    "(https?:|ftp:|mailto:)", // explicit schemes
+    "|(\\bwww\\.[^\\s]+)", // www.
+    // bare domains: token.tld optionally followed by a path/query
+    "|(\\b[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.(?:com|net|org|io|xyz|app|co|me|gg|fun|finance|fi|to|ru|cn|info|biz|link|click|live|online|site|store|tech|dev|sh|gl|ly|tk|ml|ga|cf|tv|cc|ws|vip|pro|club|wtf|lol|win|cash|money|exchange|markets|trade|swap|wallet)\\b(?:[/?#][^\\s]*)?)",
+  ].join(""),
+  "i",
+);
+
+function containsLink(text: string): boolean {
+  return LINK_RE.test(text);
+}
+
+// Only allow GIF URLs from the trusted provider (GIPHY) so the GIF field can't
+// be abused to embed arbitrary remote images / tracking pixels / spam links.
+function isAllowedGifUrl(url: string): boolean {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return false;
+  }
+  if (parsed.protocol !== "https:") return false;
+  const host = parsed.hostname.toLowerCase();
+  return host === "giphy.com" || host.endsWith(".giphy.com");
 }
 
 async function lockCount(): Promise<number> {
@@ -463,6 +498,7 @@ router.get("/locks/:lockId/comments", async (req, res) => {
         id: lockCommentsTable.id,
         authorAddress: lockCommentsTable.authorAddress,
         body: lockCommentsTable.body,
+        gifUrl: lockCommentsTable.gifUrl,
         createdAt: lockCommentsTable.createdAt,
       })
       .from(lockCommentsTable)
@@ -484,6 +520,7 @@ router.get("/locks/:lockId/comments", async (req, res) => {
         lockId,
         author: r.authorAddress,
         body: r.body,
+        gifUrl: r.gifUrl,
         createdAt: r.createdAt.toISOString(),
       })),
       generatedAt: new Date().toISOString(),
@@ -503,7 +540,7 @@ router.post("/locks/:lockId/comments", async (req, res) => {
     res.status(400).json({ error: "Invalid request body" });
     return;
   }
-  const { body, signature, issuedAt } = parsed.data;
+  const { body, gifUrl, signature, issuedAt } = parsed.data;
 
   if (Math.abs(Date.now() - issuedAt) > SIG_FRESHNESS_MS) {
     res.status(400).json({ error: "Signature expired — please try again" });
@@ -511,8 +548,24 @@ router.post("/locks/:lockId/comments", async (req, res) => {
   }
 
   const cleanBody = body.trim();
-  if (cleanBody.length === 0) {
+  // Empty string when no GIF — also the exact value bound into the signature.
+  const rawGif = gifUrl ?? "";
+
+  // A comment must carry either text or a GIF.
+  if (cleanBody.length === 0 && rawGif.length === 0) {
     res.status(400).json({ error: "Comment cannot be empty" });
+    return;
+  }
+
+  // No links in the text — keep the thread free of spam/phishing.
+  if (containsLink(cleanBody)) {
+    res.status(400).json({ error: "Links aren't allowed in comments." });
+    return;
+  }
+
+  // A GIF, if present, must come from the trusted provider.
+  if (rawGif.length > 0 && !isAllowedGifUrl(rawGif)) {
+    res.status(400).json({ error: "Unsupported GIF source." });
     return;
   }
 
@@ -521,7 +574,7 @@ router.post("/locks/:lockId/comments", async (req, res) => {
   let author: `0x${string}`;
   try {
     const signer = await recoverMessageAddress({
-      message: buildCommentMessage({ lockId, body, issuedAt }),
+      message: buildCommentMessage({ lockId, body, gifUrl: rawGif, issuedAt }),
       signature: signature as `0x${string}`,
     });
     author = getAddress(signer);
@@ -561,6 +614,7 @@ router.post("/locks/:lockId/comments", async (req, res) => {
         lockId,
         authorAddress: author,
         body: cleanBody,
+        gifUrl: rawGif.length > 0 ? rawGif : null,
         issuedAt,
       })
       .returning({
@@ -591,9 +645,95 @@ router.post("/locks/:lockId/comments", async (req, res) => {
       lockId,
       author,
       body: cleanBody,
+      gifUrl: rawGif.length > 0 ? rawGif : null,
       createdAt: row.createdAt.toISOString(),
     }),
   );
+});
+
+// --- GIF search (proxied through the server so the provider key stays secret) ---
+
+interface GiphyImageVariant {
+  url?: string;
+  width?: string;
+  height?: string;
+}
+
+interface GiphyItem {
+  id?: string;
+  images?: {
+    fixed_height?: GiphyImageVariant;
+    fixed_height_small?: GiphyImageVariant;
+    downsized?: GiphyImageVariant;
+  };
+}
+
+router.get("/gifs/search", async (req, res) => {
+  const apiKey = process.env.GIPHY_API_KEY;
+  if (!apiKey) {
+    res.status(503).json({ error: "GIF search is not configured" });
+    return;
+  }
+
+  const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
+  const limitRaw =
+    typeof req.query.limit === "string" ? Number(req.query.limit) : NaN;
+  const limit = Number.isFinite(limitRaw)
+    ? Math.min(Math.max(Math.trunc(limitRaw), 1), 24)
+    : 24;
+
+  try {
+    const endpoint = q
+      ? "https://api.giphy.com/v1/gifs/search"
+      : "https://api.giphy.com/v1/gifs/trending";
+    const url = new URL(endpoint);
+    url.searchParams.set("api_key", apiKey);
+    url.searchParams.set("limit", String(limit));
+    url.searchParams.set("rating", "pg-13");
+    if (q) url.searchParams.set("q", q);
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10_000);
+    let upstream: Response;
+    try {
+      upstream = await fetch(url, { signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
+    }
+
+    if (!upstream.ok) {
+      req.log.error({ status: upstream.status }, "giphy request failed");
+      res.status(502).json({ error: "GIF search failed" });
+      return;
+    }
+
+    const payload = (await upstream.json()) as { data?: GiphyItem[] };
+    const gifs = (payload.data ?? [])
+      .map((item) => {
+        const images = item.images ?? {};
+        const full = images.fixed_height ?? images.downsized;
+        const preview =
+          images.fixed_height_small ?? images.fixed_height ?? images.downsized;
+        const url = full?.url;
+        const previewUrl = preview?.url ?? url;
+        if (!item.id || !url || !previewUrl) return null;
+        return {
+          id: item.id,
+          url,
+          previewUrl,
+          width: Number(full?.width ?? 0) || 0,
+          height: Number(full?.height ?? 0) || 0,
+        };
+      })
+      .filter((g): g is NonNullable<typeof g> => g !== null)
+      // Defense in depth: only surface URLs we'd accept on POST.
+      .filter((g) => isAllowedGifUrl(g.url) && isAllowedGifUrl(g.previewUrl));
+
+    res.json(SearchGifsResponse.parse({ gifs }));
+  } catch (err) {
+    req.log.error({ err }, "gif search error");
+    res.status(502).json({ error: "GIF search failed" });
+  }
 });
 
 export default router;

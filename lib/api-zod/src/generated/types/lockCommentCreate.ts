@@ -8,11 +8,14 @@
 
 export interface LockCommentCreate {
   /**
-     * Comment text (max 500 chars).
-     * @minLength 1
+     * Comment text (max 500 chars). May be empty when a GIF is attached.
+
      * @maxLength 500
      */
   body: string;
+  /** Optional GIF URL to attach. Must come from a trusted GIF provider (validated server-side); arbitrary links are rejected.
+   */
+  gifUrl?: string;
   /** Wallet signature over the canonical comment message. */
   signature: string;
   /** Unix milliseconds the signature was issued (freshness check). */

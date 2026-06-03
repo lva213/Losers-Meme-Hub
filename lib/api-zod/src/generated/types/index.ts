@@ -8,6 +8,8 @@
 
 export * from './apiError';
 export * from './errorEnvelope';
+export * from './gif';
+export * from './gifList';
 export * from './healthStatus';
 export * from './keeperStatus';
 export * from './keeperTarget';
@@ -20,6 +22,7 @@ export * from './lockDirectory';
 export * from './lockEntry';
 export * from './lockMetadata';
 export * from './lockMetadataUpdate';
+export * from './searchGifsParams';
 export * from './tokenPrice';
 export * from './uploadUrlRequest';
 export * from './uploadUrlResponse';
