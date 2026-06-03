@@ -44,6 +44,7 @@ import { useTokenPrice } from "@/hooks/use-token-price";
 import { useToast } from "@/hooks/use-toast";
 
 const FEE_RATE = LOCK_FEE_BPS / 10_000; // 0.06
+const MIN_LOCK_USD = 30;
 const LOSERS_LOWER = TOKEN_ADDRESS.toLowerCase();
 const ADDR_RE = /^0x[0-9a-fA-F]{40}$/;
 
@@ -196,6 +197,8 @@ function CreateLockForm({ onConfirmed }: { onConfirmed: () => void }) {
     if (!pricesReady) return "Fetching price…";
     if (!amountWei) return "Enter an amount";
     if (!feeWei) return "Amount too small to price";
+    if (usdValue > 0 && usdValue < MIN_LOCK_USD)
+      return `Minimum lock is $${MIN_LOCK_USD}`;
     if (insufficientTokenBalance)
       return `Not enough ${tokenInfo.symbol ?? "tokens"}`;
     if (insufficientLosersBalance) return "Not enough $LOSERS for the fee";
@@ -320,14 +323,25 @@ function CreateLockForm({ onConfirmed }: { onConfirmed: () => void }) {
           MAX
         </button>
       </div>
-      {isConnected && tokenInfo.valid && (
-        <div className="text-xs text-muted-foreground mb-3">
-          Balance: {fmt(tokenInfo.balance)} {tokenInfo.symbol ?? ""}
-          {usdValue > 0 && (
-            <span className="text-muted-foreground/60"> · {usd(usdValue)}</span>
-          )}
-        </div>
-      )}
+      <div className="text-xs text-muted-foreground mb-3 flex justify-between">
+        {isConnected && tokenInfo.valid ? (
+          <span>
+            Balance: {fmt(tokenInfo.balance)} {tokenInfo.symbol ?? ""}
+            {usdValue > 0 && (
+              <span className="text-muted-foreground/60"> · {usd(usdValue)}</span>
+            )}
+          </span>
+        ) : (
+          <span />
+        )}
+        {usdValue > 0 && usdValue < MIN_LOCK_USD ? (
+          <span className="text-destructive font-semibold">
+            min ${MIN_LOCK_USD}
+          </span>
+        ) : (
+          <span className="text-muted-foreground/50">min ${MIN_LOCK_USD}</span>
+        )}
+      </div>
 
       {/* Duration */}
       <label className="block text-xs uppercase tracking-widest text-muted-foreground mb-1.5 mt-3">
