@@ -22,7 +22,10 @@ const MIN_TOP_UP = 100n * 10n ** 18n;
 function loadArtifact(contractPath: string) {
   const full = path.resolve(process.cwd(), "artifacts/contracts", contractPath);
   const json = JSON.parse(fs.readFileSync(full, "utf8"));
-  return { abi: json.abi as ethers.InterfaceAbi, bytecode: json.bytecode as string };
+  return {
+    abi: json.abi as ethers.InterfaceAbi,
+    bytecode: json.bytecode as string,
+  };
 }
 
 async function main() {
@@ -47,23 +50,43 @@ async function main() {
 
   // ── Step 1: Deploy LosersTokenTimeLockV2 ──────────────────────────────────
   console.log("\n[1/2] Deploying LosersTokenTimeLockV2...");
-  const v2Artifact = loadArtifact("LosersTokenTimeLockV2.sol/LosersTokenTimeLockV2.json");
-  const V2Factory = new ethers.ContractFactory(v2Artifact.abi, v2Artifact.bytecode, wallet);
-  const v2Locker = await V2Factory.deploy(TOKEN_ADDRESS, TEAM_WALLET, TEAM_WALLET);
+  const v2Artifact = loadArtifact(
+    "LosersTokenTimeLockV2.sol/LosersTokenTimeLockV2.json",
+  );
+  const V2Factory = new ethers.ContractFactory(
+    v2Artifact.abi,
+    v2Artifact.bytecode,
+    wallet,
+  );
+  const v2Locker = await V2Factory.deploy(
+    TOKEN_ADDRESS,
+    TEAM_WALLET,
+    TEAM_WALLET,
+  );
   console.log(`  tx: ${v2Locker.deploymentTransaction()?.hash}`);
   await v2Locker.waitForDeployment();
   const V2_LOCKER = await v2Locker.getAddress();
   console.log(`  LosersTokenTimeLockV2: ${V2_LOCKER}`);
 
-  const penaltyBps = await (v2Locker as unknown as { earlyUnlockPenaltyBps(): Promise<bigint> }).earlyUnlockPenaltyBps();
-  const shareBps = await (v2Locker as unknown as { penaltyRewardShareBps(): Promise<bigint> }).penaltyRewardShareBps();
-  console.log(`  Penalty: ${Number(penaltyBps)/100}%  |  Reward share: ${Number(shareBps)/100}%`);
+  const penaltyBps = await (
+    v2Locker as unknown as { earlyUnlockPenaltyBps(): Promise<bigint> }
+  ).earlyUnlockPenaltyBps();
+  const shareBps = await (
+    v2Locker as unknown as { penaltyRewardShareBps(): Promise<bigint> }
+  ).penaltyRewardShareBps();
+  console.log(
+    `  Penalty: ${Number(penaltyBps) / 100}%  |  Reward share: ${Number(shareBps) / 100}%`,
+  );
 
   // ── Step 2: Deploy LosersLockerStreamer ───────────────────────────────────
   console.log("\n[2/2] Deploying LosersLockerStreamer (streamId=0)...");
-  const streamerArtifact = loadArtifact("LosersLockerStreamer.sol/LosersLockerStreamer.json");
+  const streamerArtifact = loadArtifact(
+    "LosersLockerStreamer.sol/LosersLockerStreamer.json",
+  );
   const StreamerFactory = new ethers.ContractFactory(
-    streamerArtifact.abi, streamerArtifact.bytecode, wallet
+    streamerArtifact.abi,
+    streamerArtifact.bytecode,
+    wallet,
   );
   const v2Streamer = await StreamerFactory.deploy(
     TOKEN_ADDRESS,
@@ -71,7 +94,7 @@ async function main() {
     SABLIER_FLOW,
     0n,
     MIN_TOP_UP,
-    wallet.address
+    wallet.address,
   );
   console.log(`  tx: ${v2Streamer.deploymentTransaction()?.hash}`);
   await v2Streamer.waitForDeployment();
@@ -86,7 +109,9 @@ async function main() {
   console.log(`\n  Then run:`);
   console.log(`    V2_LOCKER=${V2_LOCKER} V2_STREAMER=${V2_STREAMER} \\`);
   console.log(`      DEPLOYER_PRIVATE_KEY=0x... \\`);
-  console.log(`      node_modules/.bin/ts-node --skip-project scripts/deploy-v2-stream.ts`);
+  console.log(
+    `      node_modules/.bin/ts-node --skip-project scripts/deploy-v2-stream.ts`,
+  );
   console.log("=".repeat(64));
 }
 

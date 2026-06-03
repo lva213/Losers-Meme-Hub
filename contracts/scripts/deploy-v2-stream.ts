@@ -24,7 +24,10 @@ const RATE_PER_SECOND = (30_000_000n * 10n ** 18n) / (365n * 86400n);
 function loadArtifact(contractPath: string) {
   const full = path.resolve(process.cwd(), "artifacts/contracts", contractPath);
   const json = JSON.parse(fs.readFileSync(full, "utf8"));
-  return { abi: json.abi as ethers.InterfaceAbi, bytecode: json.bytecode as string };
+  return {
+    abi: json.abi as ethers.InterfaceAbi,
+    bytecode: json.bytecode as string,
+  };
 }
 
 const ERC20_ABI = [
@@ -34,7 +37,8 @@ const ERC20_ABI = [
 ];
 
 const SABLIER_FLOW_ABI = [
-  "function createAndDeposit(address sender, address recipient, uint128 ratePerSecond, address token, bool transferable, uint128 amount) external payable returns (uint256 streamId)",
+  "function create(address sender, address recipient, uint128 ratePerSecond, address token, bool transferable) external payable returns (uint256 streamId)",
+  "function deposit(uint256 streamId, uint128 amount, address sender, address recipient) external payable",
   "function nextStreamId() external view returns (uint256)",
 ];
 
@@ -55,13 +59,21 @@ async function main() {
   const provider = new ethers.JsonRpcProvider(RPC_URL);
   const wallet = new ethers.Wallet(pk, provider);
 
-  const v2Artifact = loadArtifact("LosersTokenTimeLockV2.sol/LosersTokenTimeLockV2.json");
-  const streamerArtifact = loadArtifact("LosersLockerStreamer.sol/LosersLockerStreamer.json");
+  const v2Artifact = loadArtifact(
+    "LosersTokenTimeLockV2.sol/LosersTokenTimeLockV2.json",
+  );
+  const streamerArtifact = loadArtifact(
+    "LosersLockerStreamer.sol/LosersLockerStreamer.json",
+  );
 
   const token = new ethers.Contract(TOKEN_ADDRESS, ERC20_ABI, wallet);
   const flow = new ethers.Contract(SABLIER_FLOW, SABLIER_FLOW_ABI, wallet);
   const lockerContract = new ethers.Contract(V2_LOCKER, v2Artifact.abi, wallet);
-  const streamerContract = new ethers.Contract(V2_STREAMER, streamerArtifact.abi, wallet);
+  const streamerContract = new ethers.Contract(
+    V2_STREAMER,
+    streamerArtifact.abi,
+    wallet,
+  );
 
   const [balance, losersBalance] = await Promise.all([
     provider.getBalance(wallet.address),
@@ -74,13 +86,15 @@ async function main() {
   console.log(`$LOSERS balance: ${ethers.formatUnits(losersBalance, 18)}`);
   console.log(`V2 Locker:       ${V2_LOCKER}`);
   console.log(`V2 Streamer:     ${V2_STREAMER}`);
-  console.log(`Deposit:         ${ethers.formatUnits(DEPOSIT_AMOUNT, 18)} $LOSERS`);
+  console.log(
+    `Deposit:         ${ethers.formatUnits(DEPOSIT_AMOUNT, 18)} $LOSERS`,
+  );
   console.log(`Rate/sec:        ${RATE_PER_SECOND} wei`);
   console.log("=".repeat(64));
 
   if (losersBalance < DEPOSIT_AMOUNT) {
     throw new Error(
-      `Need 30 M $LOSERS in deployer wallet, have ${ethers.formatUnits(losersBalance, 18)}`
+      `Need 30 M $LOSERS in deployer wallet, have ${ethers.formatUnits(losersBalance, 18)}`,
     );
   }
 
@@ -93,31 +107,47 @@ async function main() {
     await tx.wait();
     console.log("  Approved.");
   } else {
-    console.log(`  Already approved (${ethers.formatUnits(allowance, 18)} $LOSERS).`);
+    console.log(
+      `  Already approved (${ethers.formatUnits(allowance, 18)} $LOSERS).`,
+    );
   }
 
-  // ── Step 4: createAndDeposit ──────────────────────────────────────────────
+  // ── Step 4a: create stream (no deposit yet) ──────────────────────────────
   console.log("\n[4/5] Creating Sablier stream + depositing 30 M $LOSERS...");
   const nextId: bigint = await flow.nextStreamId();
   console.log(`  Expected stream id: ${nextId}`);
-  const createTx = await flow.createAndDeposit(
-    wallet.address,   // sender
-    V2_STREAMER,      // recipient
-    RATE_PER_SECOND,  // ratePerSecond (uint128)
-    TOKEN_ADDRESS,    // token
-    false,            // transferable
-    DEPOSIT_AMOUNT    // amount (uint128)
+
+  const createTx = await flow.create(
+    wallet.address, // sender
+    V2_STREAMER, // recipient
+    RATE_PER_SECOND, // ratePerSecond (uint128)
+    TOKEN_ADDRESS, // token
+    false, // transferable
   );
-  console.log(`  tx: ${createTx.hash}`);
-  const receipt = await createTx.wait();
-  console.log(`  Confirmed in block ${receipt?.blockNumber}`);
+  console.log(`  create tx: ${createTx.hash}`);
+  const createReceipt = await createTx.wait();
+  console.log(`  Confirmed in block ${createReceipt?.blockNumber}`);
 
   const afterId: bigint = await flow.nextStreamId();
   const STREAM_ID = afterId - 1n;
   console.log(`  Stream id: ${STREAM_ID}`);
 
+  // ── Step 4b: deposit 30 M into the stream ────────────────────────────────
+  console.log(`  Depositing 30 M $LOSERS into stream ${STREAM_ID}...`);
+  const depositTx = await flow.deposit(
+    STREAM_ID, // streamId
+    DEPOSIT_AMOUNT, // amount (uint128)
+    wallet.address, // sender
+    V2_STREAMER, // recipient
+  );
+  console.log(`  deposit tx: ${depositTx.hash}`);
+  const depositReceipt = await depositTx.wait();
+  console.log(`  Confirmed in block ${depositReceipt?.blockNumber}`);
+
   // ── Step 5: setStreamId ───────────────────────────────────────────────────
-  console.log(`\n[5/5] Wiring: setStreamId → transferOwnership → setRewardsWallet...`);
+  console.log(
+    `\n[5/5] Wiring: setStreamId → transferOwnership → setRewardsWallet...`,
+  );
 
   const setIdTx = await streamerContract.setStreamId(STREAM_ID);
   console.log(`  setStreamId tx:       ${setIdTx.hash}`);
@@ -127,7 +157,10 @@ async function main() {
   console.log(`  transferOwnership tx: ${transferTx.hash}`);
   await transferTx.wait();
 
-  const setRewardsData = lockerContract.interface.encodeFunctionData("setRewardsWallet", [V2_STREAMER]);
+  const setRewardsData = lockerContract.interface.encodeFunctionData(
+    "setRewardsWallet",
+    [V2_STREAMER],
+  );
   const execTx = await streamerContract.execOnLocker(setRewardsData);
   console.log(`  setRewardsWallet tx:  ${execTx.hash}`);
   await execTx.wait();
@@ -147,7 +180,9 @@ async function main() {
   console.log("=".repeat(64));
   console.log("\nUpdate these env vars:");
   console.log(`  VITE_LOCKER_ADDRESS=${V2_LOCKER}`);
-  console.log(`  VITE_LOCKER_V1_ADDRESS=0x8A5d55D083d9eEe5B594Bbd2002c72994f8c37Ea`);
+  console.log(
+    `  VITE_LOCKER_V1_ADDRESS=0x8A5d55D083d9eEe5B594Bbd2002c72994f8c37Ea`,
+  );
   console.log(`  LOCKER_STREAMER_ADDRESS=${V2_STREAMER}`);
   console.log(`  VITE_LOCKER_SABLIER_STREAM_ID=${STREAM_ID}`);
   console.log(`  FL4-143-${STREAM_ID}  ← Sablier stream URL suffix`);
