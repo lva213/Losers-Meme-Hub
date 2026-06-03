@@ -93,9 +93,14 @@ export default function Home() {
           </div>
 
           <div className="flex flex-col sm:flex-row gap-4 w-full max-w-md mx-auto z-20">
-            <button className="flex-1 bg-primary text-primary-foreground font-bold uppercase py-4 rounded-xl shadow-[0_0_20px_rgba(139,92,246,0.3)] hover:shadow-[0_0_30px_rgba(139,92,246,0.5)] hover:-translate-y-0.5 transition-all">
+            <a
+              href="https://nad.fun/tokens/0x68f80416af610aa46d92b31f71B61671548a7777"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex-1 bg-primary text-primary-foreground font-bold uppercase py-4 rounded-xl shadow-[0_0_20px_rgba(139,92,246,0.3)] hover:shadow-[0_0_30px_rgba(139,92,246,0.5)] hover:-translate-y-0.5 transition-all text-center"
+            >
               Buy $LOSERS
-            </button>
+            </a>
             <button
               onClick={copyToClipboard}
               className="flex-1 bg-card text-foreground font-bold uppercase py-4 rounded-xl border border-border hover:bg-muted transition-colors flex items-center justify-center gap-2"
