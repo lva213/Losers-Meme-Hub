@@ -141,9 +141,26 @@ function CreateLockForm({ onConfirmed }: { onConfirmed: () => void }) {
   const usdValue =
     amountWei && tokenPrice.priceUsd ? amountNum * tokenPrice.priceUsd : 0;
   const feeUsd = usdValue * FEE_RATE;
-  const feeLosers =
-    feeUsd > 0 && losersPrice.priceUsd ? feeUsd / losersPrice.priceUsd : 0;
-  const feeWei = numToWei(feeLosers, 18);
+  // When locking $LOSERS itself, the fee is definitionally `amount * FEE_RATE` in
+  // the SAME token — compute it directly and never round-trip through the price
+  // feed. `tokenPrice` and `losersPrice` are two independent price subscriptions;
+  // for a $LOSERS lock they should be equal and cancel, but any momentary
+  // divergence (stale cache / mid-flight refetch during a price move) would
+  // otherwise mis-price the fee — e.g. charging 3% when the two prices differ 2x.
+  const feeLosers = isLosersToken
+    ? amountNum > 0
+      ? amountNum * FEE_RATE
+      : 0
+    : feeUsd > 0 && losersPrice.priceUsd
+      ? feeUsd / losersPrice.priceUsd
+      : 0;
+  // For a $LOSERS lock the on-chain fee is exact integer math off the principal
+  // wei (amount * LOCK_FEE_BPS / 10_000), so the charged amount never inherits
+  // any Number()/float drift. Other tokens convert the float fee to wei.
+  const feeWei =
+    isLosersToken && amountWei
+      ? (amountWei * BigInt(LOCK_FEE_BPS)) / 10_000n
+      : numToWei(feeLosers, 18);
   const rewardLosers = feeLosers * (tier.rewardBps / 10_000);
 
   const pricesReady = !!tokenPrice.priceUsd && !!losersPrice.priceUsd;
