@@ -60,7 +60,7 @@ export const explorerAddressUrl = (addr: string) =>
 // Sablier app contract alias for the Flow release deployed on Monad. The app's
 // canonical stream URL is keyed by `{alias}-{chainId}-{streamId}`, where the
 // alias encodes the Flow contract version: FL=v1.0, FL2=v1.1, FL3=v2.0,
-// FL4=v3.0. Monad runs Sablier Flow v2.0 (=> FL3). Override via
+// FL4=v3.0. Monad runs Sablier Flow v3.0 (=> FL4). Override via
 // VITE_SABLIER_FLOW_ALIAS if Sablier upgrades the Flow contract on Monad.
 const RAW_FLOW_ALIAS = (
   import.meta.env.VITE_SABLIER_FLOW_ALIAS as string | undefined
@@ -68,7 +68,7 @@ const RAW_FLOW_ALIAS = (
 export const SABLIER_FLOW_ALIAS =
   RAW_FLOW_ALIAS && /^[A-Z]{2}\d*$/.test(RAW_FLOW_ALIAS)
     ? RAW_FLOW_ALIAS
-    : "FL3";
+    : "FL4";
 
 // Canonical Sablier app page for a Flow stream. Flow streams live under the
 // "payments" namespace (Lockup/vesting streams use "vesting"); the legacy
