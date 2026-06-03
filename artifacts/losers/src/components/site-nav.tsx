@@ -77,11 +77,19 @@ export function SiteNav() {
           <div className="hidden md:flex items-center gap-5 lg:gap-6">
             {primaryLinks.map((link) =>
               link.href.startsWith("/#") ? (
-                <a key={link.name} href={link.href} className={linkClass(link.href)}>
+                <a
+                  key={link.name}
+                  href={link.href}
+                  className={linkClass(link.href)}
+                >
                   {link.name}
                 </a>
               ) : (
-                <Link key={link.name} href={link.href} className={linkClass(link.href)}>
+                <Link
+                  key={link.name}
+                  href={link.href}
+                  className={linkClass(link.href)}
+                >
                   {link.name}
                 </Link>
               ),
@@ -170,7 +178,11 @@ export function SiteNav() {
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="text-foreground p-2"
             >
-              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+              {mobileMenuOpen ? (
+                <X className="w-6 h-6" />
+              ) : (
+                <Menu className="w-6 h-6" />
+              )}
             </button>
           </div>
         </div>

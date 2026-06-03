@@ -328,7 +328,10 @@ function CreateLockForm({ onConfirmed }: { onConfirmed: () => void }) {
           <span>
             Balance: {fmt(tokenInfo.balance)} {tokenInfo.symbol ?? ""}
             {usdValue > 0 && (
-              <span className="text-muted-foreground/60"> · {usd(usdValue)}</span>
+              <span className="text-muted-foreground/60">
+                {" "}
+                · {usd(usdValue)}
+              </span>
             )}
           </span>
         ) : (
