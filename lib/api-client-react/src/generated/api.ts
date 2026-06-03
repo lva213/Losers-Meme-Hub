@@ -25,6 +25,9 @@ import type {
   HealthStatus,
   KeeperStatus,
   Leaderboard,
+  LockComment,
+  LockCommentCreate,
+  LockCommentList,
   LockDirectory,
   LockMetadata,
   LockMetadataUpdate,
@@ -511,6 +514,159 @@ export const useUpdateLockMetadata = <TError = ErrorType<ApiError>,
         TContext
       > => {
       return useMutation(getUpdateLockMetadataMutationOptions(options));
+    }
+
+export const getGetLockCommentsUrl = (lockId: number,) => {
+
+
+
+
+  return `/api/locks/${lockId}/comments`
+}
+
+/**
+ * Returns all public comments posted on a lock, oldest first.
+
+ * @summary List comments on a lock
+ */
+export const getLockComments = async (lockId: number, options?: RequestInit): Promise<LockCommentList> => {
+
+  return customFetch<LockCommentList>(getGetLockCommentsUrl(lockId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetLockCommentsQueryKey = (lockId: number,) => {
+    return [
+    `/api/locks/${lockId}/comments`
+    ] as const;
+    }
+
+
+export const getGetLockCommentsQueryOptions = <TData = Awaited<ReturnType<typeof getLockComments>>, TError = ErrorType<unknown>>(lockId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getLockComments>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetLockCommentsQueryKey(lockId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getLockComments>>> = ({ signal }) => getLockComments(lockId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(lockId), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getLockComments>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetLockCommentsQueryResult = NonNullable<Awaited<ReturnType<typeof getLockComments>>>
+export type GetLockCommentsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List comments on a lock
+ */
+
+export function useGetLockComments<TData = Awaited<ReturnType<typeof getLockComments>>, TError = ErrorType<unknown>>(
+ lockId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getLockComments>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetLockCommentsQueryOptions(lockId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getPostLockCommentUrl = (lockId: number,) => {
+
+
+
+
+  return `/api/locks/${lockId}/comments`
+}
+
+/**
+ * Adds a public comment to a lock. Authorized by a wallet signature that is recovered server-side; the recovered address is recorded as the comment author. Any wallet may comment on any existing lock.
+
+ * @summary Post a comment on a lock
+ */
+export const postLockComment = async (lockId: number,
+    lockCommentCreate: LockCommentCreate, options?: RequestInit): Promise<LockComment> => {
+
+  return customFetch<LockComment>(getPostLockCommentUrl(lockId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      lockCommentCreate,)
+  }
+);}
+
+
+
+
+export const getPostLockCommentMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postLockComment>>, TError,{lockId: number;data: BodyType<LockCommentCreate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof postLockComment>>, TError,{lockId: number;data: BodyType<LockCommentCreate>}, TContext> => {
+
+const mutationKey = ['postLockComment'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postLockComment>>, {lockId: number;data: BodyType<LockCommentCreate>}> = (props) => {
+          const {lockId,data} = props ?? {};
+
+          return  postLockComment(lockId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostLockCommentMutationResult = NonNullable<Awaited<ReturnType<typeof postLockComment>>>
+    export type PostLockCommentMutationBody = BodyType<LockCommentCreate>
+    export type PostLockCommentMutationError = ErrorType<ApiError>
+
+    /**
+ * @summary Post a comment on a lock
+ */
+export const usePostLockComment = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postLockComment>>, TError,{lockId: number;data: BodyType<LockCommentCreate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof postLockComment>>,
+        TError,
+        {lockId: number;data: BodyType<LockCommentCreate>},
+        TContext
+      > => {
+      return useMutation(getPostLockCommentMutationOptions(options));
     }
 
 export const getRequestUploadUrlUrl = () => {

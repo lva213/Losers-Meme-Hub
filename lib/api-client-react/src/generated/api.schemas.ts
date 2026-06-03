@@ -274,6 +274,40 @@ export interface LockMetadataUpdate {
   issuedAt: number;
 }
 
+export interface LockComment {
+  /** Unique comment id. */
+  id: number;
+  /** On-chain lock id this comment belongs to. */
+  lockId: number;
+  /** Wallet address that signed the comment (checksummed). */
+  author: string;
+  /** Comment text. */
+  body: string;
+  /** ISO-8601 timestamp when the comment was posted. */
+  createdAt: string;
+}
+
+export interface LockCommentList {
+  /** On-chain lock id the comments belong to. */
+  lockId: number;
+  comments: LockComment[];
+  /** ISO-8601 timestamp when this snapshot was computed. */
+  generatedAt: string;
+}
+
+export interface LockCommentCreate {
+  /**
+     * Comment text (max 500 chars).
+     * @minLength 1
+     * @maxLength 500
+     */
+  body: string;
+  /** Wallet signature over the canonical comment message. */
+  signature: string;
+  /** Unix milliseconds the signature was issued (freshness check). */
+  issuedAt: number;
+}
+
 export interface UploadUrlRequest {
   /**
      * Original file name.

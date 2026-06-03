@@ -1,11 +1,14 @@
 import { Router, type IRouter } from "express";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { formatUnits, getAddress, recoverMessageAddress } from "viem";
-import { db, lockMetadataTable } from "@workspace/db";
+import { db, lockMetadataTable, lockCommentsTable } from "@workspace/db";
 import {
   GetLocksResponse,
   UpdateLockMetadataBody,
   UpdateLockMetadataResponse,
+  GetLockCommentsResponse,
+  PostLockCommentBody,
+  PostLockCommentResponse,
 } from "@workspace/api-zod";
 import {
   publicClient,
@@ -377,6 +380,218 @@ router.put("/locks/:lockId/metadata", async (req, res) => {
       description: cleanDescription,
       imageUrl: imageUrlFor(cleanImagePath),
       updatedAt: updatedAt.toISOString(),
+    }),
+  );
+});
+
+// Canonical message a commenter signs. MUST match the frontend exactly.
+export function buildCommentMessage(params: {
+  lockId: number;
+  body: string;
+  issuedAt: number;
+}): string {
+  return [
+    "$LOSERS Locker — Post comment",
+    "",
+    `Lock ID: ${params.lockId}`,
+    `Comment: ${params.body}`,
+    `Issued At: ${params.issuedAt}`,
+  ].join("\n");
+}
+
+async function lockCount(): Promise<number> {
+  return Number(
+    await withRpcLimit(() =>
+      publicClient.readContract({ ...locker, functionName: "locksCount" }),
+    ),
+  );
+}
+
+// Max comments returned per lock (newest kept). Bounds payload + read cost so a
+// spammed lock can't turn GET into a heavy/unbounded query.
+const MAX_COMMENTS_RETURNED = 500;
+
+// Lightweight in-memory sliding-window rate limit for comment posting, keyed by
+// recovered author and by client IP. Best-effort (per-instance); the unique
+// replay index is the hard guarantee, this just blunts rapid bot fan-out.
+const COMMENT_RATE_WINDOW_MS = 60_000;
+const COMMENT_RATE_MAX = 5;
+const commentPostHits = new Map<string, number[]>();
+
+// Detect a Postgres unique-constraint violation (SQLSTATE 23505). Drizzle wraps
+// the underlying pg error, so the code can be on the error or any `cause` below.
+function isUniqueViolation(err: unknown): boolean {
+  let cur: unknown = err;
+  for (let depth = 0; cur != null && depth < 5; depth++) {
+    if (typeof cur === "object" && "code" in cur) {
+      if ((cur as { code?: unknown }).code === "23505") return true;
+    }
+    cur =
+      typeof cur === "object" && "cause" in cur
+        ? (cur as { cause?: unknown }).cause
+        : undefined;
+  }
+  return false;
+}
+
+function rateLimited(key: string): boolean {
+  const now = Date.now();
+  const recent = (commentPostHits.get(key) ?? []).filter(
+    (t) => now - t < COMMENT_RATE_WINDOW_MS,
+  );
+  if (recent.length >= COMMENT_RATE_MAX) {
+    commentPostHits.set(key, recent);
+    return true;
+  }
+  recent.push(now);
+  commentPostHits.set(key, recent);
+  return false;
+}
+
+router.get("/locks/:lockId/comments", async (req, res) => {
+  const lockId = Number(req.params.lockId);
+  if (!Number.isInteger(lockId) || lockId < 0) {
+    res.status(400).json({ error: "Invalid lock id" });
+    return;
+  }
+
+  // Fetch the newest N (desc + limit) then present oldest-first, so a heavily
+  // commented lock stays bounded without losing recent activity.
+  const rows = (
+    await db
+      .select({
+        id: lockCommentsTable.id,
+        authorAddress: lockCommentsTable.authorAddress,
+        body: lockCommentsTable.body,
+        createdAt: lockCommentsTable.createdAt,
+      })
+      .from(lockCommentsTable)
+      .where(
+        and(
+          eq(lockCommentsTable.lockerAddress, LOCKER_ADDRESS),
+          eq(lockCommentsTable.lockId, lockId),
+        ),
+      )
+      .orderBy(desc(lockCommentsTable.id))
+      .limit(MAX_COMMENTS_RETURNED)
+  ).reverse();
+
+  res.json(
+    GetLockCommentsResponse.parse({
+      lockId,
+      comments: rows.map((r) => ({
+        id: r.id,
+        lockId,
+        author: r.authorAddress,
+        body: r.body,
+        createdAt: r.createdAt.toISOString(),
+      })),
+      generatedAt: new Date().toISOString(),
+    }),
+  );
+});
+
+router.post("/locks/:lockId/comments", async (req, res) => {
+  const lockId = Number(req.params.lockId);
+  if (!Number.isInteger(lockId) || lockId < 0) {
+    res.status(400).json({ error: "Invalid lock id" });
+    return;
+  }
+
+  const parsed = PostLockCommentBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Invalid request body" });
+    return;
+  }
+  const { body, signature, issuedAt } = parsed.data;
+
+  if (Math.abs(Date.now() - issuedAt) > SIG_FRESHNESS_MS) {
+    res.status(400).json({ error: "Signature expired — please try again" });
+    return;
+  }
+
+  const cleanBody = body.trim();
+  if (cleanBody.length === 0) {
+    res.status(400).json({ error: "Comment cannot be empty" });
+    return;
+  }
+
+  // Recover the author from the exact message they signed. The raw (un-trimmed)
+  // body binds the signature to the submitted text.
+  let author: `0x${string}`;
+  try {
+    const signer = await recoverMessageAddress({
+      message: buildCommentMessage({ lockId, body, issuedAt }),
+      signature: signature as `0x${string}`,
+    });
+    author = getAddress(signer);
+  } catch (err) {
+    req.log.warn({ err }, "failed to recover comment signature");
+    res.status(400).json({ error: "Invalid signature" });
+    return;
+  }
+
+  // Throttle rapid posting per recovered author and per client IP.
+  const ip = req.ip ?? "unknown";
+  if (rateLimited(`author:${author}`) || rateLimited(`ip:${ip}`)) {
+    res
+      .status(429)
+      .json({ error: "Too many comments — slow down and try again shortly." });
+    return;
+  }
+
+  // The lock must exist on this locker for a comment to attach to it.
+  try {
+    if (lockId >= (await lockCount())) {
+      res.status(404).json({ error: "Lock not found" });
+      return;
+    }
+  } catch (err) {
+    req.log.error({ err }, "failed to verify lock exists");
+    res.status(502).json({ error: "Failed to verify lock" });
+    return;
+  }
+
+  let row: { id: number; createdAt: Date } | undefined;
+  try {
+    [row] = await db
+      .insert(lockCommentsTable)
+      .values({
+        lockerAddress: LOCKER_ADDRESS,
+        lockId,
+        authorAddress: author,
+        body: cleanBody,
+        issuedAt,
+      })
+      .returning({
+        id: lockCommentsTable.id,
+        createdAt: lockCommentsTable.createdAt,
+      });
+  } catch (err) {
+    // Unique replay index violation (Postgres 23505): identical signed payload
+    // re-submitted within the freshness window. Drizzle wraps the pg error, so
+    // the `23505` code lives down the `cause` chain.
+    if (isUniqueViolation(err)) {
+      res.status(409).json({ error: "Duplicate comment" });
+      return;
+    }
+    req.log.error({ err }, "failed to insert comment");
+    res.status(500).json({ error: "Failed to save comment" });
+    return;
+  }
+
+  if (!row) {
+    res.status(500).json({ error: "Failed to save comment" });
+    return;
+  }
+
+  res.json(
+    PostLockCommentResponse.parse({
+      id: row.id,
+      lockId,
+      author,
+      body: cleanBody,
+      createdAt: row.createdAt.toISOString(),
     }),
   );
 });

@@ -148,6 +148,56 @@ export const UpdateLockMetadataResponse = zod.object({
 
 
 /**
+ * Returns all public comments posted on a lock, oldest first.
+
+ * @summary List comments on a lock
+ */
+export const GetLockCommentsParams = zod.object({
+  "lockId": zod.coerce.number().describe('On-chain lock id (index into the contract\'s locks array).')
+})
+
+export const GetLockCommentsResponse = zod.object({
+  "lockId": zod.number().describe('On-chain lock id the comments belong to.'),
+  "comments": zod.array(zod.object({
+  "id": zod.number().describe('Unique comment id.'),
+  "lockId": zod.number().describe('On-chain lock id this comment belongs to.'),
+  "author": zod.string().describe('Wallet address that signed the comment (checksummed).'),
+  "body": zod.string().describe('Comment text.'),
+  "createdAt": zod.string().describe('ISO-8601 timestamp when the comment was posted.')
+})),
+  "generatedAt": zod.string().describe('ISO-8601 timestamp when this snapshot was computed.')
+})
+
+
+/**
+ * Adds a public comment to a lock. Authorized by a wallet signature that is recovered server-side; the recovered address is recorded as the comment author. Any wallet may comment on any existing lock.
+
+ * @summary Post a comment on a lock
+ */
+export const PostLockCommentParams = zod.object({
+  "lockId": zod.coerce.number().describe('On-chain lock id (index into the contract\'s locks array).')
+})
+
+export const postLockCommentBodyBodyMax = 500;
+
+
+
+export const PostLockCommentBody = zod.object({
+  "body": zod.string().min(1).max(postLockCommentBodyBodyMax).describe('Comment text (max 500 chars).'),
+  "signature": zod.string().describe('Wallet signature over the canonical comment message.'),
+  "issuedAt": zod.number().describe('Unix milliseconds the signature was issued (freshness check).')
+})
+
+export const PostLockCommentResponse = zod.object({
+  "id": zod.number().describe('Unique comment id.'),
+  "lockId": zod.number().describe('On-chain lock id this comment belongs to.'),
+  "author": zod.string().describe('Wallet address that signed the comment (checksummed).'),
+  "body": zod.string().describe('Comment text.'),
+  "createdAt": zod.string().describe('ISO-8601 timestamp when the comment was posted.')
+})
+
+
+/**
  * Returns a presigned GCS URL for direct upload. The client sends JSON
 metadata here, then uploads the file directly to the returned URL.
 

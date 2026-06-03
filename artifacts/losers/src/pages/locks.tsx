@@ -1,5 +1,7 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link } from "wouter";
+import { ConnectButton } from "@rainbow-me/rainbowkit";
+import { useAccount, useSignMessage } from "wagmi";
 import {
   Boxes,
   ExternalLink,
@@ -9,12 +11,27 @@ import {
   CheckCircle2,
   Unlock,
   ImageOff,
+  X,
+  MessageCircle,
+  Loader2,
+  Wallet,
+  Send,
 } from "lucide-react";
-import { useGetLocks, getGetLocksQueryKey } from "@workspace/api-client-react";
+import {
+  useGetLocks,
+  getGetLocksQueryKey,
+  useGetLockComments,
+  getGetLockCommentsQueryKey,
+  usePostLockComment,
+  type LockEntry,
+} from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { SiteNav } from "@/components/site-nav";
 import { SiteFooter } from "@/components/site-footer";
+import { useToast } from "@/hooks/use-toast";
 
 const EXPLORER = "https://monadexplorer.com/address/";
+const MAX_COMMENT = 500;
 
 function shortAddr(addr: string): string {
   return `${addr.slice(0, 6)}…${addr.slice(-4)}`;
@@ -25,6 +42,20 @@ function fmtAmount(value: string): string {
   if (!Number.isFinite(n)) return value;
   if (n > 0 && n < 0.0001) return n.toExponential(2);
   return n.toLocaleString("en-US", { maximumFractionDigits: 4 });
+}
+
+function timeAgo(iso: string): string {
+  const then = new Date(iso).getTime();
+  if (!Number.isFinite(then)) return "";
+  const secs = Math.max(0, Math.floor((Date.now() - then) / 1000));
+  if (secs < 60) return "just now";
+  const mins = Math.floor(secs / 60);
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  if (days < 30) return `${days}d ago`;
+  return new Date(iso).toLocaleDateString();
 }
 
 function statusLabel(entry: {
@@ -55,10 +86,312 @@ function statusLabel(entry: {
   };
 }
 
+function lockTitle(entry: LockEntry): string {
+  return (
+    entry.name?.trim() ||
+    `${entry.tokenSymbol ?? "Token"} lock #${entry.lockId}`
+  );
+}
+
+function CommentComposer({ lockId }: { lockId: number }) {
+  const { isConnected } = useAccount();
+  const { signMessageAsync } = useSignMessage();
+  const postMutation = usePostLockComment();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const [body, setBody] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const busy = submitting || postMutation.isPending;
+  const trimmed = body.trim();
+
+  const onPost = async () => {
+    if (trimmed.length === 0) return;
+    setSubmitting(true);
+    try {
+      const issuedAt = Date.now();
+      // MUST match the server's buildCommentMessage exactly (raw, un-trimmed).
+      const message = [
+        "$LOSERS Locker — Post comment",
+        "",
+        `Lock ID: ${lockId}`,
+        `Comment: ${body}`,
+        `Issued At: ${issuedAt}`,
+      ].join("\n");
+
+      const signature = await signMessageAsync({ message });
+
+      await postMutation.mutateAsync({
+        lockId,
+        data: { body, signature, issuedAt },
+      });
+
+      await queryClient.invalidateQueries({
+        queryKey: getGetLockCommentsQueryKey(lockId),
+      });
+      setBody("");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Please try again.";
+      toast({
+        title: "Couldn't post comment",
+        description: msg.slice(0, 160),
+        variant: "destructive",
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (!isConnected) {
+    return (
+      <div className="rounded-lg border border-border bg-background/60 p-4 text-center">
+        <p className="text-sm text-muted-foreground mb-3">
+          Connect your wallet to comment. Posting is free — it just needs a
+          signature, no gas.
+        </p>
+        <ConnectButton.Custom>
+          {({ openConnectModal }) => (
+            <button
+              onClick={openConnectModal}
+              className="inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground font-bold px-5 py-2.5 rounded-lg hover:bg-primary/90 transition-colors"
+            >
+              <Wallet className="w-4 h-4" /> Connect wallet
+            </button>
+          )}
+        </ConnectButton.Custom>
+      </div>
+    );
+  }
+
+  return (
+    <div className="rounded-lg border border-border bg-background/60 p-3">
+      <textarea
+        value={body}
+        onChange={(e) => setBody(e.target.value.slice(0, MAX_COMMENT))}
+        placeholder="Say something about this lock…"
+        rows={3}
+        className="w-full resize-none bg-transparent text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none"
+      />
+      <div className="flex items-center justify-between mt-2">
+        <span className="text-[11px] text-muted-foreground/60 tabular-nums">
+          {body.length}/{MAX_COMMENT}
+        </span>
+        <button
+          onClick={onPost}
+          disabled={busy || trimmed.length === 0}
+          className="inline-flex items-center gap-2 bg-primary text-primary-foreground font-bold px-4 py-2 rounded-lg text-sm hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {busy ? (
+            <Loader2 className="w-4 h-4 animate-spin" />
+          ) : (
+            <Send className="w-4 h-4" />
+          )}
+          {busy ? "Signing…" : "Sign & post"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function LockDetailModal({
+  entry,
+  onClose,
+}: {
+  entry: LockEntry;
+  onClose: () => void;
+}) {
+  const { data, isLoading, isError, refetch } = useGetLockComments(
+    entry.lockId,
+    {
+      query: {
+        queryKey: getGetLockCommentsQueryKey(entry.lockId),
+        refetchInterval: 20_000,
+        // The generated hook gates on `!!(lockId)`, which would disable lock #0
+        // (lock ids are 0-based array indices). Force-enable for any valid id.
+        enabled: Number.isInteger(entry.lockId) && entry.lockId >= 0,
+      },
+    },
+  );
+  const status = statusLabel(entry);
+  const StatusIcon = status.icon;
+  const title = lockTitle(entry);
+  const comments = data?.comments ?? [];
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-0 sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        className="bg-card border border-border w-full sm:max-w-lg sm:rounded-xl rounded-t-xl max-h-[92vh] flex flex-col overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="flex items-start justify-between gap-3 p-4 border-b border-border/60">
+          <div className="flex items-start gap-3 min-w-0">
+            <div className="w-12 h-12 shrink-0 rounded-lg overflow-hidden bg-muted/30 border border-border/60 flex items-center justify-center">
+              {entry.imageUrl ? (
+                <img
+                  src={entry.imageUrl}
+                  alt={title}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <ImageOff className="w-5 h-5 text-muted-foreground/50" />
+              )}
+            </div>
+            <div className="min-w-0">
+              <h3 className="font-bold text-foreground leading-tight line-clamp-2">
+                {title}
+              </h3>
+              <span
+                className={`mt-1 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full border ${status.className}`}
+              >
+                <StatusIcon className="w-3 h-3" /> {status.text}
+              </span>
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            className="shrink-0 text-muted-foreground hover:text-foreground"
+            aria-label="Close"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Scrollable body */}
+        <div className="overflow-y-auto p-4 space-y-4">
+          {entry.description?.trim() && (
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              {entry.description}
+            </p>
+          )}
+
+          {/* Lock facts */}
+          <div className="grid grid-cols-2 gap-3 text-sm">
+            <div>
+              <div className="text-xs uppercase tracking-widest text-muted-foreground mb-0.5">
+                Amount
+              </div>
+              <div className="font-semibold tabular-nums text-foreground">
+                {fmtAmount(entry.amount)}{" "}
+                <span className="text-muted-foreground">
+                  {entry.tokenSymbol ?? shortAddr(entry.token)}
+                </span>
+              </div>
+            </div>
+            <div>
+              <div className="text-xs uppercase tracking-widest text-muted-foreground mb-0.5">
+                Term
+              </div>
+              <div className="text-foreground inline-flex items-center gap-1">
+                <Clock className="w-3.5 h-3.5 text-primary" />{" "}
+                {entry.durationDays}d
+              </div>
+            </div>
+            <div>
+              <div className="text-xs uppercase tracking-widest text-muted-foreground mb-0.5">
+                Owner
+              </div>
+              <a
+                href={`${EXPLORER}${entry.owner}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-foreground hover:text-primary transition-colors"
+              >
+                {shortAddr(entry.owner)}
+                <ExternalLink className="w-3 h-3 opacity-60" />
+              </a>
+            </div>
+            <div>
+              <div className="text-xs uppercase tracking-widest text-muted-foreground mb-0.5">
+                Token
+              </div>
+              <a
+                href={`${EXPLORER}${entry.token}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-foreground hover:text-primary transition-colors"
+              >
+                {entry.tokenSymbol ?? shortAddr(entry.token)}
+                <ExternalLink className="w-3 h-3 opacity-60" />
+              </a>
+            </div>
+          </div>
+
+          {/* Comments */}
+          <div className="pt-2 border-t border-border/60">
+            <div className="flex items-center gap-2 mb-3 text-sm font-bold text-foreground">
+              <MessageCircle className="w-4 h-4 text-primary" />
+              Comments
+              <span className="text-muted-foreground font-normal">
+                {comments.length > 0 ? `(${comments.length})` : ""}
+              </span>
+            </div>
+
+            {isLoading ? (
+              <p className="text-sm text-muted-foreground py-4 text-center">
+                Loading comments…
+              </p>
+            ) : isError ? (
+              <div className="text-center py-4">
+                <p className="text-sm text-destructive mb-2">
+                  Couldn't load comments.
+                </p>
+                <button
+                  onClick={() => refetch()}
+                  className="inline-flex items-center gap-1 text-primary text-sm hover:underline"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" /> Retry
+                </button>
+              </div>
+            ) : comments.length === 0 ? (
+              <p className="text-sm text-muted-foreground/70 py-3 text-center">
+                No comments yet. Be the first.
+              </p>
+            ) : (
+              <ul className="space-y-3 mb-4">
+                {comments.map((c) => (
+                  <li
+                    key={c.id}
+                    className="rounded-lg border border-border/60 bg-background/40 p-3"
+                  >
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <a
+                        href={`${EXPLORER}${c.author}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                      >
+                        {shortAddr(c.author)}
+                        <ExternalLink className="w-3 h-3 opacity-60" />
+                      </a>
+                      <span className="text-[11px] text-muted-foreground/60">
+                        {timeAgo(c.createdAt)}
+                      </span>
+                    </div>
+                    <p className="text-sm text-foreground/90 whitespace-pre-wrap break-words">
+                      {c.body}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <CommentComposer lockId={entry.lockId} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function Locks() {
   const { data, isLoading, isError, isFetching, refetch } = useGetLocks({
     query: { queryKey: getGetLocksQueryKey(), refetchInterval: 30_000 },
   });
+  const [activeLock, setActiveLock] = useState<LockEntry | null>(null);
 
   const entries = data?.entries ?? [];
   const activeCount = entries.filter((e) => !e.withdrawn).length;
@@ -78,8 +411,8 @@ export default function Locks() {
           </h1>
           <p className="text-muted-foreground text-base md:text-lg max-w-2xl">
             Every token time-locked in the $LOSERS Locker, public for anyone to
-            verify. Lock owners can add a photo, name, and description so
-            holders know exactly what's locked and why.
+            verify. Lock owners can add a photo, name, and description — and
+            anyone can click in to comment.
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -163,13 +496,12 @@ export default function Locks() {
               {entries.map((entry) => {
                 const status = statusLabel(entry);
                 const StatusIcon = status.icon;
-                const title =
-                  entry.name?.trim() ||
-                  `${entry.tokenSymbol ?? "Token"} lock #${entry.lockId}`;
+                const title = lockTitle(entry);
                 return (
                   <article
                     key={entry.lockId}
-                    className="bg-card border border-border rounded-xl overflow-hidden flex flex-col hover:border-primary/40 transition-colors"
+                    onClick={() => setActiveLock(entry)}
+                    className="group bg-card border border-border rounded-xl overflow-hidden flex flex-col hover:border-primary/40 transition-colors cursor-pointer text-left"
                   >
                     {/* Image */}
                     <div className="aspect-[16/10] bg-muted/30 border-b border-border/60 flex items-center justify-center overflow-hidden">
@@ -193,7 +525,7 @@ export default function Locks() {
                     {/* Body */}
                     <div className="p-4 flex flex-col flex-1">
                       <div className="flex items-start justify-between gap-2 mb-2">
-                        <h3 className="font-bold text-foreground leading-tight line-clamp-2">
+                        <h3 className="font-bold text-foreground leading-tight line-clamp-2 group-hover:text-primary transition-colors">
                           {title}
                         </h3>
                         <span
@@ -228,27 +560,16 @@ export default function Locks() {
                         </div>
                         <div className="flex items-center justify-between">
                           <span className="text-muted-foreground">Owner</span>
-                          <a
-                            href={`${EXPLORER}${entry.owner}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-foreground hover:text-primary transition-colors"
-                          >
+                          <span className="text-foreground">
                             {shortAddr(entry.owner)}
-                            <ExternalLink className="w-3 h-3 opacity-60" />
-                          </a>
+                          </span>
                         </div>
-                        <div className="flex items-center justify-between">
-                          <span className="text-muted-foreground">Token</span>
-                          <a
-                            href={`${EXPLORER}${entry.token}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-foreground hover:text-primary transition-colors"
-                          >
-                            {entry.tokenSymbol ?? shortAddr(entry.token)}
-                            <ExternalLink className="w-3 h-3 opacity-60" />
-                          </a>
+                        <div className="flex items-center justify-between pt-1 text-primary/90 group-hover:text-primary transition-colors">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
+                            <MessageCircle className="w-3.5 h-3.5" /> View &
+                            comment
+                          </span>
+                          <span className="text-xs">→</span>
                         </div>
                       </div>
                     </div>
@@ -268,6 +589,13 @@ export default function Locks() {
       </main>
 
       <SiteFooter />
+
+      {activeLock && (
+        <LockDetailModal
+          entry={activeLock}
+          onClose={() => setActiveLock(null)}
+        />
+      )}
     </div>
   );
 }
