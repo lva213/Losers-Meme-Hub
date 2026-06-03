@@ -5,8 +5,11 @@ import { logger } from "./logger";
  *
  * Strategy:
  *   1. DexScreener — clean per-token API; covers DEX-listed / graduated tokens.
- *   2. nad.fun     — fallback for bonding-curve ("V2") tokens like $LOSERS,
- *                    whose price only lives inside paginated market lists.
+ *   2. nad.fun     — official nad.fun v2 API for bonding-curve ("V2") tokens like
+ *                    $LOSERS. A single deterministic per-token market lookup
+ *                    (https://api.nad.fun/trade/market/{token}) that returns the
+ *                    canonical `price_usd` — covers both pre-graduation curve and
+ *                    post-graduation DEX markets.
  *
  * Results (including "not found") are cached briefly so repeated lookups (e.g.
  * the $LOSERS fee denominator) don't hammer the upstreams, with single-flight
@@ -24,9 +27,9 @@ export type TokenPrice = {
 const POSITIVE_TTL_MS = 60_000;
 const NEGATIVE_TTL_MS = 30_000;
 const FETCH_TIMEOUT_MS = 6_000;
-// How many pages of each nad.fun ordering to scan before giving up.
-const NAD_PAGES = 6;
-const NAD_LIMIT = 50;
+// Official nad.fun v2 API (mainnet). The per-token market endpoint returns the
+// canonical `price_usd`/`price_native` for a single token in one request.
+const NADFUN_API_BASE = "https://api.nad.fun";
 
 type CacheEntry = { value: TokenPrice | null; expiresAt: number };
 
@@ -109,56 +112,38 @@ async function fromDexScreener(address: string): Promise<TokenPrice | null> {
   };
 }
 
-/** nad.fun: scan market lists for the token and read its `price_usd`. */
+/**
+ * nad.fun official v2 API: one deterministic per-token market lookup.
+ *
+ * `GET /trade/market/{token}` -> `{ market_info: { token_id, price_usd, ... } }`.
+ * Reads the canonical `price_usd` directly (no paginated scan, so the result
+ * can't drift between calls). The market endpoint carries the quote token's
+ * symbol, not the project token's, so we leave `symbol` null — callers read the
+ * locked token's symbol on-chain. nad.fun tokens are standard 18-decimal ERC20s.
+ */
 async function fromNadFun(address: string): Promise<TokenPrice | null> {
   const target = address.toLowerCase();
-  const orderings = ["latest_trade", "market_cap"] as const;
+  const data = await fetchJson(`${NADFUN_API_BASE}/trade/market/${target}`);
+  if (!data || typeof data !== "object") return null;
 
-  for (const ordering of orderings) {
-    for (let page = 1; page <= NAD_PAGES; page++) {
-      const data = await fetchJson(
-        `https://api.nadapp.net/order/${ordering}?page=${page}&limit=${NAD_LIMIT}`,
-      );
-      if (!data || typeof data !== "object") break;
+  const market = (data as { market_info?: unknown }).market_info;
+  if (!market || typeof market !== "object") return null;
+  const m = market as Record<string, unknown>;
 
-      const list = extractNadList(data);
-      if (list.length === 0) break;
+  // Guard against an unexpected payload returning a different token's market.
+  const id = String(m.token_id ?? "").toLowerCase();
+  if (id && id !== target) return null;
 
-      for (const item of list) {
-        const info = (item.token_info ?? item.token) as
-          | Record<string, unknown>
-          | undefined;
-        const market = (item.market_info ?? item.market) as
-          | Record<string, unknown>
-          | undefined;
-        const id = String(
-          info?.token_id ?? info?.token_address ?? info?.address ?? "",
-        ).toLowerCase();
-        if (id !== target) continue;
+  const priceUsd = toPositiveNumberString(m.price_usd);
+  if (!priceUsd) return null;
 
-        const priceUsd = toPositiveNumberString(market?.price_usd);
-        if (!priceUsd) return null;
-        const symbol = (info?.symbol ?? info?.ticker) as string | undefined;
-        return {
-          address: target,
-          priceUsd,
-          source: "nad.fun",
-          symbol: symbol ?? null,
-          decimals: 18,
-        };
-      }
-    }
-  }
-  return null;
-}
-
-function extractNadList(data: object): Record<string, unknown>[] {
-  const d = data as Record<string, unknown>;
-  const raw = d.tokens ?? d.order_token ?? d.items ?? d.data;
-  if (!Array.isArray(raw)) return [];
-  return raw.filter(
-    (x): x is Record<string, unknown> => !!x && typeof x === "object",
-  );
+  return {
+    address: target,
+    priceUsd,
+    source: "nad.fun",
+    symbol: null,
+    decimals: 18,
+  };
 }
 
 async function resolve(address: string): Promise<TokenPrice | null> {
