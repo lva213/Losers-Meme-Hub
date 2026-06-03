@@ -111,7 +111,8 @@ function fmtUsd(n: number): string {
   return n.toLocaleString("en-US", {
     style: "currency",
     currency: "USD",
-    maximumFractionDigits: n < 1 ? 4 : 0,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: n < 1 ? 4 : 2,
   });
 }
 
@@ -737,9 +738,6 @@ export default function Locks() {
             </div>
             <div className="text-2xl font-black text-foreground">
               {data && lockedUsd !== null ? fmtUsd(lockedUsd) : "—"}
-            </div>
-            <div className="text-xs text-muted-foreground mt-0.5 tabular-nums">
-              {data ? `${fmtAmount(String(lockedLosers))} $LOSERS` : "—"}
             </div>
           </div>
           <div className="bg-card border border-border rounded-lg px-5 py-4">
