@@ -1059,7 +1059,7 @@ function SablierStreamRow() {
             stream — anyone can trigger it, no team wallet required. 2-year
             schedule:{" "}
             <span className="text-foreground tabular-nums">
-              30M → 20M staking · 30M → 30M locker
+              30M → 20M staking · 30M → 20M locker
             </span>
             .
           </p>

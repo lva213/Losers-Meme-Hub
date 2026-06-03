@@ -352,7 +352,7 @@ export default function Home() {
             </p>
             <p className="font-mono text-xs text-muted-foreground/50 text-center mt-2">
               2-year reward streams · Staking: 30M (yr 1) + 20M (yr 2) · Locker:
-              30M (yr 1) + 30M (yr 2) · 110M total · verifiable on-chain via
+              30M (yr 1) + 20M (yr 2) · 100M total · verifiable on-chain via
               Sablier
             </p>
           </div>

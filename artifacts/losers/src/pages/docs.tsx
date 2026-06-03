@@ -331,8 +331,8 @@ export default function Docs() {
                 ["Year 1 — Staking", "30,000,000 $LOSERS"],
                 ["Year 1 — Locker", "30,000,000 $LOSERS"],
                 ["Year 2 — Staking", "20,000,000 $LOSERS"],
-                ["Year 2 — Locker", "30,000,000 $LOSERS"],
-                ["Total (2 years)", "110,000,000 $LOSERS"],
+                ["Year 2 — Locker", "20,000,000 $LOSERS"],
+                ["Total (2 years)", "100,000,000 $LOSERS"],
               ]}
             />
 
