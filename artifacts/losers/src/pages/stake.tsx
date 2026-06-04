@@ -1007,7 +1007,7 @@ function RewardPoolStrip({
             value={`${fmt(stats.rewardPoolBalance, stats.rewardPoolBalance < 1 ? 4 : 0)} $LOSERS`}
           />
           <PoolStat
-            label="Streaming"
+            label="Payout rate"
             value={
               stats.rewardsActive
                 ? `${fmt(perDay, perDay < 1 ? 4 : 2)} /day`
@@ -1040,7 +1040,7 @@ function SablierStreamRow() {
     : stream.paused
       ? "Stream paused by sender"
       : stream.ratePerSec > 0
-        ? `Streaming ${fmt(perDay, perDay < 1 ? 4 : 2)} /day`
+        ? `Refill rate ${fmt(perDay, perDay < 1 ? 4 : 2)} /day`
         : "Stream active";
 
   return (
